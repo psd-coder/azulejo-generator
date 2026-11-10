@@ -34,7 +34,7 @@ const scale = numberParam("scale", 0.5, 0.1, 2);
 
 const element = <TElement extends HTMLElement>(id: string, type: new () => TElement) => {
   const found = document.getElementById(id);
-  if (!(found instanceof type)) throw new Error(`preview.html lacks #${id}`);
+  if (!(found instanceof type)) throw new Error(`index.html lacks #${id}`);
   return found;
 };
 const status = element("status", HTMLElement);

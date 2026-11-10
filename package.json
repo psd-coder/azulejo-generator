@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "python3 scripts/build_atlas.py && python3 scripts/build_frame.py && node scripts/build-assets.mjs",
+    "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "prettier --check .",
     "format": "prettier --write ."

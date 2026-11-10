@@ -1,75 +1,104 @@
-// Checks a change to the generator in a browser that an agent drives. Inject it into the
-// open page: agent-browser eval "$(cat scripts/probe.js)". AGENTS.md has the procedure.
+// Checks a change to the engine in a browser that an agent drives. Open the page, then inject
+// this file: agent-browser eval "$(cat scripts/probe.js)". It adds `window.probe`:
+//   await probe.hashAll()                 one hash for each case in CASES
+//   await probe.hash({ grid: { cols: 4 } }) the hash of one render
+//   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area at full size
+// A patch is deep merged into a copy of DEFAULTS, and an array in the patch replaces the
+// array of DEFAULTS. A whole config works as a patch too. Saved settings stay as they are.
+// A full-size render blocks the page for seconds, and agent-browser replaces a tab that does
+// not answer. So start a long run with setTimeout, keep the result on `window`, wait without
+// polling and read it afterwards:
+//   setTimeout(async () => { window.hashes = await probe.hashAll(); }, 100)
 (() => {
-  const app = window.azulejoApp;
-
-  // One case for each path through the engine.
-  const CASES = {
-    "hero 5x2, source frame": { grid: { cols: 5, rows: 2 } },
-    "hero 6x1, flower sides": { grid: { cols: 6, rows: 1 } },
-    "hero 6x2, scroll sides": { grid: { cols: 6, rows: 2 } },
-    "hero 4x3, stretched sides": { grid: { cols: 4, rows: 3 } },
-    "hero 7x2 on page colour": { grid: { cols: 7, rows: 2 }, hero: { transparent: false } },
-    "panel 7x4": { grid: { cols: 7, rows: 4 }, output: { layout: "panel" } },
-    "crop 4x2": { grid: { cols: 4, rows: 2 }, output: { layout: "crop" } },
-    "stretch 5x2 without frame": {
-      grid: { cols: 5, rows: 2, frame: false },
-      output: { layout: "stretch" },
-    },
+  const app = () => {
+    if (!window.azulejo) throw new Error("window.azulejo is missing: open index.html first");
+    return window.azulejo;
   };
 
-  // Renders the full-size image with `patch` merged into the settings, one level deep:
-  // { grid: { cols: 6 } }. A whole config from the Config section works as a patch too.
-  // The settings of the page and the saved ones stay as they were.
-  async function render(patch = {}) {
-    const cfg = app.config();
-    const saved = JSON.stringify(cfg);
-    const merge = (from) => {
-      for (const [key, value] of Object.entries(from)) {
-        if (value && typeof value === "object" && !Array.isArray(value)) {
-          Object.assign(cfg[key], value);
-        } else {
-          cfg[key] = value;
-        }
-      }
-    };
-    merge(patch);
-    try {
-      return (await app.renderAt(1)).canvas;
-    } finally {
-      merge(JSON.parse(saved));
+  const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+  function merge(target, patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      if (isObject(value) && isObject(target[key])) merge(target[key], value);
+      else target[key] = structuredClone(value);
     }
+    return target;
   }
 
-  function hashOf(canvas) {
+  const settingsFor = (patch = {}) => merge(structuredClone(app().DEFAULTS), patch);
+
+  const overriddenTiles = () =>
+    app().DEFAULTS.tiles.map((tile, i) =>
+      i === 0
+        ? {
+            ...tile,
+            override: true,
+            style: { ...tile.style, logoSize: 0.6, logoX: 0.1, labelSize: 0.09, labelY: 0.85 },
+          }
+        : tile,
+    );
+
+  // One case for each path through the engine. `texture: true` renders the texture square.
+  const CASES = {
+    "6x1 defaults": { patch: {} },
+    "4x1 large tiles": { patch: { grid: { cols: 4 } } },
+    "8x1 small tiles": { patch: { grid: { cols: 8 } } },
+    "5x2 squeezed sides": { patch: { grid: { cols: 5, rows: 2 } } },
+    "6x3 stretched sides": { patch: { grid: { cols: 6, rows: 3 } } },
+    "4x3 folded sides": { patch: { grid: { cols: 4, rows: 3 } } },
+    "7x2 opaque fade": { patch: { grid: { cols: 7, rows: 2 }, hero: { transparent: false } } },
+    "mono colour": { patch: { logo: { colorMode: "mono" } } },
+    "tile override": { patch: { tiles: overriddenTiles() } },
+    "round bevel, depth effects": {
+      patch: {
+        shape: { profile: "round" },
+        depth: { joint: 0.5, dome: 0.5, slant: 0.5, sheen: 0.5 },
+      },
+    },
+    texture: { patch: {}, texture: true },
+  };
+
+  async function draw(patch, texture) {
+    const settings = settingsFor(patch);
+    const canvas = texture
+      ? await app().renderTexture(settings, 1)
+      : await app().render(settings, 1, app().assets);
+    return { canvas, settings };
+  }
+
+  // The full-size render with `patch` applied.
+  const render = async (patch, texture = false) => (await draw(patch, texture)).canvas;
+
+  async function hashOf(canvas) {
     const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i], 16777619);
-    return `${canvas.width}x${canvas.height}:${(hash >>> 0).toString(16)}`;
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${canvas.width}x${canvas.height}:${hex.slice(0, 16)}`;
   }
 
   // A hash of the pixels of one render. Equal hashes mean equal images.
-  const hash = async (patch) => hashOf(await render(patch));
+  const hash = async (patch, texture = false) => hashOf(await render(patch, texture));
 
-  // The hashes of every case and of the texture, one line each.
+  // The hashes of every case, rendered one after another.
   async function hashAll() {
-    const lines = [];
-    for (const [name, patch] of Object.entries(CASES)) lines.push(`${name}  ${await hash(patch)}`);
-    lines.push(`texture  ${hashOf(app.texture())}`);
-    return lines.join("\n");
+    const hashes = {};
+    for (const [name, { patch, texture }] of Object.entries(CASES)) {
+      hashes[name] = await hash(patch, texture);
+    }
+    return hashes;
   }
 
   // A JPEG data URL of the render on the page colour. `area` is [x, y, width, height] in
   // pixels of the full-size image. Without it the whole image comes back 1600 px wide.
-  async function shot(patch, area) {
-    const canvas = await render(patch);
+  async function shot(patch, area, texture = false) {
+    const { canvas, settings } = await draw(patch, texture);
     const [x, y, w, h] = area ?? [0, 0, canvas.width, canvas.height];
     const out = document.createElement("canvas");
     out.width = area ? w : 1600;
     out.height = Math.round((out.width * h) / w);
     const ctx = out.getContext("2d");
     ctx.imageSmoothingQuality = "high";
-    ctx.fillStyle = app.config().output.pageColor;
+    ctx.fillStyle = settings.hero.pageColor;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(canvas, x, y, w, h, 0, 0, out.width, out.height);
     return out.toDataURL("image/jpeg", 0.92);
