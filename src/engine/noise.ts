@@ -31,6 +31,15 @@ export function noise(x: number, y: number, seed: number, period = 0): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+// The lattice length closest to `length` that fits a whole number of times into `period`, and
+// that number, which is the period to pass to the noise functions. A period of 0 keeps the
+// length and means no repeat.
+export function fitLattice(length: number, period: number): [number, number] {
+  if (period <= 0) return [length, 0];
+  const units = Math.max(1, Math.round(period / length));
+  return [period / units, units];
+}
+
 // An octave with a repeat keeps its frequency close to the plain one and rounds its period to
 // a whole number of lattice units.
 function octave(frequency: number, period: number): [number, number] {

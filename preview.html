@@ -23,6 +23,15 @@
         color: #7a6a58;
         margin-bottom: 12px;
       }
+      #actions {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      #frontmatter {
+        margin: 12px 0 0;
+        font-size: 13px;
+      }
       #stage canvas {
         display: block;
         width: 100%;
@@ -32,7 +41,12 @@
   </head>
   <body>
     <div id="status">Rendering…</div>
+    <div id="actions">
+      <button id="export-image" type="button">Export PNG</button>
+      <button id="export-texture" type="button">Export texture</button>
+    </div>
     <div id="stage"></div>
+    <pre id="frontmatter"></pre>
     <script type="module" src="/src/preview.ts"></script>
   </body>
 </html>

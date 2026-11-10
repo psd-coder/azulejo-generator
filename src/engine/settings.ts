@@ -16,6 +16,8 @@ export type HeroSettings = {
   fadeBottom: number;
 };
 
+export type TextureSettings = { size: number };
+
 export type GlazeSettings = {
   color: Hex;
   tone: number;
@@ -162,6 +164,7 @@ export type TileSettings = { logo: string; label: string; override: boolean; sty
 export type Settings = {
   grid: GridSettings;
   hero: HeroSettings;
+  texture: TextureSettings;
   glaze: GlazeSettings;
   shape: ShapeSettings;
   grout: GroutSettings;
@@ -221,6 +224,7 @@ export const DEFAULTS: Settings = {
     fadeTop: 100,
     fadeBottom: 100,
   },
+  texture: { size: 384 },
   glaze: {
     color: "#f8ebd3",
     tone: 0.0245,
@@ -381,6 +385,13 @@ export const SCHEMA: Schema = {
       fadeSide: range("Side fade, %", 0, 100, 1),
       fadeTop: range("Top fade, %", 0, 100, 1),
       fadeBottom: range("Bottom fade, %", 0, 100, 1),
+    },
+  },
+  texture: {
+    title: "Texture",
+    expanded: false,
+    fields: {
+      size: range("Repeat width, CSS px", 128, 1024, 8),
     },
   },
   glaze: {

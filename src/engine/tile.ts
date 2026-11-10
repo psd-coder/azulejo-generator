@@ -1,13 +1,16 @@
 import { bandPaint, sampleBand, type Band } from "./frame";
 import type { Layout, Tile } from "./geometry";
 import { clamp, mix, rgb, smoothstep, type Rgb } from "./math";
-import { fbm, hash, noise, seedOf, voronoi } from "./noise";
+import { fbm, fitLattice, hash, noise, seedOf, voronoi } from "./noise";
 import type { Settings } from "./settings";
 
 export type CellScene = {
   settings: Settings;
   layout: Layout;
-  band: Band;
+  // The paint of the frame, needed only by frame tiles.
+  band: Band | null;
+  // The image repeats every `period` pixels in both directions, 0 when it does not repeat.
+  period: number;
   colors: { glaze: Rgb; grout: Rgb; grime: Rgb; warm: Rgb; cream: Rgb; biscuit: Rgb };
 };
 
@@ -27,16 +30,37 @@ const CORNERS = [
   [1, 1],
 ] as const;
 
+type Lattice = [number, number];
+
+// Noise lattices of the grime and grout that run across tiles: each is a length and a period.
+// Lengths in source pixels are divided into `su` and `sv`, others into image pixels.
+function worldLattices(s: Settings, cell: number, px: number, period: number) {
+  return {
+    dirt: fitLattice(cell * s.grime.patch, period),
+    dirtFine: fitLattice(9 * px, period),
+    crossing: fitLattice(5, period / px),
+    creep: fitLattice(cell * 0.09, period),
+    grout: fitLattice(8, period / px),
+  } satisfies Record<string, Lattice>;
+}
+
 // Grime in the seams lies in patches: some seams are clean, others dark. `gx` and `gy` are
 // image pixels.
-function dirtAt(s: Settings, cell: number, px: number, gx: number, gy: number, seed: number) {
-  const { amount, patch } = s.grime;
+function dirtAt(
+  s: Settings,
+  [patch, patchPeriod]: Lattice,
+  [fine, finePeriod]: Lattice,
+  gx: number,
+  gy: number,
+  seed: number,
+) {
+  const { amount } = s.grime;
   if (amount <= 0) return 0;
-  const f = fbm(gx / (cell * patch), gy / (cell * patch), seed + 101);
+  const f = fbm(gx / patch, gy / patch, seed + 101, patchPeriod);
   const edge = 1 - amount * 0.45;
   return (
     smoothstep(edge - 0.12, edge + 0.08, f) *
-    (0.75 + 0.25 * noise(gx / (9 * px), gy / (9 * px), seed + 103))
+    (0.75 + 0.25 * noise(gx / fine, gy / fine, seed + 103, finePeriod))
   );
 }
 
@@ -188,6 +212,7 @@ export function renderCell(
         if (inkBand) {
           sampleBand(inkBand, clamp(wx, 0, w - 1.001), clamp(wy, 0, h - 1.001), color);
         } else {
+          if (!scene.band) throw new Error("a frame tile needs the frame paint");
           const bx = x0 - lay.panel.x + wx + jx;
           bandPaint(scene.band, lay, bx, y0 - lay.panel.y + wy + jy, color);
         }
@@ -224,6 +249,7 @@ export function renderCell(
     return [0.35 + 0.65 * hash(i, j, worldSeed + 111), 0.5 + hash(i, j, worldSeed + 113)] as const;
   });
   const grimeOpacity = grimeLook.crossings * grimeLook.opacity;
+  const world = worldLattices(s, cell, px, scene.period);
   const t: Rgb = [1, 1, 1];
   const grout: Rgb = [0, 0, 0];
   for (let y = 0; y < h; y++) {
@@ -254,21 +280,29 @@ export function renderCell(
           const into = 1 - smoothstep(0, cell * grimeLook.creep * reach, far);
           creep = Math.max(creep, into * amount);
         }
-        crossing *= 0.6 + 0.4 * noise(su / 5, sv / 5, worldSeed + 105);
+        const [crossLength, crossPeriod] = world.crossing;
+        crossing *=
+          0.6 + 0.4 * noise(su / crossLength, sv / crossLength, worldSeed + 105, crossPeriod);
+        const [creepLength, creepPeriod] = world.creep;
         creep *= smoothstep(
           0.38,
           0.72,
-          fbm(gx / (cell * 0.09), gy / (cell * 0.09), worldSeed + 107),
+          fbm(gx / creepLength, gy / creepLength, worldSeed + 107, creepPeriod),
         );
       }
       const crossDirt = grimeOpacity * crossing;
       const creepDirt = grimeOpacity * creep * 0.5;
       const dirt = clamp(
-        dirtAt(s, cell, px, gx, gy, worldSeed) * (1 - grimeLook.crossings * 0.7) + crossDirt * 1.3,
+        dirtAt(s, world.dirt, world.dirtFine, gx, gy, worldSeed) * (1 - grimeLook.crossings * 0.7) +
+          crossDirt * 1.3,
       );
 
       // Grout: darker in the shadow below and right of a tile, with patches of grime.
-      const groutNoise = 1 + (noise(su / 8, sv / 8, worldSeed + 9) - 0.5) * groutLook.mottle;
+      const [groutLength, groutPeriod] = world.grout;
+      const groutNoise =
+        1 +
+        (noise(su / groutLength, sv / groutLength, worldSeed + 9, groutPeriod) - 0.5) *
+          groutLook.mottle;
       const side = nearSide[k];
       const castsShadow = side === 1 || side === 3 ? 1 : 0.35;
       const lowEdge = 1 - smoothstep(-groutHalf, groutHalf * 2.5, -d);

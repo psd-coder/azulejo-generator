@@ -34,6 +34,8 @@ export type Tile =
 export type Layout = {
   width: number;
   height: number;
+  // The width of the text column of the site page.
+  column: number;
   cell: number;
   px: number;
   // Output pixels for one source pixel of the frame.
@@ -140,6 +142,7 @@ export function layout(settings: Settings, scale: number): Layout {
   return {
     width,
     height,
+    column,
     cell,
     px: cell / SOURCE_CELL,
     frameScale,
