@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Azulejo preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        color: #2a2420;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+      #status {
+        color: #7a6a58;
+        margin-bottom: 12px;
+      }
+      #stage canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status">Rendering…</div>
+    <div id="stage"></div>
+    <script type="module" src="/src/preview.ts"></script>
+  </body>
+</html>

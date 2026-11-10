@@ -1,0 +1,199 @@
+import { context2d, createCanvas, loadImage, RenderCache, svgUrl } from "./canvas";
+import { frameBand } from "./frame";
+import { layout, type Layout } from "./geometry";
+import { fontSpec, gridInk, logoCanvasSize, type TileInk } from "./ink";
+import { mix, rgb, smoothstep } from "./math";
+import { seedOf } from "./noise";
+import { logoLayers, paintLayers, svgLayers, type PaintLook } from "./paint";
+import { globalTileStyle, type HeroSettings, type Settings, type TileSettings } from "./settings";
+import { renderCell, sceneColors } from "./tile";
+
+export type Assets = {
+  frame: string;
+  sprigs: string[];
+  logos: Record<string, string>;
+};
+
+const FONT_WAIT_MS = 1500;
+
+const cache = new RenderCache();
+
+// Short ids for source texts, so cache keys do not copy a whole SVG on every render.
+const sourceIds = new Map<string, number>();
+function sourceId(text: string): number {
+  let id = sourceIds.get(text);
+  if (id === undefined) {
+    id = sourceIds.size;
+    sourceIds.set(text, id);
+  }
+  return id;
+}
+
+const imageOf = (source: string) =>
+  cache.get(`image:${sourceId(source)}`, () =>
+    loadImage(source.startsWith("data:") ? source : svgUrl(source)),
+  );
+
+const layersOf = (svg: string) => cache.get(`layers:${sourceId(svg)}`, () => svgLayers(svg));
+
+// The tiles of the grid in row-major order, one for each grid cell.
+function gridTiles(settings: Settings): TileSettings[] {
+  const { cols, rows } = settings.grid;
+  return Array.from(
+    { length: cols * rows },
+    (_, i) =>
+      settings.tiles[i] ?? {
+        logo: "",
+        label: "",
+        override: false,
+        style: globalTileStyle(settings.logo, settings.label),
+      },
+  );
+}
+
+const styleOf = (settings: Settings, tile: TileSettings) =>
+  tile.override ? tile.style : globalTileStyle(settings.logo, settings.label);
+
+async function waitForFonts(specs: string[]): Promise<void> {
+  const loads = Promise.all(specs.map((spec) => document.fonts.load(spec))).catch(() => []);
+  await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
+}
+
+async function paintedSprigs(
+  assets: Assets,
+  lay: Layout,
+  settings: Settings,
+  look: PaintLook,
+  lookKey: string,
+): Promise<HTMLCanvasElement[]> {
+  const drawn = lay.cell * settings.sprigs.size;
+  return Promise.all(
+    assets.sprigs.map(async (svg) => {
+      const art = await layersOf(svg);
+      const unit = Math.max(1, art.w / drawn) * lay.px;
+      return cache.get(`sprig:${sourceId(svg)}:${unit}:${lookKey}`, async () =>
+        paintLayers(
+          art,
+          { x: 0, y: 0, w: art.w, h: art.h },
+          art.w,
+          art.h,
+          unit,
+          look.painting.ornamentTone,
+          look,
+        ),
+      );
+    }),
+  );
+}
+
+async function paintedLogo(
+  source: string,
+  lay: Layout,
+  tile: TileSettings,
+  settings: Settings,
+  look: PaintLook,
+  lookKey: string,
+): Promise<HTMLCanvasElement> {
+  const img = await imageOf(source);
+  const style = styleOf(settings, tile);
+  const ratio = img.naturalWidth / img.naturalHeight || 1;
+  const { w, h } = logoCanvasSize(lay.cell, style, ratio);
+  const unit = 2 * lay.px;
+  const key = `logo:${sourceId(source)}:${w}x${h}:${style.colorMode}:${unit}:${lookKey}`;
+  return cache.get(key, async () => {
+    const art = logoLayers(img, w, h, style.colorMode);
+    return paintLayers(art, { x: 0, y: 0, w, h }, w, h, unit, look.painting.logoTone, look);
+  });
+}
+
+// Fades the wall out around the panel, into transparency or into the page colour.
+function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
+  const { width, height, panel } = lay;
+  const page = rgb(hero.pageColor);
+  const data = image.data;
+  const fade = (distance: number, room: number, percent: number) => {
+    const length = (room * percent) / 100;
+    return length > 0 ? 1 - smoothstep(0, 1, distance / length) : 0;
+  };
+  const panelR = panel.x + panel.w;
+  const panelB = panel.y + panel.h;
+  const fadeXs = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    if (x < panel.x) fadeXs[x] = fade(panel.x - x, panel.x, hero.fadeSide);
+    else if (x > panelR) fadeXs[x] = fade(x - panelR, width - panelR, hero.fadeSide);
+    else fadeXs[x] = 1;
+  }
+  for (let y = 0; y < height; y++) {
+    let fy = 1;
+    if (y < panel.y) fy = fade(panel.y - y, panel.y, hero.fadeTop);
+    else if (y > panelB) fy = fade(y - panelB, height - panelB, hero.fadeBottom);
+    for (let x = 0; x < width; x++) {
+      const a = fadeXs[x]! * fy;
+      if (a >= 1) continue;
+      const o = (y * width + x) * 4;
+      if (hero.transparent) {
+        data[o + 3] = 255 * a;
+        continue;
+      }
+      for (let c = 0; c < 3; c++) data[o + c] = mix(page[c]!, data[o + c]!, a);
+    }
+  }
+}
+
+// Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
+// is 1 for the export, 2880 px wide.
+export async function render(
+  settings: Settings,
+  scale: number,
+  assets: Assets,
+): Promise<HTMLCanvasElement> {
+  const lay = layout(settings, scale);
+  const look = { painting: settings.painting, palette: settings.palette };
+  const lookKey = JSON.stringify(look);
+  const tiles = gridTiles(settings);
+  const fonts = new Set(
+    tiles.map((tile) => fontSpec(settings.label.weight, 40, styleOf(settings, tile).font)),
+  );
+
+  const unit = lay.px / lay.frameScale;
+  const bandKey = `band:${sourceId(assets.frame)}:${unit}:${lookKey}`;
+  const [band, sprigs, logos] = await Promise.all([
+    layersOf(assets.frame).then((frame) =>
+      cache.get(bandKey, async () => frameBand(frame, unit, settings.painting.ornamentTone, look)),
+    ),
+    paintedSprigs(assets, lay, settings, look, lookKey),
+    Promise.all(
+      tiles.map((tile) => {
+        const source = assets.logos[tile.logo];
+        return source ? paintedLogo(source, lay, tile, settings, look, lookKey) : null;
+      }),
+    ),
+    waitForFonts([...fonts]),
+  ]);
+  cache.sweep();
+
+  const out = createCanvas(lay.width, lay.height);
+  const ctx = context2d(out);
+  const image = ctx.createImageData(lay.width, lay.height);
+  const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
+  for (const tile of lay.tiles) {
+    let ink = null;
+    if (tile.kind === "grid") {
+      const entry = tiles[tile.index];
+      if (entry) {
+        const tileInk: TileInk = {
+          sprigs,
+          logo: logos[tile.index] ?? null,
+          label: entry.label,
+          style: styleOf(settings, entry),
+        };
+        const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
+        ink = gridInk(tile.w, tile.h, seed, tileInk, settings.sprigs, settings.label);
+      }
+    }
+    renderCell(image, tile, scene, ink);
+  }
+  fadeWall(image, lay, settings.hero);
+  ctx.putImageData(image, 0, 0);
+  return out;
+}

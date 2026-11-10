@@ -1,0 +1,572 @@
+export type Hex = `#${string}`;
+export type ColorMode = "split" | "mono";
+export type EdgeProfile = "facet" | "round";
+
+export type GridSettings = { cols: number; rows: number; seed: number };
+
+export type HeroSettings = {
+  side: number;
+  top: number;
+  gap: number;
+  below: number;
+  pageColor: Hex;
+  transparent: boolean;
+  fadeSide: number;
+  fadeTop: number;
+  fadeBottom: number;
+};
+
+export type GlazeSettings = {
+  color: Hex;
+  tone: number;
+  hue: number;
+  wash: number;
+  gloss: number;
+  specks: number;
+  speckDepth: number;
+};
+
+export type ShapeSettings = {
+  profile: EdgeProfile;
+  bevel: number;
+  corner: number;
+  wobble: number;
+  edgeFine: number;
+  tilt: number;
+  shift: number;
+  rotate: number;
+  chips: number;
+};
+
+export type GroutSettings = {
+  color: Hex;
+  width: number;
+  jitter: number;
+  shadow: number;
+  mottle: number;
+};
+
+export type WearSettings = { amount: number; width: number; edgeDark: number };
+
+export type GrimeSettings = {
+  amount: number;
+  color: Hex;
+  patch: number;
+  crossings: number;
+  reach: number;
+  creep: number;
+  opacity: number;
+};
+
+export type SurfaceSettings = {
+  crackle: number;
+  crackCells: number;
+  crackWidth: number;
+  undulation: number;
+  ripple: number;
+  rippleScale: number;
+  rippleLines: number;
+  rippleWidth: number;
+  peel: number;
+};
+
+export type DepthSettings = {
+  relief: number;
+  paintRelief: number;
+  waves: number;
+  richTone: number;
+  joint: number;
+  dome: number;
+  slant: number;
+  sheen: number;
+};
+
+export type PaletteSettings = {
+  lightBlue: Hex;
+  deepBlue: Hex;
+  yellow: Hex;
+  orange: Hex;
+  navy: Hex;
+  warm: Hex;
+  cream: Hex;
+  biscuit: Hex;
+};
+
+export type PaintingSettings = {
+  ornamentTone: number;
+  logoTone: number;
+  edgeBlur: number;
+  innerBlur: number;
+  lightBlur: number;
+  darkBlur: number;
+  yellowEdgeBlur: number;
+  yellowInnerBlur: number;
+  navyBlur: number;
+  darkWeight: number;
+  lightWeight: number;
+  rimWeight: number;
+  mottle: number;
+  mottleScale: number;
+  highlight: number;
+  shadow: number;
+  yellowRim: number;
+  navyOpacity: number;
+  streakStep: number;
+  streakGrain: number;
+  streakLength: number;
+  streakContrast: number;
+  inkWobble: number;
+  frameJitter: number;
+  inkDensity: number;
+};
+
+export type SprigSettings = {
+  size: number;
+  sizeJitter: number;
+  rotate: number;
+  inset: number;
+  insetJitter: number;
+};
+
+export type LogoStyle = { colorMode: ColorMode; size: number; x: number; y: number };
+
+export type LabelStyle = {
+  font: string;
+  weight: number;
+  size: number;
+  tracking: number;
+  y: number;
+  color: Hex;
+  maxWidth: number;
+};
+
+export type TileStyle = {
+  colorMode: ColorMode;
+  logoSize: number;
+  logoX: number;
+  logoY: number;
+  font: string;
+  labelSize: number;
+  tracking: number;
+  labelY: number;
+};
+
+export type TileSettings = { logo: string; label: string; override: boolean; style: TileStyle };
+
+export type Settings = {
+  grid: GridSettings;
+  hero: HeroSettings;
+  glaze: GlazeSettings;
+  shape: ShapeSettings;
+  grout: GroutSettings;
+  wear: WearSettings;
+  grime: GrimeSettings;
+  surface: SurfaceSettings;
+  depth: DepthSettings;
+  palette: PaletteSettings;
+  painting: PaintingSettings;
+  sprigs: SprigSettings;
+  logo: LogoStyle;
+  label: LabelStyle;
+  tiles: TileSettings[];
+};
+
+const LOGO: LogoStyle = { colorMode: "split", size: 0.46, x: 0, y: 0.43 };
+const LABEL: LabelStyle = {
+  font: "Quicksand",
+  weight: 600,
+  size: 0.115,
+  tracking: 0,
+  y: 0.78,
+  color: "#172951",
+  maxWidth: 0.84,
+};
+
+export function globalTileStyle(logo: LogoStyle, label: LabelStyle): TileStyle {
+  return {
+    colorMode: logo.colorMode,
+    logoSize: logo.size,
+    logoX: logo.x,
+    logoY: logo.y,
+    font: label.font,
+    labelSize: label.size,
+    tracking: label.tracking,
+    labelY: label.y,
+  };
+}
+
+const tile = (logo: string, label: string): TileSettings => ({
+  logo,
+  label,
+  override: false,
+  style: globalTileStyle(LOGO, LABEL),
+});
+
+export const DEFAULTS: Settings = {
+  grid: { cols: 6, rows: 1, seed: 1 },
+  hero: {
+    side: 13,
+    top: 9.75,
+    gap: 4.25,
+    below: 15,
+    pageColor: "#f2ecde",
+    transparent: true,
+    fadeSide: 100,
+    fadeTop: 100,
+    fadeBottom: 100,
+  },
+  glaze: {
+    color: "#f8ebd3",
+    tone: 0.0245,
+    hue: 0.0092,
+    wash: 0.05,
+    gloss: 0.235,
+    specks: 0.225,
+    speckDepth: 0.22,
+  },
+  shape: {
+    profile: "facet",
+    bevel: 0.0231,
+    corner: 0.023,
+    wobble: 0.0046,
+    edgeFine: 0.00295,
+    tilt: 0.0046,
+    shift: 0.0049,
+    rotate: 0.425,
+    chips: 0.45,
+  },
+  grout: { color: "#d2c2a8", width: 0.0129, jitter: 0.0036, shadow: 0.291, mottle: 0.1 },
+  wear: { amount: 0.525, width: 0.023, edgeDark: 0.072 },
+  grime: {
+    amount: 0.345,
+    color: "#8d785d",
+    patch: 0.28,
+    crossings: 2.2,
+    reach: 0.16,
+    creep: 0.45,
+    opacity: 0.5,
+  },
+  surface: {
+    crackle: 0.08,
+    crackCells: 9,
+    crackWidth: 0.05,
+    undulation: 0.43,
+    ripple: 0.15,
+    rippleScale: 10,
+    rippleLines: 2,
+    rippleWidth: 0.1,
+    peel: 0.059,
+  },
+  depth: {
+    relief: 0.8,
+    paintRelief: 1.2,
+    waves: 0.4,
+    richTone: 0.35,
+    joint: 0,
+    dome: 0,
+    slant: 0,
+    sheen: 0,
+  },
+  palette: {
+    lightBlue: "#96b6ec",
+    deepBlue: "#0e2e84",
+    yellow: "#fcd656",
+    orange: "#d6760e",
+    navy: "#1c2642",
+    warm: "#e8cc9c",
+    cream: "#fae9cd",
+    biscuit: "#ccaa80",
+  },
+  painting: {
+    ornamentTone: 0.55,
+    logoTone: 0.85,
+    edgeBlur: 0.35,
+    innerBlur: 4,
+    lightBlur: 2.6,
+    darkBlur: 2,
+    yellowEdgeBlur: 0.35,
+    yellowInnerBlur: 7,
+    navyBlur: 0.5,
+    darkWeight: 0.4,
+    lightWeight: 0.3,
+    rimWeight: 0.4,
+    mottle: 0.25,
+    mottleScale: 34,
+    highlight: 0.45,
+    shadow: 0.1,
+    yellowRim: 0.85,
+    navyOpacity: 0.95,
+    streakStep: 2,
+    streakGrain: 2.6,
+    streakLength: 8,
+    streakContrast: 3,
+    inkWobble: 0.86,
+    frameJitter: 3,
+    inkDensity: 0.6,
+  },
+  sprigs: { size: 0.27, sizeJitter: 0.03, rotate: 0.04, inset: 0.035, insetJitter: 0.012 },
+  logo: LOGO,
+  label: LABEL,
+  tiles: [
+    tile("nanotags", "nanotags"),
+    tile("typed-channel", "typed-channel"),
+    tile("nanostores-devtools", "nanostores-devtools"),
+    tile("astro-pigment", "astro-pigment"),
+    tile("datavolve", "datavolve"),
+    tile("harmonizer", "Harmonizer"),
+  ],
+};
+
+export type RangeField = { label: string; min: number; max: number; step: number };
+export type OptionsField<TValue> = { label: string; options: Record<string, TValue> };
+export type InputField = { label: string };
+export type FieldFor<TValue> = [TValue] extends [number]
+  ? RangeField | OptionsField<TValue>
+  : [TValue] extends [boolean]
+    ? InputField
+    : InputField | OptionsField<TValue>;
+
+export type FolderSchema<TFolder> = {
+  title: string;
+  expanded: boolean;
+  fields: { [TKey in keyof TFolder]: FieldFor<TFolder[TKey]> };
+};
+
+type ObjectFolder = Exclude<keyof Settings, "tiles">;
+
+export type Schema = { [TKey in ObjectFolder]: FolderSchema<Settings[TKey]> } & {
+  tiles: FolderSchema<Omit<TileSettings, "style">> & {
+    style: FolderSchema<TileStyle>;
+  };
+};
+
+const range = (label: string, min: number, max: number, step: number): RangeField => ({
+  label,
+  min,
+  max,
+  step,
+});
+
+const COLOR_MODES: OptionsField<ColorMode> = {
+  label: "Logo colours",
+  options: { "Blue and yellow": "split", "Deep blue": "mono" },
+};
+
+export const SCHEMA: Schema = {
+  grid: {
+    title: "Grid",
+    expanded: true,
+    fields: {
+      cols: range("Columns", 2, 8, 1),
+      rows: range("Rows", 1, 5, 1),
+      seed: range("Seed", 1, 9999, 1),
+    },
+  },
+  hero: {
+    title: "Hero",
+    expanded: true,
+    fields: {
+      side: range("Side offset, % of column", 0, 40, 0.25),
+      top: range("Top offset, % of column", 0, 40, 0.25),
+      gap: range("Gap above frame, % of column", 0, 20, 0.25),
+      below: range("Space below frame, % of column", 0, 40, 0.25),
+      pageColor: { label: "Page colour" },
+      transparent: { label: "Transparent around the panel" },
+      fadeSide: range("Side fade, %", 0, 100, 1),
+      fadeTop: range("Top fade, %", 0, 100, 1),
+      fadeBottom: range("Bottom fade, %", 0, 100, 1),
+    },
+  },
+  glaze: {
+    title: "Glaze",
+    expanded: false,
+    fields: {
+      color: { label: "Glaze colour" },
+      tone: range("Tone spread", 0, 0.1, 0.0005),
+      hue: range("Hue spread", 0, 0.05, 0.0005),
+      wash: range("Uneven wash", 0, 0.2, 0.005),
+      gloss: range("Gloss", 0, 1, 0.005),
+      specks: range("Specks", 0, 1, 0.005),
+      speckDepth: range("Speck darkness", 0, 1, 0.01),
+    },
+  },
+  shape: {
+    title: "Tile shape",
+    expanded: false,
+    fields: {
+      profile: { label: "Edge profile", options: { Facet: "facet", Round: "round" } },
+      bevel: range("Bevel, share of tile", 0, 0.08, 0.0005),
+      corner: range("Corner radius, share of tile", 0, 0.1, 0.0005),
+      wobble: range("Edge wobble", 0, 0.02, 0.0001),
+      edgeFine: range("Fine edge wobble", 0, 0.01, 0.00005),
+      tilt: range("Edge tilt", 0, 0.02, 0.0001),
+      shift: range("Offset from lattice", 0, 0.02, 0.0001),
+      rotate: range("Rotation, degrees", 0, 2, 0.005),
+      chips: range("Chips", 0, 2, 0.01),
+    },
+  },
+  grout: {
+    title: "Grout",
+    expanded: false,
+    fields: {
+      color: { label: "Grout colour" },
+      width: range("Width, share of tile", 0, 0.05, 0.0001),
+      jitter: range("Width jitter", 0, 0.01, 0.0001),
+      shadow: range("Shadow", 0, 1, 0.001),
+      mottle: range("Mottle", 0, 0.5, 0.005),
+    },
+  },
+  wear: {
+    title: "Wear",
+    expanded: false,
+    fields: {
+      amount: range("Worn edges", 0, 1, 0.005),
+      width: range("Worn width, share of tile", 0, 0.1, 0.0005),
+      edgeDark: range("Thin glaze at edges", 0, 0.3, 0.001),
+    },
+  },
+  grime: {
+    title: "Grime",
+    expanded: false,
+    fields: {
+      amount: range("Grime in seams", 0, 1, 0.005),
+      color: { label: "Grime colour" },
+      patch: range("Patch size, share of tile", 0.05, 1, 0.01),
+      crossings: range("Grime at crossings", 0, 4, 0.05),
+      reach: range("Crossing reach", 0, 0.5, 0.005),
+      creep: range("Creep into tiles", 0, 1, 0.005),
+      opacity: range("Crossing opacity", 0, 1, 0.01),
+    },
+  },
+  surface: {
+    title: "Surface",
+    expanded: false,
+    fields: {
+      crackle: range("Crackle", 0, 0.5, 0.005),
+      crackCells: range("Crackle cells", 2, 30, 1),
+      crackWidth: range("Crack width", 0.01, 0.2, 0.005),
+      undulation: range("Undulation", 0, 2, 0.01),
+      ripple: range("Ripples", 0, 1, 0.005),
+      rippleScale: range("Ripple scale", 2, 30, 0.5),
+      rippleLines: range("Ripple lines", 1, 6, 0.5),
+      rippleWidth: range("Ripple width", 0.01, 0.3, 0.005),
+      peel: range("Orange peel", 0, 0.3, 0.001),
+    },
+  },
+  depth: {
+    title: "Depth",
+    expanded: false,
+    fields: {
+      relief: range("Relief", 0, 2, 0.01),
+      paintRelief: range("Paint relief", 0, 3, 0.05),
+      waves: range("Uneven glaze", 0, 2, 0.05),
+      richTone: range("Warm tone", 0, 1, 0.05),
+      joint: range("Deeper joints", 0, 1, 0.05),
+      dome: range("Dome", 0, 1, 0.05),
+      slant: range("Slant", 0, 1, 0.05),
+      sheen: range("Sheen", 0, 1, 0.05),
+    },
+  },
+  palette: {
+    title: "Palette",
+    expanded: false,
+    fields: {
+      lightBlue: { label: "Light blue" },
+      deepBlue: { label: "Deep blue" },
+      yellow: { label: "Yellow" },
+      orange: { label: "Orange" },
+      navy: { label: "Navy" },
+      warm: { label: "Warm glaze" },
+      cream: { label: "Paint white point" },
+      biscuit: { label: "Bare biscuit" },
+    },
+  },
+  painting: {
+    title: "Painting",
+    expanded: false,
+    fields: {
+      ornamentTone: range("Ornament tone", 0, 1, 0.01),
+      logoTone: range("Logo tone", 0, 1, 0.01),
+      edgeBlur: range("Blue edge blur, px", 0, 3, 0.05),
+      innerBlur: range("Blue rim blur, px", 0, 12, 0.1),
+      lightBlur: range("Light layer blur, px", 0, 8, 0.1),
+      darkBlur: range("Dark layer blur, px", 0, 8, 0.1),
+      yellowEdgeBlur: range("Yellow edge blur, px", 0, 3, 0.05),
+      yellowInnerBlur: range("Yellow rim blur, px", 0, 16, 0.1),
+      navyBlur: range("Navy blur, px", 0, 3, 0.05),
+      darkWeight: range("Dark layer weight", 0, 1, 0.01),
+      lightWeight: range("Light layer weight", 0, 1, 0.01),
+      rimWeight: range("Pooled rim weight", 0, 1, 0.01),
+      mottle: range("Mottle", 0, 1, 0.01),
+      mottleScale: range("Mottle scale, px", 4, 100, 1),
+      highlight: range("Streak highlight", 0, 1, 0.01),
+      shadow: range("Streak shadow", 0, 1, 0.01),
+      yellowRim: range("Yellow rim weight", 0, 1, 0.01),
+      navyOpacity: range("Navy opacity", 0, 1, 0.01),
+      streakStep: range("Streak step, px", 0.5, 6, 0.1),
+      streakGrain: range("Streak grain, px", 0.5, 8, 0.1),
+      streakLength: range("Streak length, steps", 1, 16, 1),
+      streakContrast: range("Streak contrast", 0, 6, 0.1),
+      inkWobble: range("Ink wobble, px", 0, 4, 0.01),
+      frameJitter: range("Frame paint offset, px", 0, 8, 0.1),
+      inkDensity: range("Paint density spread", 0, 1, 0.01),
+    },
+  },
+  sprigs: {
+    title: "Corner sprigs",
+    expanded: false,
+    fields: {
+      size: range("Size, share of tile", 0, 0.5, 0.005),
+      sizeJitter: range("Size jitter", 0, 0.1, 0.005),
+      rotate: range("Rotation jitter, rad", 0, 0.3, 0.005),
+      inset: range("Inset, share of tile", 0, 0.15, 0.001),
+      insetJitter: range("Inset jitter", 0, 0.05, 0.001),
+    },
+  },
+  logo: {
+    title: "Logo",
+    expanded: true,
+    fields: {
+      colorMode: COLOR_MODES,
+      size: range("Size, share of tile", 0.1, 0.9, 0.005),
+      x: range("X offset, share of tile", -0.3, 0.3, 0.005),
+      y: range("Y, share of tile", 0.1, 0.9, 0.005),
+    },
+  },
+  label: {
+    title: "Label",
+    expanded: true,
+    fields: {
+      font: { label: "Font" },
+      weight: range("Weight", 100, 900, 100),
+      size: range("Size, share of tile", 0.03, 0.25, 0.001),
+      tracking: range("Tracking, em", -0.1, 0.3, 0.005),
+      y: range("Y, share of tile", 0.5, 0.98, 0.005),
+      color: { label: "Colour" },
+      maxWidth: range("Max width, share of tile", 0.3, 1, 0.01),
+    },
+  },
+  tiles: {
+    title: "Tiles",
+    expanded: true,
+    fields: {
+      logo: { label: "Logo" },
+      label: { label: "Label" },
+      override: { label: "Own style" },
+    },
+    style: {
+      title: "Style",
+      expanded: true,
+      fields: {
+        colorMode: COLOR_MODES,
+        logoSize: range("Logo size", 0.1, 0.9, 0.005),
+        logoX: range("Logo X offset", -0.3, 0.3, 0.005),
+        logoY: range("Logo Y", 0.1, 0.9, 0.005),
+        font: { label: "Font" },
+        labelSize: range("Label size", 0.03, 0.25, 0.001),
+        tracking: range("Tracking, em", -0.1, 0.3, 0.005),
+        labelY: range("Label Y", 0.5, 0.98, 0.005),
+      },
+    },
+  },
+};
