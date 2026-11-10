@@ -128,7 +128,13 @@ export type SprigSettings = {
   insetJitter: number;
 };
 
-export type LogoStyle = { colorMode: ColorMode; size: number; x: number; y: number };
+export type LogoStyle = {
+  colorMode: ColorMode;
+  size: number;
+  x: number;
+  y: number;
+  maxSize: number;
+};
 
 export type LabelStyle = {
   font: string;
@@ -171,7 +177,7 @@ export type Settings = {
   tiles: TileSettings[];
 };
 
-const LOGO: LogoStyle = { colorMode: "split", size: 0.46, x: 0, y: 0.43 };
+const LOGO: LogoStyle = { colorMode: "split", size: 0.46, x: 0, y: 0.43, maxSize: 0.84 };
 const LABEL: LabelStyle = {
   font: "Quicksand",
   weight: 600,
@@ -531,6 +537,7 @@ export const SCHEMA: Schema = {
       size: range("Size, share of tile", 0.1, 0.9, 0.005),
       x: range("X offset, share of tile", -0.3, 0.3, 0.005),
       y: range("Y, share of tile", 0.1, 0.9, 0.005),
+      maxSize: range("Logo area, share of tile", 0.3, 1, 0.01),
     },
   },
   label: {

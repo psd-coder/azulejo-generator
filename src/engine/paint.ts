@@ -36,6 +36,58 @@ export async function svgLayers(text: string): Promise<Layers> {
   return { layers, w: Number(size[1]), h: Number(size[2]) };
 }
 
+// The fill colours of the traced layers. A light or dark patch lies on blue paint.
+const TRACED_COLORS: [Rgb, LayerName[]][] = [
+  [rgb("#3a66be"), ["blue"]],
+  [rgb("#86aaed"), ["blue", "light"]],
+  [rgb("#0c3589"), ["blue", "dark"]],
+  [rgb("#f4b50b"), ["yellow"]],
+  [rgb("#232f39"), ["navy"]],
+  [[255, 255, 255], []],
+];
+
+// Splits a raster ornament into the same layers as a traced SVG. Each pixel joins the layers
+// of the traced colour closest to it, and white stands for bare glaze.
+export async function rasterLayers(url: string): Promise<Layers> {
+  const img = await loadImage(url);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0);
+  const src = ctx.getImageData(0, 0, w, h).data;
+  const images = new Map<LayerName, ImageData>();
+  for (let i = 0; i < src.length; i += 4) {
+    let best = TRACED_COLORS[0]!;
+    let bestDistance = Infinity;
+    for (const entry of TRACED_COLORS) {
+      const [color] = entry;
+      const distance =
+        (src[i]! - color[0]) ** 2 + (src[i + 1]! - color[1]) ** 2 + (src[i + 2]! - color[2]) ** 2;
+      if (distance < bestDistance) {
+        best = entry;
+        bestDistance = distance;
+      }
+    }
+    for (const name of best[1]) {
+      let image = images.get(name);
+      if (!image) {
+        image = ctx.createImageData(w, h);
+        images.set(name, image);
+      }
+      image.data[i + 3] = 255;
+    }
+  }
+  const layers: Layers["layers"] = {};
+  for (const [name, image] of images) {
+    const layer = createCanvas(w, h);
+    context2d(layer).putImageData(image, 0, 0);
+    layers[name] = layer;
+  }
+  return { layers, w, h };
+}
+
 // Splits a logo into paint layers. In split mode dark parts become deep blue paint, light
 // parts light blue and yellow parts yellow. In mono mode every part is deep blue paint. White
 // parts stand for the bare glaze in both modes.

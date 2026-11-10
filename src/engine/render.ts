@@ -4,7 +4,7 @@ import { layout, type Layout } from "./geometry";
 import { fontSpec, gridInk, logoCanvasSize, type TileInk } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
-import { logoLayers, paintLayers, svgLayers, type PaintLook } from "./paint";
+import { logoLayers, paintLayers, rasterLayers, svgLayers, type PaintLook } from "./paint";
 import { globalTileStyle, type HeroSettings, type Settings, type TileSettings } from "./settings";
 import { renderCell, sceneColors } from "./tile";
 
@@ -34,7 +34,11 @@ const imageOf = (source: string) =>
     loadImage(source.startsWith("data:") ? source : svgUrl(source)),
   );
 
-const layersOf = (svg: string) => cache.get(`layers:${sourceId(svg)}`, () => svgLayers(svg));
+// An ornament is a traced SVG text or a raster data URL.
+const layersOf = (source: string) =>
+  cache.get(`layers:${sourceId(source)}`, () =>
+    source.startsWith("data:") ? rasterLayers(source) : svgLayers(source),
+  );
 
 // The tiles of the grid in row-major order, one for each grid cell.
 function gridTiles(settings: Settings): TileSettings[] {
@@ -97,7 +101,7 @@ async function paintedLogo(
   const img = await imageOf(source);
   const style = styleOf(settings, tile);
   const ratio = img.naturalWidth / img.naturalHeight || 1;
-  const { w, h } = logoCanvasSize(lay.cell, style, ratio);
+  const { w, h } = logoCanvasSize(lay.cell, style, ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
   const key = `logo:${sourceId(source)}:${w}x${h}:${style.colorMode}:${unit}:${lookKey}`;
   return cache.get(key, async () => {
@@ -188,7 +192,15 @@ export async function render(
           style: styleOf(settings, entry),
         };
         const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
-        ink = gridInk(tile.w, tile.h, seed, tileInk, settings.sprigs, settings.label);
+        ink = gridInk(
+          tile.w,
+          tile.h,
+          seed,
+          tileInk,
+          settings.sprigs,
+          settings.logo,
+          settings.label,
+        );
       }
     }
     renderCell(image, tile, scene, ink);
