@@ -17,9 +17,10 @@ The Export button saves the image at full size as `bg.png` or `bg.jpg`. When the
 
 ## Commands
 
-| Command      | What it does                         |
-| ------------ | ------------------------------------ |
-| `pnpm build` | Rebuilds `assets.js` from `source/`. |
+| Command      | What it does                                                  |
+| ------------ | ------------------------------------------------------------- |
+| `pnpm dev`   | Serves the page with Vite and reloads it when a file changes. |
+| `pnpm build` | Rebuilds `assets.js` from `source/`.                          |
 
 The build needs Node.js and Python 3 with `numpy` and `Pillow`. The last build ran on Node.js 24.22, Python 3.14, numpy 2.4 and Pillow 12.1, and it took 18 seconds. Run it after you change the source image, a build script, or a logo in `source/logos/`.
 
