@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Azulejo cover generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Encode+Sans+Expanded:wght@400;600;800&family=Martian+Mono:wght@400;600&family=Nunito:wght@400;600;800&family=Outfit:wght@400;500;600&family=Playfair+Display:ital,wght@1,500;1,700&family=Quicksand:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --page: #f2ecde;
+        --panel: #fbf8f1;
+        --line: #d9cfb9;
+        --ink: #1c2a4a;
+        --muted: #6c6a5f;
+        --accent: #1f4a8f;
+        font: 13px/1.4 system-ui, sans-serif;
+        color: var(--ink);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        background: var(--page);
+      }
+      .stage {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 10px;
+      }
+      .viewport {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        display: grid;
+        place-items: center;
+      }
+      .viewport canvas,
+      .viewport img {
+        max-width: 100%;
+        max-height: 100%;
+        box-shadow: 0 8px 30px rgb(60 40 10 / 0.25);
+      }
+      .viewport.zoomed {
+        place-items: start;
+      }
+      .viewport.zoomed canvas {
+        max-width: none;
+        max-height: none;
+      }
+      .viewport img,
+      .viewport.comparing canvas {
+        display: none;
+      }
+      .viewport.comparing img {
+        display: block;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .status {
+        color: var(--muted);
+        margin-left: auto;
+      }
+      aside {
+        overflow-y: auto;
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        padding: 8px 14px 40px;
+      }
+      details {
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 2px 0;
+      }
+      .field {
+        display: grid;
+        grid-template-columns: 124px minmax(0, 1fr) 46px;
+        gap: 8px;
+        align-items: center;
+        margin-top: 7px;
+      }
+      .field output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .field > :nth-child(2):last-child {
+        grid-column: 2 / -1;
+      }
+      input,
+      select,
+      button,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      input[type="text"],
+      select,
+      textarea {
+        width: 100%;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #fff;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      input[type="color"] {
+        width: 44px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: none;
+      }
+      button {
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .tile {
+        margin-top: 8px;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      .tile.unused {
+        opacity: 0.5;
+      }
+      .tile-head {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+      }
+      .tile-head b {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .tile-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 132px;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .tile-actions {
+        display: flex;
+        gap: 3px;
+      }
+      .tile-actions button {
+        padding: 2px 7px;
+      }
+      .hint {
+        color: var(--muted);
+        margin: 6px 0 0;
+      }
+      .note {
+        margin: 10px 0 0;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        font: 11px/1.5 ui-monospace, monospace;
+        user-select: all;
+      }
+      textarea {
+        height: 130px;
+        font: 11px/1.4 ui-monospace, monospace;
+        margin-top: 8px;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="toolbar">
+        <button class="primary" id="export">Export</button>
+        <button id="export-texture" hidden>Export texture</button>
+        <button id="compare">Hold to compare with source</button>
+        <label><input type="checkbox" id="zoom" /> Full-resolution preview</label>
+        <label><input type="checkbox" id="guides" checked /> Page guides</label>
+        <span class="status" id="status">Loading…</span>
+      </div>
+      <div class="viewport" id="viewport">
+        <canvas id="preview"></canvas>
+        <img id="source" alt="Source image" />
+      </div>
+    </main>
+    <aside id="controls"></aside>
+    <input type="file" id="upload" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
+    <script src="assets.js"></script>
+    <script src="engine.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>
