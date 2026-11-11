@@ -15,6 +15,7 @@ import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
 import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
 import {
+  blankTile,
   globalTileStyle,
   type HeroSettings,
   type LabelStyle,
@@ -96,17 +97,7 @@ async function ornamentLayers(
 // The tiles of the grid in row-major order, one for each grid cell.
 function gridTiles(settings: Settings): TileSettings[] {
   const { cols, rows } = settings.grid;
-  return Array.from(
-    { length: cols * rows },
-    (_, i) =>
-      settings.tiles[i] ?? {
-        logo: "",
-        label: "",
-        colorMode: "mono",
-        override: false,
-        style: globalTileStyle(settings.logo, settings.label, "mono"),
-      },
-  );
+  return Array.from({ length: cols * rows }, (_, i) => settings.tiles[i] ?? blankTile(settings));
 }
 
 const styleOf = (settings: Settings, tile: TileSettings) =>

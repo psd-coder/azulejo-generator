@@ -1,4 +1,5 @@
 import {
+  blankTile,
   DEFAULTS,
   globalTileStyle,
   SCHEMA,
@@ -26,14 +27,6 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const sameSettings = (a: Settings, b: Settings) => JSON.stringify(a) === JSON.stringify(b);
-
-export const blankTile = (settings: Settings): TileSettings => ({
-  logo: "",
-  label: "",
-  colorMode: "mono",
-  override: false,
-  style: globalTileStyle(settings.logo, settings.label, "mono"),
-});
 
 export const gridSize = ({ grid }: Settings) => grid.cols * grid.rows;
 

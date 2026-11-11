@@ -1,5 +1,5 @@
-import { DEFAULTS, SCHEMA } from "../engine/settings";
-import { blankTile, mergeSettings } from "./settings-io";
+import { blankTile, DEFAULTS, SCHEMA } from "../engine/settings";
+import { mergeSettings } from "./settings-io";
 
 function compareKeys(path: string, settings: object, schema: object, problems: string[]): void {
   const settingKeys = Object.keys(settings);

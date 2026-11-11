@@ -235,13 +235,18 @@ export function globalTileStyle(
   };
 }
 
-const tile = (logo: string, label: string, colorMode: ColorMode): TileSettings => ({
+const DEFAULT_COLOR_MODE: ColorMode = "accent";
+
+const tile = (logo: string, label: string, logoStyle = LOGO, labelStyle = LABEL): TileSettings => ({
   logo,
   label,
-  colorMode,
+  colorMode: DEFAULT_COLOR_MODE,
   override: false,
-  style: globalTileStyle(LOGO, LABEL, colorMode),
+  style: globalTileStyle(logoStyle, labelStyle, DEFAULT_COLOR_MODE),
 });
+
+export const blankTile = (settings: Settings): TileSettings =>
+  tile("", "", settings.logo, settings.label);
 
 export const DEFAULTS: Settings = {
   grid: { cols: 6, rows: 1, seed: 1 },
@@ -357,12 +362,12 @@ export const DEFAULTS: Settings = {
   logo: LOGO,
   label: LABEL,
   tiles: [
-    tile("nanotags", "nanotags", "mono"),
-    tile("typed-channel", "typed-channel", "tonal"),
-    tile("nanostores-devtools", "nanostores-devtools", "mono"),
-    tile("astro-pigment", "astro-pigment", "accent"),
-    tile("datavolve", "datavolve", "accent"),
-    tile("harmonizer", "Harmonizer", "accent"),
+    tile("nanotags", "nanotags"),
+    tile("typed-channel", "typed-channel"),
+    tile("nanostores-devtools", "nanostores-devtools"),
+    tile("astro-pigment", "astro-pigment"),
+    tile("datavolve", "datavolve"),
+    tile("harmonizer", "Harmonizer"),
   ],
 };
 
