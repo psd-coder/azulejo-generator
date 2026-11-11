@@ -96,10 +96,6 @@ function mergeTiles(settings: Settings, input: unknown, errors: string[]): void 
   const { style: styleSchema, fields } = SCHEMA.tiles;
   settings.tiles = input.map((entry: unknown, i) => {
     const tile = blankTile(settings);
-    // Settings saved before tiles had a colour mode get the mode of the default tile with the
-    // same logo.
-    const known = isRecord(entry) && DEFAULTS.tiles.find(({ logo }) => logo === entry["logo"]);
-    if (known) tile.colorMode = tile.style.colorMode = known.colorMode;
     mergeFields(tile, entry, fields, `tiles[${i}]`, errors);
     if (isRecord(entry)) {
       mergeFields(tile.style, entry["style"], styleSchema.fields, `tiles[${i}].style`, errors);

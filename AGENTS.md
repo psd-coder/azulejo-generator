@@ -34,7 +34,7 @@ The export becomes `bg.png` in `content/authors/<slug>/` of the site repo, which
 ## Settings
 
 - **`DEFAULTS` and `SCHEMA` in `src/engine/settings.ts` are the settings schema.** A new setting is a key in `DEFAULTS` plus a field in `SCHEMA`, and the editor builds its control from `SCHEMA`. Under `pnpm dev`, `src/editor/schema-check.ts` throws on page load when the two disagree, so the editor does not start and the error shows in the console. `pnpm build` skips this check.
-- **Saved settings live under `STORAGE_KEY` in `src/editor/state.ts`.** The page merges them over `DEFAULTS`, drops unknown keys and keeps the default for a value of the wrong type or range. There is no migration for keys: a renamed key resets that value for the user, and a new `STORAGE_KEY` resets every setting. The one backfill is in `mergeTiles`, which gives a saved tile without `colorMode` the mode of the default tile with the same logo. The author's tuned settings exist only in their browser, so keep keys and `STORAGE_KEY` as they are unless the user asks.
+- **Saved settings live under `STORAGE_KEY` in `src/editor/state.ts`.** The page merges them over `DEFAULTS`, drops unknown keys and keeps the default for a value of the wrong type or range. There is no migration: a renamed key resets that value for the user, and a new `STORAGE_KEY` resets every setting. The author's tuned settings exist only in their browser, so keep keys and `STORAGE_KEY` as they are unless the user asks.
 
 ## Adding a logo or changing an ornament
 
