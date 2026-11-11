@@ -35,13 +35,16 @@ export const blankTile = (settings: Settings): TileSettings => ({
   style: globalTileStyle(settings.logo, settings.label, "mono"),
 });
 
-// Pads or cuts `tiles` to one entry for each grid cell.
-export function resizeTiles(settings: Settings): void {
-  const count = settings.grid.cols * settings.grid.rows;
-  settings.tiles = Array.from(
-    { length: count },
-    (_, i) => settings.tiles[i] ?? blankTile(settings),
-  );
+export const gridSize = ({ grid }: Settings) => grid.cols * grid.rows;
+
+// Adds tiles until there is one for each grid cell. A new tile is the default tile at the same
+// index, or a blank one past the default tiles. Tiles past the grid stay, so a grid that shrinks
+// and grows again gets its tiles back.
+export function growTiles(settings: Settings): void {
+  for (let i = settings.tiles.length; i < gridSize(settings); i++) {
+    const preset = DEFAULTS.tiles[i];
+    settings.tiles.push(preset ? structuredClone(preset) : blankTile(settings));
+  }
 }
 
 function fieldError(path: string, value: unknown, fallback: unknown, field: Field | undefined) {
@@ -122,7 +125,7 @@ export function mergeSettings(input: unknown): Parsed {
   mergeTiles(settings, input["tiles"], errors);
   settings.grid.cols = Math.round(settings.grid.cols);
   settings.grid.rows = Math.round(settings.grid.rows);
-  resizeTiles(settings);
+  growTiles(settings);
   return { ok: true, settings, rejected: errors };
 }
 

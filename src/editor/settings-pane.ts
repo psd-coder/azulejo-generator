@@ -5,9 +5,9 @@ import { define } from "nanotags";
 import { Pane, type FolderApi } from "tweakpane";
 import { SCHEMA, type Settings } from "../engine/settings";
 import { addFields } from "./pane-fields";
-import { isRecord, resizeTiles, sameSettings, type FolderFields } from "./settings-io";
+import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
 import { $settings, $uploads } from "./state";
-import { buildTileFolders, type TileFolders } from "./tile-folders";
+import { buildTileFolders, showGridTiles, type TileFolders } from "./tile-folders";
 import { pickTileLogo } from "./uploads";
 
 declare global {
@@ -34,8 +34,9 @@ const AzSettings = define("az-settings")
     function onGridChange(key: string) {
       if (key === "cols" || key === "rows") {
         const count = model.tiles.length;
-        resizeTiles(model);
+        growTiles(model);
         if (model.tiles.length !== count) rebuildTiles();
+        else showGridTiles(tileFolders);
       }
       commit();
     }

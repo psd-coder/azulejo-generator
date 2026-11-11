@@ -6,6 +6,7 @@ import { usesTexture } from "../engine/output";
 import { render, type Assets } from "../engine/render";
 import type { HeroSettings, Settings } from "../engine/settings";
 import { PAGE_COLUMN, renderTexture } from "../engine/texture";
+import { gridSize } from "./settings-io";
 import { $assets, $settings, savedSettingsProblem } from "./state";
 
 declare global {
@@ -209,7 +210,7 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
   }
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
-  settings.tiles.forEach((tile, i) => {
+  settings.tiles.slice(0, gridSize(settings)).forEach((tile, i) => {
     if (tile.logo && assets.logos[tile.logo] === undefined) {
       report.warnings.push(
         `Tile ${i + 1} is blank: its uploaded logo only lasted until the reload`,

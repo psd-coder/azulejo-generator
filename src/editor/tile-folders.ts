@@ -3,6 +3,7 @@ import { assets } from "../assets";
 import { svgUrl } from "../engine/canvas";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
 import { addFields } from "./pane-fields";
+import { gridSize } from "./settings-io";
 import type { Upload } from "./state";
 
 const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
@@ -105,4 +106,13 @@ export function buildTileFolders(folders: TileFolders): void {
   );
   for (const child of folders.folder.children) child.dispose();
   folders.model.tiles.forEach((tile, i) => addTileFolder(folders, tile, i, expanded[i] ?? false));
+  showGridTiles(folders);
+}
+
+// Hides the folders of the tiles that are past the grid.
+export function showGridTiles({ folder, model }: TileFolders): void {
+  const size = gridSize(model);
+  folder.children.forEach((child, i) => {
+    child.hidden = i >= size;
+  });
 }
