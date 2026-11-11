@@ -16,7 +16,6 @@ import {
   type WorkerRequests,
 } from "./protocol";
 
-const FONT_WAIT_MS = 1500;
 const JPEG_QUALITY = 0.92;
 
 const transport = createPostMessageTransport<NoMessages>(transferring(self));
@@ -26,11 +25,6 @@ const manifests = new Map<number, RenderAssets>();
 const textures = new RenderCache();
 
 const rasterize: RenderAssets["rasterize"] = (request) => channel.request("rasterize", request);
-
-const fontsReady = Promise.race([
-  fontFaces,
-  new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
-]);
 
 function assetsOf(id: number): RenderAssets {
   const assets = manifests.get(id);
@@ -43,7 +37,6 @@ function assetsOf(id: number): RenderAssets {
 async function start(signal: AbortSignal): Promise<void> {
   await nextTask();
   signal.throwIfAborted();
-  await fontsReady;
 }
 
 // The texture changes only with the values listed in the key, so a drag of any other slider
@@ -88,7 +81,7 @@ channel.handle("renderPreview", async (request, { signal }) => {
   const { settings, scale, assets, generation, slot } = request;
   await start(signal);
   const [canvas, texture] = await Promise.all([
-    render(settings, scale, assetsOf(assets), { signal, slot }),
+    render(settings, scale, assetsOf(assets), { signal, slot, fontFaces }),
     request.texture ? previewTexture(settings, scale, slot, signal) : null,
   ]);
   return { generation, image: canvas.transferToImageBitmap(), texture };
@@ -96,7 +89,8 @@ channel.handle("renderPreview", async (request, { signal }) => {
 
 channel.handle("renderImage", async ({ settings, assets }, { signal }) => {
   await start(signal);
-  const canvas = await render(settings, 1, assetsOf(assets), { signal, slot: "export" });
+  const options = { signal, slot: "export", fontFaces };
+  const canvas = await render(settings, 1, assetsOf(assets), options);
   return encode(canvas, "image/png");
 });
 

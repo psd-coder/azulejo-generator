@@ -45,8 +45,9 @@ export type RenderAssets = {
 };
 
 // `slot` names the kind of render, such as the fast preview, so that renders of one kind do
-// not push the cached paint of another kind out.
-export type RenderOptions = { signal: AbortSignal; slot: string };
+// not push the cached paint of another kind out. `fontFaces` settles when the label faces are
+// in the font set.
+export type RenderOptions = { signal: AbortSignal; slot: string; fontFaces: Promise<void> };
 
 const FONT_WAIT_MS = 1500;
 const LABEL_FLOOR = 0.5;
@@ -112,11 +113,15 @@ const styleOf = (settings: Settings, tile: TileSettings) =>
 
 // Waits for the faces that the labels use. `labels` holds the label text by font. A font comes
 // in faces for ranges of characters, and the text picks the faces to load.
-async function waitForFonts(labels: Map<string, string>): Promise<void> {
+async function waitForFonts(faces: Promise<void>, labels: Map<string, string>): Promise<void> {
   const fonts = workerFonts();
-  const loads = Promise.all(
-    [...labels].map(([spec, text]) => fonts.load(spec, text.replace(/\s/g, "") || " ")),
-  ).catch(() => []);
+  const loads = faces
+    .then(() =>
+      Promise.all(
+        [...labels].map(([spec, text]) => fonts.load(spec, text.replace(/\s/g, "") || " ")),
+      ),
+    )
+    .catch(() => []);
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
 }
 
@@ -328,7 +333,7 @@ export async function render(
         return logo ? paintedLogo(assets, logo, lay, tile, settings, look, lookKey, options) : null;
       }),
     ),
-    waitForFonts(labels),
+    waitForFonts(options.fontFaces, labels),
   ]);
   signal.throwIfAborted();
   cache.sweep(slot);
