@@ -216,7 +216,7 @@ export async function render(
   const out = createCanvas(lay.width, lay.height);
   const ctx = context2d(out);
   const image = ctx.createImageData(lay.width, lay.height);
-  const scene = { settings, layout: lay, band, period: 0, colors: sceneColors(settings) };
+  const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
   const inks = gridInks(lay, settings, tiles, sprigs, logos);
   for (const tile of lay.tiles) {
     renderCell(image, tile, scene, tile.kind === "grid" ? (inks.get(tile.index) ?? null) : null);

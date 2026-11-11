@@ -13,7 +13,8 @@ export function hash(x: number, y: number, seed: number): number {
 export const seedOf = (x: number, y: number, seed: number) =>
   Math.floor(hash(x, y, seed) * 0x7fffffff);
 
-export function noise(x: number, y: number, seed: number, period = 0): number {
+// `periodY` repeats along y when the two axes have different frequencies.
+export function noise(x: number, y: number, seed: number, period = 0, periodY = period): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const xf = x - xi;
@@ -21,9 +22,9 @@ export function noise(x: number, y: number, seed: number, period = 0): number {
   const u = xf * xf * (3 - 2 * xf);
   const v = yf * yf * (3 - 2 * yf);
   const x0 = wrap(xi, period);
-  const y0 = wrap(yi, period);
+  const y0 = wrap(yi, periodY);
   const x1 = wrap(xi + 1, period);
-  const y1 = wrap(yi + 1, period);
+  const y1 = wrap(yi + 1, periodY);
   const a = hash(x0, y0, seed);
   const b = hash(x1, y0, seed);
   const c = hash(x0, y1, seed);

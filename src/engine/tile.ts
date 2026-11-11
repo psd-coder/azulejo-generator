@@ -9,8 +9,6 @@ export type CellScene = {
   layout: Layout;
   // The paint of the frame, needed only by frame tiles.
   band: Band | null;
-  // The image repeats every `period` pixels in both directions, 0 when it does not repeat.
-  period: number;
   colors: { glaze: Rgb; grout: Rgb; grime: Rgb; warm: Rgb; cream: Rgb; biscuit: Rgb };
 };
 
@@ -30,15 +28,11 @@ const CORNERS = [
   [1, 1],
 ] as const;
 
-// The wall and the panel index their tiles from different origins, so wall tiles take seeds
-// of their own and do not repeat the panel tiles.
-const WALL_SEED = 4271;
-
 type Lattice = [number, number];
 
 // Noise lattices of the grime and grout that run across tiles: each is a length and a period.
 // Lengths in source pixels are divided into `su` and `sv`, others into image pixels.
-function worldLattices(s: Settings, cell: number, px: number, period: number) {
+export function worldLattices(s: Settings, cell: number, px: number, period: number) {
   return {
     dirt: fitLattice(cell * s.grime.patch, period),
     dirtFine: fitLattice(9 * px, period),
@@ -68,6 +62,127 @@ function dirtAt(
   );
 }
 
+// A noise frequency of the glaze in waves per tile, and the period to pass with it.
+type Wave = { f: number; period: number };
+
+// The noise frequencies of the glaze. On a texture that repeats every `cells` tiles, each
+// frequency is rounded to a whole number of waves per repeat. `cells` is 0 on a tile.
+function glazeWaves(s: Settings, cells: number) {
+  const wave = (f: number): Wave => {
+    if (cells <= 0) return { f, period: 0 };
+    const period = Math.max(1, Math.round(f * cells));
+    return { f: period / cells, period };
+  };
+  return {
+    crack: wave(s.surface.crackCells),
+    crackWarp: wave(4),
+    crackSeen: wave(2.5),
+    undulation: wave(2.5),
+    rippleWarp: wave(5),
+    ripple: wave(s.surface.rippleScale),
+    rippleSeen: wave(3),
+    peel: wave(70),
+    wavesWarp: wave(2),
+    waves: wave(1.6),
+    wash: wave(1.6),
+    warm: wave(1.3),
+    glossU: wave(1.3),
+    glossV: wave(0.9),
+  };
+}
+
+// The glaze of one tile, or of a whole texture with one seed. `u` and `v` count tiles.
+type GlazeField = {
+  settings: Settings;
+  seed: number;
+  cell: number;
+  px: number;
+  waves: ReturnType<typeof glazeWaves>;
+};
+
+export const glazeField = (
+  settings: Settings,
+  seed: number,
+  cell: number,
+  px: number,
+  cells: number,
+): GlazeField => ({ settings, seed, cell, px, waves: glazeWaves(settings, cells) });
+
+// The height of the glaze surface in source pixels, added to `start`. `dome` is the height
+// of a domed tile face at this point.
+export function glazeHeight(
+  field: GlazeField,
+  u: number,
+  v: number,
+  start: number,
+  dome: number,
+): number {
+  const { settings, seed, cell, px, waves: w } = field;
+  const { surface, depth } = settings;
+  let h0 = start;
+  if (surface.crackle > 0) {
+    const { f: warp, period: warpPeriod } = w.crackWarp;
+    const { f: cells, period: cellPeriod } = w.crack;
+    const wu = u * cells + (noise(u * warp, v * warp, seed + 3, warpPeriod) - 0.5) * 0.9;
+    const wv = v * cells + (noise(u * warp, v * warp, seed + 4, warpPeriod) - 0.5) * 0.9;
+    const { f: seenF, period: seenPeriod } = w.crackSeen;
+    const seen = smoothstep(0.45, 0.8, noise(u * seenF, v * seenF, seed + 8, seenPeriod));
+    const crack = 1 - smoothstep(0, surface.crackWidth, voronoi(wu, wv, seed, cellPeriod));
+    h0 -= surface.crackle * seen * crack * 1.4;
+  }
+  // The glaze is mostly flat. Where it flowed it left thin ridges that wander across the
+  // tile: contour lines of a warped noise field, shown only in patches.
+  const { f: undulation, period: undulationPeriod } = w.undulation;
+  h0 +=
+    (noise(u * undulation, v * undulation, seed + 5, undulationPeriod) - 0.5) * surface.undulation;
+  h0 += dome;
+  if (surface.ripple > 0) {
+    const { f: warp, period: warpPeriod } = w.rippleWarp;
+    const { f: scale, period: scalePeriod } = w.ripple;
+    const qu = u * scale + (fbm(u * warp, v * warp, seed + 21, warpPeriod) - 0.5) * 2;
+    const qv = v * scale + (fbm(u * warp + 7, v * warp, seed + 22, warpPeriod) - 0.5) * 2;
+    const level = (fbm(qu, qv, seed + 23, scalePeriod) * surface.rippleLines) % 1;
+    const ridge = 1 - smoothstep(0, surface.rippleWidth, Math.min(level, 1 - level));
+    const { f: seenF, period: seenPeriod } = w.rippleSeen;
+    const seen =
+      0.35 + 0.65 * smoothstep(0.25, 0.75, noise(u * seenF, v * seenF, seed + 24, seenPeriod));
+    h0 += surface.ripple * ridge * seen;
+  }
+  const { f: peel, period: peelPeriod } = w.peel;
+  h0 += (noise(u * peel, v * peel, seed + 6, peelPeriod) - 0.5) * surface.peel;
+  // Uneven glaze: large soft waves across the face, thicker in some places.
+  if (depth.waves > 0) {
+    const { f: warp, period: warpPeriod } = w.wavesWarp;
+    const { f: wave, period: wavePeriod } = w.waves;
+    const wu = u * wave + (noise(u * warp, v * warp, seed + 41, warpPeriod) - 0.5) * 0.8;
+    const wv = v * wave + (noise(u * warp + 3, v * warp, seed + 42, warpPeriod) - 0.5) * 0.8;
+    h0 += ((depth.waves * cell * 0.05) / px) * (fbm(wu, wv, seed + 43, wavePeriod) - 0.5);
+  }
+  return h0;
+}
+
+// The uneven wash of the glaze, around 1.
+export function glazeWash({ settings, seed, waves }: GlazeField, u: number, v: number): number {
+  const { f, period } = waves.wash;
+  return 1 + settings.glaze.wash * (fbm(u * f, v * f, seed + 17, period) - 0.5) * 2;
+}
+
+// Patches where the glaze is warmer, from 0 to 1.
+export function warmPatch({ seed, waves }: GlazeField, u: number, v: number): number {
+  const { f, period } = waves.warm;
+  return smoothstep(0.35, 0.85, fbm(u * f, v * f, seed + 51, period));
+}
+
+// Glossy patches that catch the light.
+export function glazeGloss({ settings, seed, waves }: GlazeField, u: number, v: number): number {
+  const { f: fu, period: periodU } = waves.glossU;
+  const { f: fv, period: periodV } = waves.glossV;
+  return (
+    settings.glaze.gloss *
+    smoothstep(0.62, 0.95, noise(u * fu + 0.3, v * fv, seed + 37, periodU, periodV))
+  );
+}
+
 // One tile with its share of the grout around it, written into `image`. `ink` is the paint
 // of a logo tile, the same size as the tile.
 export function renderCell(
@@ -79,11 +194,10 @@ export function renderCell(
   const { settings: s, layout: lay, colors } = scene;
   const { cell, px } = lay;
   const { x0, y0, w, h, kind } = tile;
-  const { glaze, shape, grout: groutLook, wear, grime: grimeLook, surface, depth } = s;
+  const { glaze, shape, grout: groutLook, wear, grime: grimeLook, depth } = s;
   const painting = s.painting;
   const worldSeed = s.grid.seed;
-  const latticeSeed = kind === "wall" ? worldSeed + WALL_SEED : worldSeed;
-  const seed = seedOf(tile.i0, tile.j0, latticeSeed);
+  const seed = seedOf(tile.i0, tile.j0, worldSeed);
   const r = (n: number) => hash(n, seed, 3);
   const tone = 1 + (r(1) - 0.5) * 2 * glaze.tone;
   const hue = [(r(2) - 0.5) * 2 * glaze.hue, 0, (r(3) - 0.5) * 2 * glaze.hue];
@@ -102,6 +216,7 @@ export function renderCell(
   const domeHeight = (depth.dome * cell * 0.04) / px;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
+  const field = glazeField(s, seed, cell, px, 0);
 
   const gap = (n: number) =>
     (groutLook.width * cell) / 2 + (r(n) - 0.5) * 2 * groutLook.jitter * cell;
@@ -179,33 +294,8 @@ export function renderCell(
       const v = ly / cell;
       const rise = clamp(d / bevelWidth);
       const profile = round ? Math.sqrt(1 - (1 - rise) * (1 - rise)) * 1.6 : rise;
-      let h0 = (profile * bevel * 0.35) / px;
-      if (surface.crackle > 0) {
-        const wu = u * surface.crackCells + (noise(u * 4, v * 4, seed + 3) - 0.5) * 0.9;
-        const wv = v * surface.crackCells + (noise(u * 4, v * 4, seed + 4) - 0.5) * 0.9;
-        const seen = smoothstep(0.45, 0.8, noise(u * 2.5, v * 2.5, seed + 8));
-        const crack = 1 - smoothstep(0, surface.crackWidth, voronoi(wu, wv, seed));
-        h0 -= surface.crackle * seen * crack * 1.4;
-      }
-      // The glaze is mostly flat. Where it flowed it left thin ridges that wander across the
-      // tile: contour lines of a warped noise field, shown only in patches.
-      h0 += (noise(u * 2.5, v * 2.5, seed + 5) - 0.5) * surface.undulation;
-      h0 += domeHeight * dome(lx / w) * dome(ly / h);
-      if (surface.ripple > 0) {
-        const qu = u * surface.rippleScale + (fbm(u * 5, v * 5, seed + 21) - 0.5) * 2;
-        const qv = v * surface.rippleScale + (fbm(u * 5 + 7, v * 5, seed + 22) - 0.5) * 2;
-        const level = (fbm(qu, qv, seed + 23) * surface.rippleLines) % 1;
-        const ridge = 1 - smoothstep(0, surface.rippleWidth, Math.min(level, 1 - level));
-        const seen = 0.35 + 0.65 * smoothstep(0.25, 0.75, noise(u * 3, v * 3, seed + 24));
-        h0 += surface.ripple * ridge * seen;
-      }
-      h0 += (noise(u * 70, v * 70, seed + 6) - 0.5) * surface.peel;
-      // Uneven glaze: large soft waves across the face, thicker in some places.
-      if (depth.waves > 0) {
-        const wu = u * 1.6 + (noise(u * 2, v * 2, seed + 41) - 0.5) * 0.8;
-        const wv = v * 1.6 + (noise(u * 2 + 3, v * 2, seed + 42) - 0.5) * 0.8;
-        h0 += ((depth.waves * cell * 0.05) / px) * (fbm(wu, wv, seed + 43) - 0.5);
-      }
+      const domed = domeHeight * dome(lx / w) * dome(ly / h);
+      let h0 = glazeHeight(field, u, v, (profile * bevel * 0.35) / px, domed);
       const k = y * nw + x;
       if (kind !== "wall") {
         const pxl = clamp(x - 1, 0, w - 1);
@@ -251,13 +341,10 @@ export function renderCell(
   const crossAmount = CORNERS.map(([ci, cj]) => {
     const i = ci ? tile.i1 : tile.i0;
     const j = cj ? tile.j1 : tile.j0;
-    return [
-      0.35 + 0.65 * hash(i, j, latticeSeed + 111),
-      0.5 + hash(i, j, latticeSeed + 113),
-    ] as const;
+    return [0.35 + 0.65 * hash(i, j, worldSeed + 111), 0.5 + hash(i, j, worldSeed + 113)] as const;
   });
   const grimeOpacity = grimeLook.crossings * grimeLook.opacity;
-  const world = worldLattices(s, cell, px, scene.period);
+  const world = worldLattices(s, cell, px, 0);
   const t: Rgb = [1, 1, 1];
   const grout: Rgb = [0, 0, 0];
   for (let y = 0; y < h; y++) {
@@ -330,7 +417,7 @@ export function renderCell(
       const tilt = 1 + slopeX * (x / w - 0.5) + slopeY * (y / h - 0.5);
       const shade = clamp((1 + lit) * tilt, 0.6, 1.35);
       const sheen = depth.sheen * smoothstep(0.01, 0.1, lit);
-      const wash = 1 + glaze.wash * (fbm(u * 1.6, v * 1.6, seed + 17) - 0.5) * 2;
+      const wash = glazeWash(field, u, v);
       const thin = wear.edgeDark * (1 - smoothstep(0, bevel * 0.6, d));
       const crevice = 1 - smoothstep(-px, 3 * px, d);
       const breakup = 0.35 + 0.65 * smoothstep(0.3, 0.65, noise(su / 4, sv / 4, seed + 71));
@@ -351,16 +438,14 @@ export function renderCell(
       const rimDark = side === 1 || side === 3 ? rim * 0.2 : 0;
       // Warm tone: warmer patches, and glaze that pools warmer towards the edges.
       const warm =
-        depth.richTone *
-        (smoothstep(0.35, 0.85, fbm(u * 1.3, v * 1.3, seed + 51)) * 0.35 +
-          (1 - smoothstep(0, cell * 0.1, d)) * 0.3);
+        depth.richTone * (warmPatch(field, u, v) * 0.35 + (1 - smoothstep(0, cell * 0.1, d)) * 0.3);
 
       let speck = 1;
       const speckLimit = 1 - glaze.specks * 0.012;
       if (glaze.specks > 0 && noise(su / 1.6, sv / 1.6, seed + 91) > speckLimit) {
         speck = 1 - glaze.speckDepth;
       }
-      const gloss = glaze.gloss * smoothstep(0.62, 0.95, noise(u * 1.3 + 0.3, v * 0.9, seed + 37));
+      const gloss = glazeGloss(field, u, v);
       // A soft step from glaze to grout: the glaze rounds off into the joint.
       const alpha = smoothstep(-0.5 * px, 0.9 * px, d);
       for (let c = 0; c < 3; c++) {

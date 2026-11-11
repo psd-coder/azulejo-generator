@@ -1,5 +1,4 @@
 import type { Settings } from "./settings";
-import { textureRepeat } from "./geometry";
 
 export const IMAGE_FILE = "bg.png";
 export const TEXTURE_FILE = "bg-texture.jpg";
@@ -24,8 +23,6 @@ export function frontmatter(settings: Settings): string {
     `  right: ${decimals(hero.side)}%`,
     `  left: ${decimals(hero.side)}%`,
     "  bottom: 0%",
-    ...(usesTexture(settings)
-      ? [`bg_texture_size: ${decimals(textureRepeat(settings).cssSize)}`]
-      : []),
+    ...(usesTexture(settings) ? [`bg_texture_size: ${decimals(settings.texture.size)}`] : []),
   ].join("\n");
 }

@@ -7,7 +7,6 @@ export type GridSettings = { cols: number; rows: number; seed: number };
 export type HeroSettings = {
   side: number;
   top: number;
-  header: number;
   gap: number;
   below: number;
   pageColor: Hex;
@@ -217,7 +216,6 @@ export const DEFAULTS: Settings = {
   hero: {
     side: 13,
     top: 9.75,
-    header: 400,
     gap: 4.25,
     below: 15,
     pageColor: "#f2ecde",
@@ -427,7 +425,6 @@ export const SCHEMA: Schema = {
     fields: {
       side: range("Side offset, % of column", 0, 40, 0.25),
       top: range("Top offset, % of column", 0, 40, 0.25),
-      header: range("Page header height (name to links), CSS px", 0, 800, 1),
       gap: range("Gap above frame, % of column", 0, 20, 0.25),
       below: range("Space below frame, % of column", 0, 40, 0.25),
       pageColor: { label: "Page colour" },
@@ -441,7 +438,7 @@ export const SCHEMA: Schema = {
     title: "Texture",
     expanded: false,
     fields: {
-      size: range("Target repeat width, CSS px, rounded to whole tiles", 128, 1024, 8),
+      size: range("Repeat width, CSS px", 128, 1024, 8),
     },
   },
   glaze: {
