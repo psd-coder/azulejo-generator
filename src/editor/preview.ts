@@ -17,14 +17,27 @@ declare global {
 const RENDER_DELAY_MS = 300;
 const GUIDE_COLOR = "#d6336c";
 
+const QUALITIES = ["fast", "sharp"] as const;
+type Quality = (typeof QUALITIES)[number];
+const isQuality = (value: string): value is Quality => QUALITIES.some((q) => q === value);
+const QUALITY_NAMES: Record<Quality, string> = { fast: "Fast", sharp: "Sharp" };
+
+// A Fast preview of the default 6x1 hero renders in about a second at this scale.
+const FAST_SCALE = 0.3;
+
+// In Sharp mode the sharp render replaces the Fast one this long after the last change.
+const SHARP_DELAY_MS = 1000;
+
 type Report = { details: string[]; warnings: string[] };
 
-// A finished render with the settings and layout it was made from. The settings may have
-// moved on while it rendered.
+// A finished render with the settings, scale and layout it was made from. The settings may
+// have moved on while it rendered.
 type Shown = {
   image: HTMLCanvasElement;
   texture: HTMLCanvasElement | null;
   settings: Settings;
+  scale: number;
+  quality: Quality;
   layout: Layout;
 };
 
@@ -34,38 +47,51 @@ type PreviewState =
   | { status: "failed"; message: string };
 
 // A preview option that each viewer keeps in their own browser.
-function storedFlag(key: string, fallback: boolean) {
+function stored<TValue extends string | boolean>(
+  key: string,
+  parse: (saved: string) => TValue | null,
+  fallback: NoInfer<TValue>,
+) {
   let value = fallback;
   try {
     const saved = localStorage.getItem(key);
-    if (saved !== null) value = saved === "true";
+    if (saved !== null) value = parse(saved) ?? fallback;
   } catch (error) {
     console.warn("A preview option cannot be read", error);
   }
-  const $flag = atom(value);
-  onSet($flag, ({ newValue }) => {
+  const $option = atom(value);
+  onSet($option, ({ newValue }) => {
     try {
       localStorage.setItem(key, String(newValue));
     } catch (error) {
       console.warn("A preview option cannot be saved", error);
     }
   });
-  return $flag;
+  return $option;
 }
 
-const $guides = storedFlag("azulejo-preview-guides", true);
+const $guides = stored("azulejo-preview-guides", (saved) => saved === "true", true);
+const $quality = stored(
+  "azulejo-preview-quality",
+  (saved) => (isQuality(saved) ? saved : null),
+  "fast",
+);
 
 // The width of the image on the author page in CSS pixels, at the column width of a wide screen.
 const pageWidth = ({ hero }: Settings) => PAGE_COLUMN * (1 + (2 * hero.side) / 100);
 
 // The smallest render that keeps the preview sharp at its page width on this screen.
-const previewScale = (settings: Settings) =>
+const sharpScale = (settings: Settings) =>
   Math.min(1, (pageWidth(settings) * devicePixelRatio) / OUT_W);
 
-let textureCache: { key: string; canvas: Promise<HTMLCanvasElement> } | null = null;
+const scaleFor = (settings: Settings, quality: Quality) =>
+  quality === "fast" ? Math.min(FAST_SCALE, sharpScale(settings)) : sharpScale(settings);
+
+const textureCache = new Map<number, { key: string; canvas: Promise<HTMLCanvasElement> }>();
 
 // The texture changes only with the settings listed in the key, so a drag of any other
-// slider reuses the last texture.
+// slider reuses the last texture. Each scale keeps its own texture, so Sharp mode does not
+// render both textures again after each change.
 function textureFor(settings: Settings, scale: number): Promise<HTMLCanvasElement> {
   const { grid, hero, texture, glaze, grime, surface, depth, palette } = settings;
   const key = JSON.stringify([
@@ -80,14 +106,14 @@ function textureFor(settings: Settings, scale: number): Promise<HTMLCanvasElemen
     depth,
     palette,
   ]);
-  if (textureCache?.key !== key) {
-    const canvas = renderTexture(settings, scale);
-    canvas.catch(() => {
-      if (textureCache?.key === key) textureCache = null;
-    });
-    textureCache = { key, canvas };
-  }
-  return textureCache.canvas;
+  const cached = textureCache.get(scale);
+  if (cached?.key === key) return cached.canvas;
+  const canvas = renderTexture(settings, scale);
+  canvas.catch(() => {
+    if (textureCache.get(scale)?.key === key) textureCache.delete(scale);
+  });
+  textureCache.set(scale, { key, canvas });
+  return canvas;
 }
 
 function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
@@ -142,14 +168,18 @@ function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, hero: HeroSettin
   ctx.restore();
 }
 
-// The texture goes first at the size it has on the page, as the site draws it below the
-// image.
+// The canvas has the device pixels of the sharp preview, and the render is drawn scaled
+// up to them, so the guides stay sharp over a Fast render. The texture goes first at the
+// size it has on the page, as the site draws it below the image.
 function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
-  const { image, texture, settings, layout: lay } = shown;
-  target.width = image.width;
-  target.height = image.height;
+  const { image, texture, settings, scale, layout: lay } = shown;
+  const zoom = sharpScale(settings) / scale;
+  target.width = Math.round(image.width * zoom);
+  target.height = Math.round(image.height * zoom);
   target.style.width = `${pageWidth(settings)}px`;
   const ctx = context2d(target);
+  ctx.imageSmoothingQuality = "high";
+  ctx.scale(target.width / image.width, target.height / image.height);
   if (texture) {
     const pattern = ctx.createPattern(texture, "repeat");
     if (!pattern) throw new Error("the browser gave no pattern for the texture");
@@ -165,36 +195,47 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
 const AzPreview = define("az-preview")
   .withRefs((r) => ({
     guides: r.one("input"),
+    qualityField: r.one("select"),
     status: r.one("p"),
     stage: r.one("div"),
     canvas: r.one("canvas"),
   }))
   .setup((ctx) => {
-    const { guides, status, stage, canvas } = ctx.refs;
+    const { guides, qualityField, status, stage, canvas } = ctx.refs;
     const $state = atom<PreviewState>({ status: "rendering" });
 
-    async function renderShown(settings: Settings, assets: Assets, scale: number) {
+    async function renderShown(
+      settings: Settings,
+      assets: Assets,
+      quality: Quality,
+    ): Promise<Shown> {
+      const scale = scaleFor(settings, quality);
       const [image, texture] = await Promise.all([
         render(settings, scale, assets),
         usesTexture(settings) ? textureFor(settings, scale) : null,
       ]);
-      return { image, texture, settings, layout: layout(settings, scale) };
+      return { image, texture, settings, scale, quality, layout: layout(settings, scale) };
     }
 
-    // Only the newest render may draw, so a render that started before the last change
-    // drops its result.
-    ctx.effect([$settings, $assets], (settings, assets) => {
+    // Each change renders a Fast preview first. In Sharp mode a sharp render follows once the
+    // settings stay the same for SHARP_DELAY_MS. Only the newest render may draw, so a render
+    // that started before the last change drops its result.
+    ctx.effect([$settings, $assets, $quality], (settings, assets, mode) => {
       $state.set({ status: "rendering" });
-      const scale = previewScale(settings);
+      const changed = performance.now();
       let current = true;
-      const timer = setTimeout(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      function pass(quality: Quality) {
         const started = performance.now();
-        renderShown(settings, assets, scale).then(
+        renderShown(settings, assets, quality).then(
           (shown) => {
             if (!current) return;
             const ms = Math.round(performance.now() - started);
             const report = reportFor(settings, assets, shown.layout);
             $state.set({ status: "done", shown, ms, report });
+            if (quality === "sharp" || mode === "fast") return;
+            const wait = Math.max(0, changed + SHARP_DELAY_MS - performance.now());
+            timer = setTimeout(() => pass("sharp"), wait);
           },
           (error: unknown) => {
             if (!current) return;
@@ -202,7 +243,8 @@ const AzPreview = define("az-preview")
             $state.set({ status: "failed", message });
           },
         );
-      }, RENDER_DELAY_MS);
+      }
+      timer = setTimeout(() => pass("fast"), RENDER_DELAY_MS);
       return () => {
         current = false;
         clearTimeout(timer);
@@ -210,6 +252,7 @@ const AzPreview = define("az-preview")
     });
 
     ctx.bind($guides, guides);
+    ctx.bind($quality, qualityField);
 
     ctx.effect($settings, (settings) => {
       stage.style.background = settings.hero.pageColor;
@@ -221,7 +264,7 @@ const AzPreview = define("az-preview")
       canvas.hidden = false;
     });
 
-    ctx.effect($state, (state) => {
+    ctx.effect([$state, $quality], (state, mode) => {
       switch (state.status) {
         case "rendering":
           status.textContent = "Rendering…";
@@ -230,7 +273,10 @@ const AzPreview = define("az-preview")
         case "done": {
           const { shown, ms, report } = state;
           const { width, height } = shown.image;
-          const details = [`${width}×${height} preview, rendered in ${ms} ms`];
+          const details = [
+            `${QUALITY_NAMES[shown.quality]} preview ${width}×${height}, rendered in ${ms} ms`,
+          ];
+          if (shown.quality !== mode) details.push("the sharp render follows");
           status.textContent = [[...details, ...report.details].join(", "), ...report.warnings]
             .map((line) => `${line}.`)
             .join(" ");
