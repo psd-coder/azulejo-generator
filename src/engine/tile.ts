@@ -30,6 +30,10 @@ const CORNERS = [
   [1, 1],
 ] as const;
 
+// The wall and the panel index their tiles from different origins, so wall tiles take seeds
+// of their own and do not repeat the panel tiles.
+const WALL_SEED = 4271;
+
 type Lattice = [number, number];
 
 // Noise lattices of the grime and grout that run across tiles: each is a length and a period.
@@ -78,7 +82,8 @@ export function renderCell(
   const { glaze, shape, grout: groutLook, wear, grime: grimeLook, surface, depth } = s;
   const painting = s.painting;
   const worldSeed = s.grid.seed;
-  const seed = seedOf(tile.i0, tile.j0, worldSeed);
+  const latticeSeed = kind === "wall" ? worldSeed + WALL_SEED : worldSeed;
+  const seed = seedOf(tile.i0, tile.j0, latticeSeed);
   const r = (n: number) => hash(n, seed, 3);
   const tone = 1 + (r(1) - 0.5) * 2 * glaze.tone;
   const hue = [(r(2) - 0.5) * 2 * glaze.hue, 0, (r(3) - 0.5) * 2 * glaze.hue];
@@ -246,7 +251,10 @@ export function renderCell(
   const crossAmount = CORNERS.map(([ci, cj]) => {
     const i = ci ? tile.i1 : tile.i0;
     const j = cj ? tile.j1 : tile.j0;
-    return [0.35 + 0.65 * hash(i, j, worldSeed + 111), 0.5 + hash(i, j, worldSeed + 113)] as const;
+    return [
+      0.35 + 0.65 * hash(i, j, latticeSeed + 111),
+      0.5 + hash(i, j, latticeSeed + 113),
+    ] as const;
   });
   const grimeOpacity = grimeLook.crossings * grimeLook.opacity;
   const world = worldLattices(s, cell, px, scene.period);

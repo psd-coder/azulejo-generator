@@ -1,7 +1,7 @@
 import { context2d, createCanvas, loadImage, RenderCache, svgUrl } from "./canvas";
 import { frameBand } from "./frame";
 import { layout, type Layout } from "./geometry";
-import { fontSpec, gridInk, logoCanvasSize, type TileInk } from "./ink";
+import { finishInk, fontSpec, labelFit, logoCanvasSize, sprigInk, type TileInk } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
 import { logoLayers, paintLayers, rasterLayers, svgLayers, type PaintLook } from "./paint";
@@ -110,6 +110,39 @@ async function paintedLogo(
   });
 }
 
+// The paint of every logo tile, by grid index. Labels without their own style share one
+// size: the largest size at which each of them fits between its sprigs, up to the label size
+// of the settings. A label with its own style keeps its size unless it does not fit.
+function gridInks(
+  lay: Layout,
+  settings: Settings,
+  tiles: TileSettings[],
+  sprigs: HTMLCanvasElement[],
+  logos: (HTMLCanvasElement | null)[],
+): Map<number, Uint8ClampedArray> {
+  const drafts = lay.tiles.flatMap((tile) => {
+    if (tile.kind !== "grid") return [];
+    const entry = tiles[tile.index];
+    if (!entry) return [];
+    const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
+    const ctx = sprigInk(tile.w, tile.h, seed, sprigs, settings.sprigs);
+    const style = styleOf(settings, entry);
+    const fit = entry.label ? labelFit(ctx, entry.label, style, settings.label) : Infinity;
+    return [{ index: tile.index, entry, ctx, style, fit }];
+  });
+  const shared = Math.min(
+    lay.cell * settings.label.size,
+    ...drafts.filter((draft) => !draft.entry.override).map((draft) => draft.fit),
+  );
+  return new Map(
+    drafts.map(({ index, entry, ctx, style, fit }) => {
+      const size = entry.override ? Math.min(lay.cell * style.labelSize, fit) : shared;
+      const ink: TileInk = { logo: logos[index] ?? null, label: entry.label, style };
+      return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
+    }),
+  );
+}
+
 // Fades the wall out around the panel, into transparency or into the page colour.
 function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
   const { width, height, panel } = lay;
@@ -180,30 +213,9 @@ export async function render(
   const ctx = context2d(out);
   const image = ctx.createImageData(lay.width, lay.height);
   const scene = { settings, layout: lay, band, period: 0, colors: sceneColors(settings) };
+  const inks = gridInks(lay, settings, tiles, sprigs, logos);
   for (const tile of lay.tiles) {
-    let ink = null;
-    if (tile.kind === "grid") {
-      const entry = tiles[tile.index];
-      if (entry) {
-        const tileInk: TileInk = {
-          sprigs,
-          logo: logos[tile.index] ?? null,
-          label: entry.label,
-          style: styleOf(settings, entry),
-        };
-        const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
-        ink = gridInk(
-          tile.w,
-          tile.h,
-          seed,
-          tileInk,
-          settings.sprigs,
-          settings.logo,
-          settings.label,
-        );
-      }
-    }
-    renderCell(image, tile, scene, ink);
+    renderCell(image, tile, scene, tile.kind === "grid" ? (inks.get(tile.index) ?? null) : null);
   }
   fadeWall(image, lay, settings.hero);
   ctx.putImageData(image, 0, 0);
