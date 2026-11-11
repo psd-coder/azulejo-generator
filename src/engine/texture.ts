@@ -16,7 +16,7 @@ import {
 // The width of the text column on wide screens, in CSS pixels. The site draws the texture
 // `texture.size` CSS pixels wide and the hero image as wide as the column, so the glaze of
 // both has the same grain at this column width.
-const PAGE_COLUMN = 1216;
+export const PAGE_COLUMN = 1216;
 
 // The texture gets a seed of its own, so its glaze does not repeat the glaze of the hero.
 const TEXTURE_SEED = 7919;

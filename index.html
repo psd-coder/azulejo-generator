@@ -60,7 +60,7 @@
         border-left: 1px solid var(--line);
       }
       .status {
-        margin: 0 0 8px;
+        margin: 8px 0;
         color: var(--muted);
       }
       .status[data-state="warning"] {
@@ -71,10 +71,17 @@
       .notice {
         color: var(--error);
       }
+      .stage {
+        flex: none;
+        overflow: auto;
+      }
       .stage canvas {
         display: block;
-        width: 100%;
         height: auto;
+        margin-inline: auto;
+      }
+      .stage canvas[hidden] {
+        display: none;
       }
       .actions {
         display: flex;
@@ -122,8 +129,13 @@
     <div class="app">
       <main class="main">
         <az-preview>
+          <div class="actions">
+            <label><input type="checkbox" data-ref="guides" checked /> Page guides</label>
+          </div>
           <p class="status" data-ref="status" role="status">Rendering…</p>
-          <div class="stage" data-ref="stage"></div>
+          <div class="stage" data-ref="stage">
+            <canvas data-ref="canvas" hidden></canvas>
+          </div>
         </az-preview>
         <az-exports>
           <h2>Export</h2>
