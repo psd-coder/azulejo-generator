@@ -32,6 +32,8 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 
 `pnpm build` makes a regular single-page app: `dist/index.html`, the main script and the render worker script in `dist/assets/`. The asset URLs are relative (`base: "./"` in `vite.config.ts`), so `dist/` works from any path. Host it as static files on GitHub Pages, also under the sub-path of a project page, or on Vercel or Cloudflare.
 
+`.github/workflows/pages.yml` builds the app and deploys it to GitHub Pages on every push to `main`. It can also run by hand from the Actions tab. Pages must use GitHub Actions as its source: Settings, Pages, "Build and deployment", Source "GitHub Actions". The editor saves settings in the browser per origin, so the deployed page starts from `DEFAULTS` and keeps its own settings apart from `pnpm dev`.
+
 ## Exporting for an author page
 
 The author page lives in `content/authors/<slug>/` of the evilmartians.com repo.
