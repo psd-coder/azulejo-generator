@@ -6,9 +6,8 @@
 // A patch is deep merged into a copy of DEFAULTS, and an array in the patch replaces the
 // array of DEFAULTS. A whole config works as a patch too. Saved settings stay as they are.
 // Renders run in the render worker of the page, as the preview does, so the page stays
-// responsive. A full-size render still takes seconds, and hashAll takes minutes, which is
-// longer than one agent-browser eval waits. So start a long run with setTimeout, keep the
-// result on `window`, wait for it with `agent-browser wait --fn` and read it afterwards:
+// responsive. hashAll takes about 15 seconds, so start it with setTimeout, keep the result on
+// `window`, wait for it with `agent-browser wait --fn` and read it afterwards:
 //   setTimeout(async () => { window.hashes = await probe.hashAll(); }, 100)
 (() => {
   const app = () => {
@@ -71,6 +70,7 @@
     },
     "tile override": { patch: { tiles: overriddenTiles() } },
     "long label floor": { patch: { label: { wrapHyphen: false }, tiles: longLabelTiles() } },
+    "chipped tiles": { patch: { shape: { chips: 2 } } },
     "round bevel, depth effects": {
       patch: {
         shape: { profile: "round" },

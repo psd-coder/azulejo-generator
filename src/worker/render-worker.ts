@@ -56,10 +56,9 @@ function previewTexture(settings: Settings, scale: number, slot: PreviewSlot, si
     depth,
     palette,
   ]);
-  const blob = textures.get(key, slot, signal, async (signal) => {
-    const canvas = await renderTexture(settings, scale, signal);
-    return canvas.convertToBlob();
-  });
+  const blob = textures.get(key, slot, signal, () =>
+    renderTexture(settings, scale).convertToBlob(),
+  );
   return blob.then((value) => {
     textures.sweep(slot);
     return { key, blob: value };
@@ -96,5 +95,5 @@ channel.handle("renderImage", async ({ settings, assets }, { signal }) => {
 
 channel.handle("renderTexture", async ({ settings, scale, type }, { signal }) => {
   await start(signal);
-  return encode(await renderTexture(settings, scale, signal), type);
+  return encode(renderTexture(settings, scale), type);
 });

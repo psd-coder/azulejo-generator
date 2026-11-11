@@ -379,7 +379,8 @@ export async function render(
     for (const [i, tile] of lay.tiles.entries()) {
       const key = keys[i]!;
       if (cached.valid.has(key)) continue;
-      await run(renderCell(drawn, tile, scene, inks[i] ?? null), signal);
+      renderCell(drawn, tile, scene, inks[i] ?? null);
+      await checkpoint(signal);
       cached.valid.add(key);
     }
     return new Uint8ClampedArray(cached.pixels);

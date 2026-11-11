@@ -1,11 +1,4 @@
-import {
-  blankTile,
-  DEFAULTS,
-  globalTileStyle,
-  SCHEMA,
-  type Settings,
-  type TileSettings,
-} from "../engine/settings";
+import { blankTile, DEFAULTS, SCHEMA, type Settings } from "../engine/settings";
 
 export type Field = {
   label: string;

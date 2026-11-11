@@ -61,27 +61,3 @@ export function fbm(x: number, y: number, seed: number, period = 0): number {
     7
   );
 }
-
-// The distance between the two nearest cell points, small along the cell borders.
-export function voronoi(x: number, y: number, seed: number, period = 0): number {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  let f1 = 9;
-  let f2 = 9;
-  for (let j = -1; j <= 1; j++) {
-    for (let i = -1; i <= 1; i++) {
-      const hx = wrap(xi + i, period);
-      const hy = wrap(yi + j, period);
-      const cx = xi + i + hash(hx, hy, seed);
-      const cy = yi + j + hash(hx, hy, seed + 7);
-      const d = Math.hypot(x - cx, y - cy);
-      if (d < f1) {
-        f2 = f1;
-        f1 = d;
-      } else if (d < f2) {
-        f2 = d;
-      }
-    }
-  }
-  return f2 - f1;
-}

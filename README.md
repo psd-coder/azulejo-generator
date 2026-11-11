@@ -8,7 +8,7 @@ A browser editor that paints logos and labels onto a wall of Portuguese azulejo 
 - **Labels**: six Google Fonts, labels of several lines, and one shared size: the largest at which every label fits between the corner sprigs of its tile, and at least half of the label size setting.
 - **Author page exports**: `bg.png` exactly 2880 px wide and transparent around the panel, a repeating `bg-texture.jpg`, and the frontmatter block with `bg_offset` and `bg_texture_size`.
 - **Preview like the page**: the image fits the editor and is never larger than next to a 1216 px text column. Pinch or Ctrl+scroll zooms at the pointer, and drag or scroll pans. The bar has zoom buttons, "Fit" and "1:1", which gives each export pixel one screen pixel, and double-click switches between the fitted view and 1:1. The keys are `+`, `-`, `0` for Fit and `1` for 1:1. A zoom in renders a sharper image, up to the export size, once the gesture stops. It shows over the page colour and the texture, with guides for the column and the author header.
-- **Render in a Web Worker**: sliders stay responsive. Each change shows a fast preview at 0.3 scale first when the sharp render is larger, and the sharp render then replaces it.
+- **Render on the GPU in a Web Worker**: WebGL2 shaders draw the tiles and the texture, so a full 2880 px export takes well under a second. Sliders stay responsive, and only the tiles that a change affects are drawn again. Each change shows a fast preview at 0.3 scale first when the sharp render is larger, and the sharp render then replaces it. The editor needs a browser with WebGL2.
 - **Saved settings**: every change goes to `localStorage`. The Config folder copies the settings as JSON, applies a pasted JSON and resets to the defaults.
 
 ## Getting started
@@ -48,7 +48,7 @@ The texture needs a site branch that supports `bg_texture_size`. On a branch wit
 
 - `index.html` and `src/main.ts` - the page and its custom elements.
 - `src/editor/` - the editor, nanotags components over nanostores with Tweakpane panes built from `SCHEMA`. It holds the preview, the settings, the tile folders, the exports and the saved settings.
-- `src/engine/` - the renderer. It has no DOM and draws on `OffscreenCanvas`. `settings.ts` holds `DEFAULTS` and `SCHEMA`, `geometry.ts` the layout, `tile.ts` one tile, `render.ts` the image, `texture.ts` the texture and `output.ts` the frontmatter.
+- `src/engine/` - the renderer. It has no DOM and draws on `OffscreenCanvas`. `settings.ts` holds `DEFAULTS` and `SCHEMA`, `geometry.ts` the layout, `tile.ts` one tile, `render.ts` the image, `texture.ts` the texture and `output.ts` the frontmatter. The WebGL2 shaders in `shaders/` draw the pixels of the tiles and the texture, and `gpu.ts` runs them.
 - `src/worker/` - the render worker, the typed-channel protocol between the page and the worker, and the label fonts.
 - `src/images.ts` - decodes the SVGs on the page and draws the pixels the worker asks for.
 - `source/ornaments/` - `frame.svg` and `sprig-1.svg` to `sprig-9.svg`, traced from the source azulejo photo, with one path for each paint colour.
