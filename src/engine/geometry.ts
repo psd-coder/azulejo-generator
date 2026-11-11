@@ -69,8 +69,10 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // of the source, scaled so its corner and its middle flower fit the grid width: the flower
 // sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
 // grows with the number of columns, as in the source. The wall shows `band` of a tile around
-// the panel, and the image ends there. `frameOut` moves the frame out of the text column: at 0
-// the outer edge of the frame lies on the column edge, at 100 the tiles fill the column.
+// the panel. The image is OUT_W wide at scale 1, so with a tile of whole pixels the wall on
+// the left and right differs from `band` by a few pixels. `frameOut` moves the frame out of
+// the text column: at 0 the outer edge of the frame lies on the column edge, at 100 the tiles
+// fill the column.
 function heroSizes(settings: Settings, scale: number) {
   const { cols, rows } = settings.grid;
   const { band, frameOut, tileRatio } = settings.hero;
@@ -78,13 +80,18 @@ function heroSizes(settings: Settings, scale: number) {
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = FRAME.side * scalePerCell;
-  const cell = Math.round((OUT_W * scale) / (cols + 2 * sideCells + 2 * band));
+  const width = Math.round(OUT_W * scale);
+  const frameSideOf = (cell: number) => Math.round(FRAME.side * (scalePerCell * cell));
+  const panelWOf = (cell: number) => cols * cell + 2 * frameSideOf(cell);
+  let cell = Math.round(width / (cols + 2 * sideCells + 2 * band));
+  // Without a wall the rounded tile can make the panel a pixel wider than the image.
+  while (panelWOf(cell) > width) cell--;
   const cellH = Math.round((cell * tileRatio) / 100);
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);
-  const frameSide = Math.round(FRAME.side * frameScale);
+  const frameSide = frameSideOf(cell);
   const bandWidth = Math.round(band * cell);
-  const panelW = cols * cell + 2 * frameSide;
+  const panelW = panelWOf(cell);
   const panelH = rows * cellH + 2 * frameTop;
   return {
     cell,
@@ -93,9 +100,10 @@ function heroSizes(settings: Settings, scale: number) {
     frameTop,
     frameSide,
     bandWidth,
+    panelX: Math.round((width - panelW) / 2),
     panelW,
     panelH,
-    width: panelW + 2 * bandWidth,
+    width,
     height: panelH + 2 * bandWidth,
     column: panelW - (2 * frameSide * frameOut) / 100,
   };
@@ -115,7 +123,7 @@ export function layout(settings: Settings, scale: number): Layout {
   const { cols, rows } = settings.grid;
   const sizes = heroSizes(settings, scale);
   const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
-  const panel = { x: sizes.bandWidth, y: sizes.bandWidth, w: panelW, h: panelH };
+  const panel = { x: sizes.panelX, y: sizes.bandWidth, w: panelW, h: panelH };
   const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
 
   const sideSpan = FRAME.sideMid - FRAME.top;
