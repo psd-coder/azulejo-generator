@@ -1,10 +1,10 @@
 import { context2d, createCanvas } from "./canvas";
-import { layout } from "./geometry";
+import type { Layout } from "./geometry";
 import { runPasses } from "./gpu";
-import { smoothstep } from "./math";
+import { rgb, smoothstep } from "./math";
 import { fitLattice } from "./noise";
 import type { Settings } from "./settings";
-import { glazeField, glazeUniforms, sceneColors, worldLattices } from "./tile";
+import { glazeField, glazeUniforms, worldLattices } from "./tile";
 
 // The width of the text column on wide screens, in CSS pixels. The site draws the texture
 // `texture.size` CSS pixels wide and the hero image as wide as the column, so the glaze of
@@ -42,16 +42,31 @@ function meanCreep(creep: number): number {
   return (CROSSING_AMOUNT * sum) / (steps * steps);
 }
 
+// What `renderTexture` reads. The texture cache of the worker keys a texture by these lists,
+// and the texture gets only them, so reading anything else fails the type check.
+export const TEXTURE_FOLDERS = [
+  "grid",
+  "texture",
+  "glaze",
+  "grime",
+  "surface",
+  "depth",
+  "palette",
+] as const;
+export const TEXTURE_LAYOUT = ["cell", "px", "column"] as const;
+
 // The glaze of the wall without its tiles, with no grout, bevels or tile edges. It repeats
-// without a seam, and the site repeats it under the hero image. `scale` 1 gives the export.
-export function renderTexture(settings: Settings, scale: number): OffscreenCanvas {
-  const lay = layout(settings, scale);
+// without a seam, and the site repeats it under the hero image. A layout at scale 1 gives the
+// export.
+export function renderTexture(
+  settings: Pick<Settings, (typeof TEXTURE_FOLDERS)[number]>,
+  lay: Pick<Layout, (typeof TEXTURE_LAYOUT)[number]>,
+): OffscreenCanvas {
   const { cell, px } = lay;
   const side = Math.round((settings.texture.size * lay.column) / PAGE_COLUMN);
   const seed = settings.grid.seed + TEXTURE_SEED;
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;
-  const colors = sceneColors(settings);
   // The texture looks like plaster: fine grain and wrinkles on an even tone. The broad waves
   // of the tile glaze would show as folds across the page, so the texture leaves them out.
   const glazeValues = {
@@ -88,9 +103,9 @@ export function renderTexture(settings: Settings, scale: number): OffscreenCanva
           uSpeckLattice: fitLattice(1.6 * px, side),
           uSpecks: glaze.specks,
           uSpeckDepth: glaze.speckDepth,
-          uGlazeColor: colors.glaze,
-          uGrimeColor: colors.grime,
-          uWarm: colors.warm,
+          uGlazeColor: rgb(glaze.color),
+          uGrimeColor: rgb(grime.color),
+          uWarm: rgb(settings.palette.warm),
         },
       },
     ],

@@ -5,15 +5,44 @@ import { rgb, smoothstep, type Rgb } from "./math";
 import { fitLattice, hash, noise, seedOf } from "./noise";
 import type { Settings } from "./settings";
 
+// What `renderCell` reads: the settings folders, and the paint settings for a tile with paint,
+// and the layout fields. `tileKeys` in render.ts keys each tile by these lists, and the scene
+// holds only them, so reading anything else fails the type check.
+export const CELL_FOLDERS = [
+  "grid",
+  "glaze",
+  "shape",
+  "grout",
+  "wear",
+  "grime",
+  "depth",
+  "surface",
+  "palette",
+] as const;
+export const CELL_LAYOUT = [
+  "cell",
+  "px",
+  "panel",
+  "frameScale",
+  "frameTop",
+  "frameSide",
+  "sideStretch",
+] as const;
+
 export type CellScene = {
-  settings: Settings;
-  layout: Layout;
+  settings: Pick<Settings, (typeof CELL_FOLDERS)[number] | "painting">;
+  layout: Pick<Layout, (typeof CELL_LAYOUT)[number]>;
   // The paint of the frame, needed only by frame tiles.
   band: Band | null;
   colors: { glaze: Rgb; grout: Rgb; grime: Rgb; warm: Rgb; cream: Rgb; biscuit: Rgb };
 };
 
-export const sceneColors = ({ glaze, grout, grime, palette }: Settings) => ({
+export const sceneColors = ({
+  glaze,
+  grout,
+  grime,
+  palette,
+}: Pick<Settings, "glaze" | "grout" | "grime" | "palette">) => ({
   glaze: rgb(glaze.color),
   grout: rgb(grout.color),
   grime: rgb(grime.color),
@@ -33,7 +62,12 @@ type Lattice = [number, number];
 
 // Noise lattices of the grime and grout that run across tiles: each is a length and a period.
 // Lengths in source pixels are divided into `su` and `sv`, others into image pixels.
-export function worldLattices(s: Settings, cell: number, px: number, period: number) {
+export function worldLattices(
+  s: Pick<Settings, "grime">,
+  cell: number,
+  px: number,
+  period: number,
+) {
   return {
     dirt: fitLattice(cell * s.grime.patch, period),
     dirtFine: fitLattice(9 * px, period),
@@ -48,7 +82,7 @@ type Wave = { f: number; period: number };
 
 // The noise frequencies of the glaze. On a texture that repeats every `cells` tiles, each
 // frequency is rounded to a whole number of waves per repeat. `cells` is 0 on a tile.
-function glazeWaves(s: Settings, cells: number) {
+function glazeWaves(s: Pick<Settings, "surface">, cells: number) {
   const wave = (f: number): Wave => {
     if (cells <= 0) return { f, period: 0 };
     const period = Math.max(1, Math.round(f * cells));
@@ -81,7 +115,7 @@ type GlazeField = {
 };
 
 export const glazeField = (
-  settings: Settings,
+  settings: Pick<Settings, "surface">,
   seed: number,
   cell: number,
   px: number,
@@ -106,7 +140,10 @@ function bandKey(band: Band): string {
   return String(id);
 }
 
-export const glazeUniforms = (s: Settings, field: GlazeField): Uniforms => ({
+export const glazeUniforms = (
+  s: Pick<Settings, "surface" | "depth" | "glaze">,
+  field: GlazeField,
+): Uniforms => ({
   uCell: field.cell,
   uPx: field.px,
   uSeed: field.seed >>> 0,

@@ -25,7 +25,7 @@ import {
 } from "./settings";
 import { checkpoint, run, type Steps } from "./steps";
 import { hashBytes, inSlotOrder, keepKeys, slotTiles } from "./tile-cache";
-import { renderCell, sceneColors } from "./tile";
+import { CELL_FOLDERS, CELL_LAYOUT, renderCell, sceneColors } from "./tile";
 
 // An image source that the page holds and draws for the engine, such as an SVG that a worker
 // cannot decode. `source` is the id the page gave it.
@@ -299,21 +299,19 @@ function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
   ctx.drawImage(panel, x, y);
 }
 
-// The cache key of each tile: everything `renderCell` reads for it. A wall tile without paint
-// does not depend on the paint settings, so a paint slider keeps the wall.
+// The cache key of each tile: everything `renderCell` reads for it. The shaders read the paint
+// settings only for a tile with paint, so a paint slider keeps the plain wall tiles.
 function tileKeys(
   lay: Layout,
   settings: Settings,
   inks: (Uint8ClampedArray | null)[],
   bandKey: string,
 ): string[] {
-  const { glaze, shape, grout, wear, grime, depth, surface, palette, painting } = settings;
-  const { cell, cellH, px, panel, frameScale, frameTop, frameSide, sideStretch } = lay;
   const scene = JSON.stringify([
-    [glaze, shape, grout, wear, grime, depth, surface, palette, settings.grid.seed],
-    [cell, cellH, px, panel, frameScale, frameTop, frameSide, sideStretch],
+    CELL_FOLDERS.map((key) => settings[key]),
+    CELL_LAYOUT.map((key) => lay[key]),
   ]);
-  const paint = JSON.stringify(painting);
+  const paint = JSON.stringify(settings.painting);
   return lay.tiles.map((tile, i) => {
     const place = [tile.kind, tile.x0, tile.y0, tile.w, tile.h, tile.i0, tile.i1, tile.j0, tile.j1];
     const ink = inks[i];

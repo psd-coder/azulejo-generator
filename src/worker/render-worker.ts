@@ -5,7 +5,7 @@ import { layout } from "../engine/geometry";
 import { render, type RenderAssets } from "../engine/render";
 import type { Settings } from "../engine/settings";
 import { nextTask } from "../engine/steps";
-import { renderTexture } from "../engine/texture";
+import { renderTexture, TEXTURE_FOLDERS, TEXTURE_LAYOUT } from "../engine/texture";
 import { fontFaces } from "./fonts";
 import {
   transferring,
@@ -42,23 +42,12 @@ async function start(signal: AbortSignal): Promise<void> {
 // The texture changes only with the values listed in the key, so a drag of any other slider
 // reuses the last texture.
 function previewTexture(settings: Settings, scale: number, slot: PreviewSlot, signal: AbortSignal) {
-  const { grid, texture, glaze, grime, surface, depth, palette } = settings;
-  const { cell, column } = layout(settings, scale);
+  const lay = layout(settings, scale);
   const key = JSON.stringify([
-    scale,
-    cell,
-    column,
-    grid.seed,
-    texture,
-    glaze,
-    grime,
-    surface,
-    depth,
-    palette,
+    TEXTURE_FOLDERS.map((name) => settings[name]),
+    TEXTURE_LAYOUT.map((name) => lay[name]),
   ]);
-  const blob = textures.get(key, slot, signal, () =>
-    renderTexture(settings, scale).convertToBlob(),
-  );
+  const blob = textures.get(key, slot, signal, () => renderTexture(settings, lay).convertToBlob());
   return blob.then((value) => {
     textures.sweep(slot);
     return { key, blob: value };
@@ -95,5 +84,5 @@ channel.handle("renderImage", async ({ settings, assets }, { signal }) => {
 
 channel.handle("renderTexture", async ({ settings, scale, type }, { signal }) => {
   await start(signal);
-  return encode(renderTexture(settings, scale), type);
+  return encode(renderTexture(settings, layout(settings, scale)), type);
 });
