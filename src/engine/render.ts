@@ -160,28 +160,30 @@ function wallInk(
   return ctx.getImageData(0, 0, tile.w, tile.h).data;
 }
 
-// Fades the wall out around the panel, into transparency or into the page colour. The wall
+// Fades the wall out around the panel, into transparency or into the page colour. The fade
+// runs from `fadeStart` to `fadeEnd` of the way from the panel to the image edge. The wall
 // also shows at `outerOpacity`, while the panel stays opaque.
 function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
   const { width, height, panel } = lay;
   const page = rgb(hero.pageColor);
   const data = image.data;
-  const fade = (distance: number, room: number, percent: number) => {
-    const length = (room * percent) / 100;
-    return length > 0 ? 1 - smoothstep(0, 1, distance / length) : 0;
+  const fade = (distance: number, room: number) => {
+    const share = room > 0 ? distance / room : 1;
+    if (hero.fadeEnd <= hero.fadeStart) return share < hero.fadeStart ? 1 : 0;
+    return 1 - smoothstep(hero.fadeStart, hero.fadeEnd, share);
   };
   const panelR = panel.x + panel.w;
   const panelB = panel.y + panel.h;
   const fadeXs = new Float32Array(width);
   for (let x = 0; x < width; x++) {
-    if (x < panel.x) fadeXs[x] = fade(panel.x - x, panel.x, hero.fadeSide);
-    else if (x > panelR) fadeXs[x] = fade(x - panelR, width - panelR, hero.fadeSide);
+    if (x < panel.x) fadeXs[x] = fade(panel.x - x, panel.x);
+    else if (x > panelR) fadeXs[x] = fade(x - panelR, width - panelR);
     else fadeXs[x] = 1;
   }
   for (let y = 0; y < height; y++) {
     let fy = 1;
-    if (y < panel.y) fy = fade(panel.y - y, panel.y, hero.fadeTop);
-    else if (y > panelB) fy = fade(y - panelB, height - panelB, hero.fadeBottom);
+    if (y < panel.y) fy = fade(panel.y - y, panel.y);
+    else if (y > panelB) fy = fade(y - panelB, height - panelB);
     const panelRow = y >= panel.y && y < panelB;
     for (let x = 0; x < width; x++) {
       const inPanel = panelRow && x >= panel.x && x < panelR;
@@ -214,7 +216,7 @@ function dropShadow(out: HTMLCanvasElement, lay: Layout, strength: number): void
 }
 
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
-// is 1 for the export, 2880 px wide.
+// is 1 for the export, about 2880 px wide.
 export async function render(
   settings: Settings,
   scale: number,

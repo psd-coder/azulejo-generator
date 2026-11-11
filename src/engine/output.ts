@@ -1,3 +1,4 @@
+import { heroOffsets } from "./geometry";
 import type { Settings } from "./settings";
 
 export const IMAGE_FILE = "bg.png";
@@ -16,12 +17,13 @@ const decimals = (value: number) => Number(value.toFixed(2));
 // the text column width, and the texture size in CSS pixels.
 export function frontmatter(settings: Settings): string {
   const { hero } = settings;
+  const { side } = heroOffsets(settings);
   return [
     "is_bg_full_size: false",
     "bg_offset:",
     `  top: ${decimals(hero.top)}%`,
-    `  right: ${decimals(hero.side)}%`,
-    `  left: ${decimals(hero.side)}%`,
+    `  right: ${decimals(side)}%`,
+    `  left: ${decimals(side)}%`,
     `  bottom: ${decimals(hero.bottom)}%`,
     ...(usesTexture(settings) ? [`bg_texture_size: ${decimals(settings.texture.size)}`] : []),
   ].join("\n");

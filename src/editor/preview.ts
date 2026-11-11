@@ -1,7 +1,7 @@
 import { atom, onSet } from "nanostores";
 import { define } from "nanotags";
 import { context2d } from "../engine/canvas";
-import { layout, OUT_W, type Layout } from "../engine/geometry";
+import { heroOffsets, layout, OUT_W, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
 import { render, type Assets } from "../engine/render";
 import type { HeroSettings, Settings } from "../engine/settings";
@@ -78,7 +78,8 @@ const $quality = stored(
 );
 
 // The width of the image on the author page in CSS pixels, at the column width of a wide screen.
-const pageWidth = ({ hero }: Settings) => PAGE_COLUMN * (1 + (2 * hero.side) / 100);
+const pageWidth = (settings: Settings) =>
+  PAGE_COLUMN * (1 + (2 * heroOffsets(settings).side) / 100);
 
 // The smallest render that keeps the preview sharp at its page width on this screen.
 const sharpScale = (settings: Settings) =>
@@ -97,7 +98,7 @@ function textureFor(settings: Settings, scale: number): Promise<HTMLCanvasElemen
   const key = JSON.stringify([
     scale,
     grid,
-    hero.side,
+    hero.band,
     hero.frameOut,
     texture,
     glaze,
@@ -121,6 +122,16 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
     details: [],
     warnings: savedSettingsProblem ? [savedSettingsProblem] : [],
   };
+  const { side, gap, below } = heroOffsets(settings);
+  const percent = (value: number) => `${value.toFixed(2)}%`;
+  report.details.push(
+    `side ${percent(side)}, gap above frame ${percent(gap)}, below frame ${percent(below)} of the column`,
+  );
+  if (gap < 0) {
+    report.warnings.push(
+      `The header covers the top of the frame by ${percent(-gap)} of the column: lower the top offset or widen the wall`,
+    );
+  }
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
   settings.tiles.forEach((tile, i) => {

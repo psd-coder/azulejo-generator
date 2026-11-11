@@ -62,8 +62,12 @@
         depth: { joint: 0.5, dome: 0.5, slant: 0.5, sheen: 0.5 },
       },
     },
-    "frame outside column": { patch: { hero: { frameOut: 100 } } },
+    "texture, frame outside column": { patch: { hero: { frameOut: 100 } }, texture: true },
     "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2 }, hero: { tileRatio: 130 } } },
+    "4x3 narrow wall": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 0.3 } } },
+    "4x3 wall of one tile": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 1 } } },
+    "fade from 0.6 to 0.9": { patch: { hero: { fadeStart: 0.6, fadeEnd: 0.9 } } },
+    "hard fade edge": { patch: { hero: { fadeStart: 0.5, fadeEnd: 0.5 } } },
     "shadow, faint wall with sprigs": {
       patch: { hero: { shadow: 0.4, outerOpacity: 0.4, outerCorners: true } },
     },

@@ -5,18 +5,15 @@ export type EdgeProfile = "facet" | "round";
 export type GridSettings = { cols: number; rows: number; seed: number };
 
 export type HeroSettings = {
-  side: number;
   top: number;
-  gap: number;
-  below: number;
+  band: number;
   bottom: number;
   frameOut: number;
   tileRatio: number;
   pageColor: Hex;
   transparent: boolean;
-  fadeSide: number;
-  fadeTop: number;
-  fadeBottom: number;
+  fadeStart: number;
+  fadeEnd: number;
   outerOpacity: number;
   outerCorners: boolean;
   shadow: number;
@@ -220,18 +217,15 @@ const tile = (logo: string, label: string): TileSettings => ({
 export const DEFAULTS: Settings = {
   grid: { cols: 6, rows: 1, seed: 1 },
   hero: {
-    side: 13,
     top: 9.75,
-    gap: 4.25,
-    below: 15,
+    band: 0.9,
     bottom: 0,
     frameOut: 0,
     tileRatio: 100,
     pageColor: "#f2ecde",
     transparent: true,
-    fadeSide: 100,
-    fadeTop: 100,
-    fadeBottom: 100,
+    fadeStart: 0,
+    fadeEnd: 1,
     outerOpacity: 1,
     outerCorners: false,
     shadow: 0,
@@ -379,10 +373,14 @@ export const SCHEMA: Schema = {
     title: "Layout",
     expanded: true,
     fields: {
-      side: range("Side offset, % of column", 0, 40, 0.25),
-      top: range("Top offset, % of column", 0, 40, 0.25),
-      gap: range("Gap above frame, % of column", 0, 20, 0.25),
-      below: range("Space below frame, % of column", 0, 40, 0.25),
+      top: {
+        ...range("Top offset, % of column", 0, 40, 0.25),
+        hint: "The header of the site ends this far below the top of the image, and the image moves up behind it.",
+      },
+      band: {
+        ...range("Wall around frame, tiles", 0, 1, 0.01),
+        hint: "How far the wall reaches beyond the frame on each side, as a share of a tile. The image ends there.",
+      },
       bottom: {
         ...range("Bottom offset, % of column", 0, 40, 0.25),
         hint: "The site ends the hero this much above the bottom of the image and cuts off the part below. The page below the hero starts higher by the same amount.",
@@ -391,9 +389,14 @@ export const SCHEMA: Schema = {
       tileRatio: range("Tile height, %", 60, 140, 1),
       pageColor: { label: "Page colour" },
       transparent: { label: "Transparent around the panel" },
-      fadeSide: range("Side fade, %", 0, 100, 1),
-      fadeTop: range("Top fade, %", 0, 100, 1),
-      fadeBottom: range("Bottom fade, %", 0, 100, 1),
+      fadeStart: {
+        ...range("Fade start, share of wall", 0, 1, 0.01),
+        hint: "The wall starts to fade out at this share of its width, counted from the frame.",
+      },
+      fadeEnd: {
+        ...range("Fade end, share of wall", 0, 1, 0.01),
+        hint: "The wall has faded out fully at this share of its width. At 1 this is the image edge.",
+      },
       outerOpacity: range("Wall opacity", 0, 1, 0.01),
       outerCorners: { label: "Sprigs on wall tiles" },
       shadow: range("Panel shadow", 0, 0.6, 0.01),

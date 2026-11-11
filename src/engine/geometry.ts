@@ -65,35 +65,58 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
   return [...before, ...panelSeams, ...after];
 }
 
-// The author hero. The top strip of the frame is the top strip of the source, scaled so its
-// corner and its middle flower fit the grid width: the flower sits on a tile when the number
-// of columns is odd and on a seam when it is even. So the frame grows with the number of
-// columns, as in the source. `frameOut` moves the frame out of the text column: at 0 the outer
-// edge of the frame lies on the column edge, at 100 the tiles fill the column.
-export function layout(settings: Settings, scale: number): Layout {
+// The sizes of the author hero in output pixels. The top strip of the frame is the top strip
+// of the source, scaled so its corner and its middle flower fit the grid width: the flower
+// sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
+// grows with the number of columns, as in the source. The wall shows `band` of a tile around
+// the panel, and the image ends there. `frameOut` moves the frame out of the text column: at 0
+// the outer edge of the frame lies on the column edge, at 100 the tiles fill the column.
+function heroSizes(settings: Settings, scale: number) {
   const { cols, rows } = settings.grid;
-  const { side, top, gap, below, frameOut, tileRatio } = settings.hero;
-  const width = Math.round(OUT_W * scale);
-  const column = (OUT_W * scale) / (1 + (2 * side) / 100);
+  const { band, frameOut, tileRatio } = settings.hero;
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
-  const inColumn = 1 - frameOut / 100;
-  const cell = Math.round(column / (cols + 2 * inColumn * FRAME.side * scalePerCell));
+  const sideCells = FRAME.side * scalePerCell;
+  const cell = Math.round((OUT_W * scale) / (cols + 2 * sideCells + 2 * band));
   const cellH = Math.round((cell * tileRatio) / 100);
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);
   const frameSide = Math.round(FRAME.side * frameScale);
+  const bandWidth = Math.round(band * cell);
   const panelW = cols * cell + 2 * frameSide;
   const panelH = rows * cellH + 2 * frameTop;
-  const panel = {
-    x: Math.round((width - panelW) / 2),
-    y: Math.round((column * (top + gap)) / 100),
-    w: panelW,
-    h: panelH,
+  return {
+    cell,
+    cellH,
+    frameScale,
+    frameTop,
+    frameSide,
+    bandWidth,
+    panelW,
+    panelH,
+    width: panelW + 2 * bandWidth,
+    height: panelH + 2 * bandWidth,
+    column: panelW - (2 * frameSide * frameOut) / 100,
   };
+}
+
+// Distances around the panel as percents of the text column width, the unit of `bg_offset`
+// on the site. `side` is the image beyond the column on each side, `gap` the wall between
+// the header and the frame, and `below` the wall under the frame. A negative gap means the
+// header covers the top of the frame.
+export function heroOffsets(settings: Settings): { side: number; gap: number; below: number } {
+  const { width, column, bandWidth } = heroSizes(settings, 1);
+  const band = (100 * bandWidth) / column;
+  return { side: (50 * (width - column)) / column, gap: band - settings.hero.top, below: band };
+}
+
+export function layout(settings: Settings, scale: number): Layout {
+  const { cols, rows } = settings.grid;
+  const sizes = heroSizes(settings, scale);
+  const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
+  const panel = { x: sizes.bandWidth, y: sizes.bandWidth, w: panelW, h: panelH };
   const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
-  const height = Math.round(panel.y + panelH + (column * below) / 100);
 
   const sideSpan = FRAME.sideMid - FRAME.top;
   const sideHalf = (panelH / 2 - frameTop) / frameScale;
@@ -149,7 +172,7 @@ export function layout(settings: Settings, scale: number): Layout {
   return {
     width,
     height,
-    column,
+    column: sizes.column,
     cell,
     cellH,
     inkUnit: Math.min(cell, cellH),
