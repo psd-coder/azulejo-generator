@@ -28,7 +28,13 @@ export type HeroSettings = {
   shadow: number;
 };
 
-export type TextureSettings = { size: number };
+export type TextureSettings = {
+  size: number;
+  tone: number;
+  relief: number;
+  grain: number;
+  wrinkles: number;
+};
 
 export type GlazeSettings = {
   color: Hex;
@@ -264,7 +270,7 @@ export const DEFAULTS: Settings = {
     outerCorners: false,
     shadow: 0,
   },
-  texture: { size: 384 },
+  texture: { size: 384, tone: 0, relief: 2, grain: 0.2, wrinkles: 0.3 },
   glaze: {
     color: "#f8ebd3",
     tone: 0.0245,
@@ -514,6 +520,10 @@ export const SCHEMA: Schema = {
     expanded: false,
     fields: {
       size: range("Repeat width, CSS px", 128, 1024, 8),
+      tone: range("Tone patches", 0, 1, 0.01),
+      relief: range("Relief", 0, 4, 0.05),
+      grain: range("Grain", 0, 0.5, 0.005),
+      wrinkles: range("Wrinkles", 0, 1, 0.01),
     },
   },
   glaze: {

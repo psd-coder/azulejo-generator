@@ -5,6 +5,8 @@ uniform sampler2D uSurface;
 uniform int uSide;
 uniform uint uTextureSeed;
 uniform float uRelief;
+// The share of the large tone patches: wash, warm glaze, gloss and stains.
+uniform float uTone;
 uniform float uSheen;
 uniform float uRichTone;
 uniform float uStain;
@@ -32,10 +34,10 @@ void main() {
   float lit = uRelief * (hx + hy) * 0.22;
   float shade = clamp(1.0 + lit, 0.6, 1.35);
   float sheen = uSheen * sstep(0.01, 0.1, lit);
-  float wash = glazeWash(u, v);
-  float warm = uRichTone * warmPatch(u, v) * 0.35;
-  float gloss = glazeGloss(u, v);
-  float creep = uStain *
+  float wash = 1.0 + (glazeWash(u, v) - 1.0) * uTone;
+  float warm = uRichTone * warmPatch(u, v) * 0.35 * uTone;
+  float gloss = glazeGloss(u, v) * uTone;
+  float creep = uTone * uStain *
     sstep(0.38, 0.72, fbm(float(x) / uCreep.x, float(y) / uCreep.x, uTextureSeed + 107u, int(uCreep.y)));
   float speckNoise = noise2(float(x) / uSpeckLattice.x, float(y) / uSpeckLattice.x, uTextureSeed + 91u, int(uSpeckLattice.y));
   float speck = uSpecks > 0.0 && speckNoise > 1.0 - uSpecks * 0.012 ? 1.0 - uSpeckDepth : 1.0;

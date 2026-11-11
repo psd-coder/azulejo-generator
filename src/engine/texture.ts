@@ -42,9 +42,8 @@ function meanCreep(creep: number): number {
   return (CROSSING_AMOUNT * sum) / (steps * steps);
 }
 
-// The glaze of the wall without its tiles: the same tone, wash, surface and stains, with no
-// grout, bevels or tile edges. It repeats without a seam, and the site repeats it under the
-// hero image. `scale` 1 gives the export.
+// The glaze of the wall without its tiles, with no grout, bevels or tile edges. It repeats
+// without a seam, and the site repeats it under the hero image. `scale` 1 gives the export.
 export function renderTexture(settings: Settings, scale: number): OffscreenCanvas {
   const lay = layout(settings, scale);
   const { cell, px } = lay;
@@ -53,7 +52,15 @@ export function renderTexture(settings: Settings, scale: number): OffscreenCanva
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;
   const colors = sceneColors(settings);
-  const glazeValues = glazeUniforms(settings, field);
+  // The texture looks like plaster: fine grain and wrinkles on an even tone. The broad waves
+  // of the tile glaze would show as folds across the page, so the texture leaves them out.
+  const glazeValues = {
+    ...glazeUniforms(settings, field),
+    uUndulation: 0,
+    uDepthWaves: 0,
+    uPeel: settings.texture.grain,
+    uRipple: settings.texture.wrinkles,
+  };
   const pixels = runPasses(
     [
       {
@@ -72,7 +79,8 @@ export function renderTexture(settings: Settings, scale: number): OffscreenCanva
           ...glazeValues,
           uSide: side,
           uTextureSeed: seed >>> 0,
-          uRelief: depth.relief,
+          uRelief: depth.relief * settings.texture.relief,
+          uTone: settings.texture.tone,
           uSheen: depth.sheen,
           uRichTone: depth.richTone,
           uStain: grime.crossings * grime.opacity * 0.5 * meanCreep(grime.creep),
