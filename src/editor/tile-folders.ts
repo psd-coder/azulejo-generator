@@ -1,10 +1,11 @@
 import { FolderApi } from "tweakpane";
 import { assets } from "../assets";
+import { clamp } from "../engine/math";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
 import { svgUrl } from "../images";
 import { addFields } from "./pane-fields";
 import { gridSize } from "./settings-io";
-import type { Upload } from "./state";
+import { $sharedLabelSize, type Upload } from "./state";
 import { isUploadId } from "./uploads";
 
 const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
@@ -99,7 +100,13 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
   });
   override.on("change", () => {
     if (tile.override) {
-      Object.assign(tile.style, globalTileStyle(model.logo, model.label, tile.colorMode));
+      // The tile starts from how it looks now, so its label keeps the size that it shares.
+      const field = styleSchema.fields.labelSize;
+      const shared = $sharedLabelSize.get() ?? model.label.size;
+      const labelSize = "min" in field ? clamp(shared, field.min, field.max) : shared;
+      Object.assign(tile.style, globalTileStyle(model.logo, model.label, tile.colorMode), {
+        labelSize,
+      });
       style.refresh();
     }
     style.hidden = !tile.override;

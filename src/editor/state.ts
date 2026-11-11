@@ -43,6 +43,10 @@ onSet($settings, ({ newValue }) => {
   }
 });
 
+// The label size that the tiles without their own style show in the latest preview. The labels
+// share the size that fits the longest one, so it can be below the label size setting.
+export const $sharedLabelSize = atom<number | null>(null);
+
 // Logo files picked in this session, by logo id. They are gone after a reload.
 export const $uploads = atom<Record<string, Upload>>({});
 

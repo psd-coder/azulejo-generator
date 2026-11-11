@@ -25,8 +25,14 @@ export type PreviewRequest = {
 // The texture of the preview as a PNG. Equal keys mean equal textures.
 export type PreviewTexture = { key: string; blob: Blob };
 
-// `texture` is null when the request did not ask for it.
-export type Preview = { generation: number; image: ImageBitmap; texture: PreviewTexture | null };
+// `texture` is null when the request did not ask for it. `labelSize` is the label size that the
+// tiles without their own style show, as a share of the tile.
+export type Preview = {
+  generation: number;
+  image: ImageBitmap;
+  texture: PreviewTexture | null;
+  labelSize: number;
+};
 
 export type ExportedImage = { blob: Blob; width: number; height: number };
 

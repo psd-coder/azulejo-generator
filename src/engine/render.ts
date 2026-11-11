@@ -197,13 +197,15 @@ function labelLayout(
 // of the settings. A tile without room for its label, or a very long label, would shrink
 // every label to nothing, so the shared size stays at least LABEL_FLOOR of the label size.
 // A label with its own style keeps its size unless it does not fit.
+// `labelSize` is the size of the labels on the tiles without their own style, as a share of
+// `inkUnit`. All of them share the size that fits the longest one.
 function gridInks(
   lay: Layout,
   settings: Settings,
   tiles: TileSettings[],
   sprigs: Picture[],
   logos: (Picture | null)[],
-): Map<number, Uint8ClampedArray> {
+): { inks: Map<number, Uint8ClampedArray>; labelSize: number } {
   const drafts = lay.tiles.flatMap((tile) => {
     if (tile.kind !== "grid") return [];
     const entry = tiles[tile.index];
@@ -219,13 +221,14 @@ function gridInks(
     .filter((draft) => !draft.entry.override && draft.lines.length && draft.fit > 0)
     .map((draft) => draft.fit);
   const shared = Math.max(cap * LABEL_FLOOR, Math.min(cap, ...fits));
-  return new Map(
+  const inks = new Map(
     drafts.map(({ index, entry, ctx, style, lines, fit }) => {
       const size = entry.override ? Math.min(lay.inkUnit * style.labelSize, fit) : shared;
       const ink: TileInk = { logo: logos[index] ?? null, lines, style };
       return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
     }),
   );
+  return { inks, labelSize: shared / lay.inkUnit };
 }
 
 // The corner sprigs of a wall tile, picked by its own seed as on a logo tile.
@@ -321,14 +324,17 @@ function tileKeys(
   });
 }
 
+export type Rendered = { canvas: OffscreenCanvas; labelSize: number };
+
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
-// is 1 for the export, 2880 px wide.
+// is 1 for the export, 2880 px wide. `labelSize` is the label size that the tiles without their
+// own style show.
 export async function render(
   settings: Settings,
   scale: number,
   assets: RenderAssets,
   options: RenderOptions,
-): Promise<OffscreenCanvas> {
+): Promise<Rendered> {
   const { signal, slot } = options;
   await checkpoint(signal);
   const lay = layout(settings, scale);
@@ -364,7 +370,7 @@ export async function render(
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
   const gridInk = gridInks(lay, settings, tiles, sprigs, logos);
   const inks = lay.tiles.map((tile) => {
-    if (tile.kind === "grid") return gridInk.get(tile.index) ?? null;
+    if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
     if (tile.kind === "wall" && settings.hero.outerCorners) {
       return wallInk(tile, lay, settings, sprigs);
     }
@@ -392,5 +398,5 @@ export async function render(
   await run(fadeWall(image, lay, settings.hero), signal);
   ctx.putImageData(image, 0, 0);
   if (settings.hero.shadow > 0) dropShadow(out, lay, settings.hero.shadow);
-  return out;
+  return { canvas: out, labelSize: gridInk.labelSize };
 }

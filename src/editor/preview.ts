@@ -8,7 +8,7 @@ import { PAGE_COLUMN } from "../engine/texture";
 import { renderPreview } from "../worker/client";
 import type { PreviewTexture } from "../worker/protocol";
 import { gridSize } from "./settings-io";
-import { $assets, $settings, savedSettingsProblem } from "./state";
+import { $assets, $settings, $sharedLabelSize, savedSettingsProblem } from "./state";
 import { isUploadId } from "./uploads";
 
 declare global {
@@ -366,6 +366,7 @@ const AzPreview = define("az-preview")
         const ms = Math.round(performance.now() - started);
         const report = reportFor(settings, assets, shown.layout);
         $shown.set(shown);
+        $sharedLabelSize.set(preview.labelSize);
         $state.set({ status: "done", shown, ms, report, follows: i < passes.length - 1 });
       }
     }

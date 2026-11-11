@@ -79,17 +79,17 @@ channel.handle("setAssets", ({ id, manifest }) => {
 channel.handle("renderPreview", async (request, { signal }) => {
   const { settings, scale, assets, generation, slot } = request;
   await start(signal);
-  const [canvas, texture] = await Promise.all([
+  const [{ canvas, labelSize }, texture] = await Promise.all([
     render(settings, scale, assetsOf(assets), { signal, slot, fontFaces }),
     request.texture ? previewTexture(settings, scale, slot, signal) : null,
   ]);
-  return { generation, image: canvas.transferToImageBitmap(), texture };
+  return { generation, image: canvas.transferToImageBitmap(), texture, labelSize };
 });
 
 channel.handle("renderImage", async ({ settings, assets }, { signal }) => {
   await start(signal);
   const options = { signal, slot: "export", fontFaces };
-  const canvas = await render(settings, 1, assetsOf(assets), options);
+  const { canvas } = await render(settings, 1, assetsOf(assets), options);
   return encode(canvas, "image/png");
 });
 
