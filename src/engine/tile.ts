@@ -274,9 +274,15 @@ export function* renderCell(
   const jx = (r(70) - 0.5) * painting.frameJitter * px;
   const jy = (r(71) - 0.5) * painting.frameJitter * px;
   const inkBand = ink ? { w, h, data: ink } : null;
-  for (let y = 0; y < nh; y++) {
+  // The second pass only draws the pixels inside the image, and it reads the heights of their
+  // neighbours, so this pass skips the rest of the tile.
+  const fromX = clamp(-x0, 0, w);
+  const toX = clamp(image.width - x0, 0, w) + 2;
+  const fromY = clamp(-y0, 0, h);
+  const toY = clamp(image.height - y0, 0, h) + 2;
+  for (let y = fromY; y < toY; y++) {
     yield;
-    for (let x = 0; x < nw; x++) {
+    for (let x = fromX; x < toX; x++) {
       const cx = x - 0.5 - w / 2 - ox;
       const cy = y - 0.5 - h / 2 - oy;
       const lx = cx * cos + cy * sin + w / 2;

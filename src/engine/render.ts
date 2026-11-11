@@ -24,6 +24,7 @@ import {
   type TileStyle,
 } from "./settings";
 import { checkpoint, run, type Steps } from "./steps";
+import { hashBytes, inSlotOrder, keepKeys, slotTiles } from "./tile-cache";
 import { renderCell, sceneColors } from "./tile";
 
 // An image source that the page holds and draws for the engine, such as an SVG that a worker
@@ -295,6 +296,31 @@ function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
   ctx.drawImage(panel, x, y);
 }
 
+// The cache key of each tile: everything `renderCell` reads for it. A wall tile without paint
+// does not depend on the paint settings, so a paint slider keeps the wall.
+function tileKeys(
+  lay: Layout,
+  settings: Settings,
+  inks: (Uint8ClampedArray | null)[],
+  bandKey: string,
+): string[] {
+  const { glaze, shape, grout, wear, grime, depth, surface, palette, painting } = settings;
+  const { cell, cellH, px, panel, frameScale, frameTop, frameSide, sideStretch } = lay;
+  const scene = JSON.stringify([
+    [glaze, shape, grout, wear, grime, depth, surface, palette, settings.grid.seed],
+    [cell, cellH, px, panel, frameScale, frameTop, frameSide, sideStretch],
+  ]);
+  const paint = JSON.stringify(painting);
+  return lay.tiles.map((tile, i) => {
+    const place = [tile.kind, tile.x0, tile.y0, tile.w, tile.h, tile.i0, tile.i1, tile.j0, tile.j1];
+    const ink = inks[i];
+    let own = "";
+    if (tile.kind === "frame") own = `${paint}|${bandKey}`;
+    else if (ink) own = `${paint}|${hashBytes(ink)}`;
+    return `${place.join(",")}|${own}|${scene}`;
+  });
+}
+
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
 // is 1 for the export, 2880 px wide.
 export async function render(
@@ -335,19 +361,33 @@ export async function render(
   signal.throwIfAborted();
   cache.sweep(slot);
 
+  const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
+  const gridInk = gridInks(lay, settings, tiles, sprigs, logos);
+  const inks = lay.tiles.map((tile) => {
+    if (tile.kind === "grid") return gridInk.get(tile.index) ?? null;
+    if (tile.kind === "wall" && settings.hero.outerCorners) {
+      return wallInk(tile, lay, settings, sprigs);
+    }
+    return null;
+  });
+  const keys = tileKeys(lay, settings, inks, bandKey);
+  const pixels = await inSlotOrder(slot, async () => {
+    signal.throwIfAborted();
+    const cached = slotTiles(slot, lay.width, lay.height);
+    keepKeys(cached, keys);
+    const drawn = new ImageData(cached.pixels, lay.width, lay.height);
+    for (const [i, tile] of lay.tiles.entries()) {
+      const key = keys[i]!;
+      if (cached.valid.has(key)) continue;
+      await run(renderCell(drawn, tile, scene, inks[i] ?? null), signal);
+      cached.valid.add(key);
+    }
+    return new Uint8ClampedArray(cached.pixels);
+  });
+
   const out = createCanvas(lay.width, lay.height);
   const ctx = context2d(out);
-  const image = ctx.createImageData(lay.width, lay.height);
-  const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
-  const inks = gridInks(lay, settings, tiles, sprigs, logos);
-  for (const tile of lay.tiles) {
-    let ink: Uint8ClampedArray | null = null;
-    if (tile.kind === "grid") ink = inks.get(tile.index) ?? null;
-    else if (tile.kind === "wall" && settings.hero.outerCorners) {
-      ink = wallInk(tile, lay, settings, sprigs);
-    }
-    await run(renderCell(image, tile, scene, ink), signal);
-  }
+  const image = new ImageData(pixels, lay.width, lay.height);
   await run(fadeWall(image, lay, settings.hero), signal);
   ctx.putImageData(image, 0, 0);
   if (settings.hero.shadow > 0) dropShadow(out, lay, settings.hero.shadow);

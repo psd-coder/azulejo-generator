@@ -43,15 +43,17 @@ export function fitLattice(length: number, period: number): [number, number] {
 
 // An octave with a repeat keeps its frequency close to the plain one and rounds its period to
 // a whole number of lattice units.
-function octave(frequency: number, period: number): [number, number] {
-  if (period <= 0) return [frequency, 0];
-  const wrapped = Math.round(period * frequency);
-  return [wrapped / period, wrapped];
-}
-
 export function fbm(x: number, y: number, seed: number, period = 0): number {
-  const [f2, p2] = octave(2.1, period);
-  const [f4, p4] = octave(4.3, period);
+  let f2 = 2.1;
+  let f4 = 4.3;
+  let p2 = 0;
+  let p4 = 0;
+  if (period > 0) {
+    p2 = Math.round(period * f2);
+    p4 = Math.round(period * f4);
+    f2 = p2 / period;
+    f4 = p4 / period;
+  }
   return (
     (noise(x, y, seed, period) * 4 +
       noise(x * f2, y * f2, seed + 1, p2) * 2 +
