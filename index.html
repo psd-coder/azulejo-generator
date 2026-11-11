@@ -104,6 +104,31 @@
         margin: 0;
         accent-color: var(--bar-text);
       }
+      .zoom {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .zoom button {
+        min-width: 22px;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 2px;
+        background: var(--tp-button-background-color, hsl(230, 7%, 70%));
+        color: var(--tp-button-foreground-color, hsl(230, 7%, 17%));
+        font: inherit;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      .zoom button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .zoom output {
+        min-width: 5ch;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
       .status {
         margin: 0;
         color: var(--bar-label);
@@ -122,23 +147,19 @@
         position: absolute;
         inset: 0;
         overflow: hidden;
-      }
-      .stage[data-mode="final"] {
-        overflow: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
         cursor: grab;
+        touch-action: none;
+        user-select: none;
       }
-      .stage[data-mode="final"][data-dragging] {
+      .stage[data-dragging] {
         cursor: grabbing;
       }
       .sheet {
-        display: flow-root;
-        width: max-content;
-        min-width: 100%;
-        min-height: 100%;
+        position: absolute;
+        inset: 0;
       }
       .sheet canvas {
+        position: absolute;
         display: block;
       }
       .sheet canvas[hidden] {
@@ -171,7 +192,18 @@
           </div>
           <div class="bar">
             <label><input type="checkbox" data-ref="guides" checked /> Page guides</label>
-            <label><input type="checkbox" data-ref="final" /> Final resolution</label>
+            <div
+              class="zoom"
+              title="Pinch or Ctrl+scroll to zoom, drag or scroll to pan, double-click to fit"
+            >
+              <button type="button" data-ref="zoomOut" aria-label="Zoom out">−</button>
+              <output data-ref="zoom" aria-label="Zoom">100%</output>
+              <button type="button" data-ref="zoomIn" aria-label="Zoom in">+</button>
+              <button type="button" data-ref="fit">Fit</button>
+              <button type="button" data-ref="actual" title="One export pixel on each screen pixel">
+                1:1
+              </button>
+            </div>
             <p class="status" data-ref="status" role="status">Rendering…</p>
           </div>
         </az-preview>

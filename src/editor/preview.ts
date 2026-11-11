@@ -25,30 +25,42 @@ const FAST_SCALE = 0.3;
 // start a new render for each pixel.
 const SCALE_STEPS = 20;
 
+// A zoom renders a sharper image once the gesture has stopped for this long.
+const ZOOM_SETTLE_MS = 250;
+
+// The deepest zoom gives one export pixel this many device pixels.
+const MAX_DEVICE_ZOOM = 8;
+
+// A zoom button or a key multiplies the zoom by this factor.
+const ZOOM_STEP = 1.5;
+
 // Each change renders a fast preview first, and a sharp render replaces it.
 type Pass = "fast" | "sharp";
 
 type Report = { details: string[]; warnings: string[] };
 
-// A finished render with the settings, scale and layout it was made from. The settings may
-// have moved on while it rendered. `texture` is an object URL of the texture image, or null
-// when the page shows the page colour only. `target` is the scale of the sharp pass, which in
-// final resolution renders the export size.
+// A finished render with the settings, assets, scale and layout it was made from. The settings
+// may have moved on while it rendered. `texture` is an object URL of the texture image, or null
+// when the page shows the page colour only. `target` is the scale of the sharp pass.
 type Shown = {
   image: ImageBitmap;
   texture: string | null;
   settings: Settings;
+  assets: Assets;
   scale: number;
   target: number;
   layout: Layout;
   pass: Pass;
-  final: boolean;
 };
 
 type Size = { width: number; height: number };
 
-// Where the stage shows the image: its size and offset in CSS pixels, and CSS pixels per image
-// pixel.
+// A zoomed or panned view: CSS pixels per export pixel, and the point of the export, in export
+// pixels, that lies at the centre of the stage. The fitted view has no camera.
+type Camera = { zoom: number; x: number; y: number };
+
+// Where the stage shows the image: its size and offset in CSS pixels, CSS pixels per image
+// pixel, and the camera that gives this view.
 type View = {
   shown: Shown;
   width: number;
@@ -56,6 +68,7 @@ type View = {
   left: number;
   top: number;
   ratio: number;
+  camera: Camera;
 };
 
 // `follows` is true while a sharp render is still to replace the shown fast one.
@@ -86,9 +99,6 @@ function storedFlag(key: string, fallback: boolean) {
 
 const $guides = storedFlag("azulejo-preview-guides", true);
 
-// Final resolution renders the export and shows it at one image pixel per device pixel.
-const $final = atom(false);
-
 // The space the fitted preview keeps free around the image, in CSS pixels.
 const FIT_MARGIN = 24;
 
@@ -108,32 +118,57 @@ function fitWidth(lay: Layout, stage: Size): number {
   );
 }
 
-// The scale of the sharp pass: the export size in final resolution, else one image pixel for
-// each device pixel of the fitted preview.
-function sharpScale(settings: Settings, stage: Size, final: boolean): number {
-  if (final) return 1;
-  const lay = layout(settings, 1);
-  const steps = Math.ceil((fitWidth(lay, stage) * devicePixelRatio * SCALE_STEPS) / lay.width);
+// The size of the export in export pixels. The layout of any scale gives the same aspect.
+const exportSize = (lay: Layout): Size => ({
+  width: OUT_W,
+  height: (OUT_W * lay.height) / lay.width,
+});
+
+// The zoom at which one export pixel takes one device pixel.
+const actualZoom = () => 1 / devicePixelRatio;
+
+const fitCamera = (lay: Layout, stage: Size): Camera => {
+  const size = exportSize(lay);
+  const zoom = Math.max(1, devicePixels(fitWidth(lay, stage))) / size.width;
+  return { zoom, x: size.width / 2, y: size.height / 2 };
+};
+
+// The zoom goes out to half of the fitted view and in to MAX_DEVICE_ZOOM device pixels for
+// each export pixel. The point at the centre of the stage stays on the image.
+function clampCamera(camera: Camera, lay: Layout, stage: Size): Camera {
+  const size = exportSize(lay);
+  const least = Math.min(fitCamera(lay, stage).zoom / 2, actualZoom());
+  const zoom = Math.min(MAX_DEVICE_ZOOM * actualZoom(), Math.max(least, camera.zoom));
+  return {
+    zoom,
+    x: Math.min(size.width, Math.max(0, camera.x)),
+    y: Math.min(size.height, Math.max(0, camera.y)),
+  };
+}
+
+// The scale of the sharp pass: one image pixel for each device pixel of the view, up to the
+// export size.
+function scaleFor(zoom: number): number {
+  const steps = Math.ceil(zoom * devicePixelRatio * SCALE_STEPS);
   return Math.min(SCALE_STEPS, Math.max(1, steps)) / SCALE_STEPS;
 }
 
-// Final resolution gives each pixel of the export one device pixel. The image is centred in
-// the stage while it is smaller, and its corner sits on a device pixel, so the final
-// resolution stays sharp.
-function viewOf(shown: Shown, stage: Size): View {
-  const { image, scale, layout: lay, final } = shown;
-  const aspect = image.width / image.height;
-  const width = final
-    ? image.width / scale / devicePixelRatio
-    : Math.max(1, devicePixels(fitWidth(lay, stage)));
-  const height = width / aspect;
+// The corner of the image sits on a device pixel, so the view at one device pixel for each
+// export pixel stays sharp.
+function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
+  const { image, layout: lay } = shown;
+  const view = camera ? clampCamera(camera, lay, stage) : fitCamera(lay, stage);
+  const size = exportSize(lay);
+  const width = size.width * view.zoom;
+  const height = size.height * view.zoom;
   return {
     shown,
     width,
     height,
-    left: Math.max(0, devicePixels((stage.width - width) / 2)),
-    top: Math.max(0, devicePixels((stage.height - height) / 2)),
+    left: devicePixels(stage.width / 2 - view.x * view.zoom),
+    top: devicePixels(stage.height / 2 - view.y * view.zoom),
     ratio: width / image.width,
+    camera: view,
   };
 }
 
@@ -251,37 +286,58 @@ function textureUrl(pass: Pass, texture: PreviewTexture | null): string | null {
 // The newest render. A result of an older one never shows.
 let generation = 0;
 
+// The zoom percent counts device pixels for each export pixel.
+const zoomPercent = (zoom: number) => `${Math.round(zoom * devicePixelRatio * 100)}%`;
+
 const AzPreview = define("az-preview")
   .withRefs((r) => ({
     stage: r.one("div"),
     sheet: r.one("div"),
     canvas: r.one("canvas"),
     guides: r.one("input"),
-    final: r.one("input"),
+    zoomOut: r.one("button"),
+    zoom: r.one("output"),
+    zoomIn: r.one("button"),
+    fit: r.one("button"),
+    actual: r.one("button"),
     status: r.one("p"),
   }))
   .setup((ctx) => {
-    const { stage, sheet, canvas, guides, final, status } = ctx.refs;
+    const { stage, sheet, canvas, guides, zoomOut, zoom, zoomIn, fit, actual, status } = ctx.refs;
     const $state = atom<PreviewState>({ status: "rendering" });
     const $shown = atom<Shown | null>(null);
     const $stageSize = atom<Size>({ width: stage.clientWidth, height: stage.clientHeight });
-    const $sharpScale = computed([$settings, $stageSize, $final], sharpScale);
-    const $view = computed([$shown, $stageSize], (shown, size) => shown && viewOf(shown, size));
-    // A drag that pans the final resolution: where the pointer and the scroll started.
-    const $drag = atom<{ x: number; y: number; left: number; top: number } | null>(null);
+    const $camera = atom<Camera | null>(null);
+    const $view = computed(
+      [$shown, $stageSize, $camera],
+      (shown, size, camera) => shown && viewOf(shown, size, camera),
+    );
+    // The scale that gives the current settings one image pixel for each device pixel.
+    const $wanted = computed([$settings, $stageSize, $camera], (settings, size, camera) => {
+      const lay = layout(settings, 1);
+      return scaleFor((camera ? clampCamera(camera, lay, size) : fitCamera(lay, size)).zoom);
+    });
+    // A drag that pans the view: where the pointer started and the camera it started from.
+    const $drag = atom<{ x: number; y: number; camera: Camera } | null>(null);
 
-    // Each change aborts the render that runs, renders a fast preview, and then a sharp render
-    // that replaces it. A pass that is no faster than the sharp one is skipped.
+    // The render that runs, and the scale of its sharp pass.
+    let running = { controller: new AbortController(), target: 0 };
+    ctx.onCleanup(() => running.controller.abort());
+
+    // Each change renders a fast preview first and a sharp render that replaces it. A pass that
+    // is no faster than the sharp one is skipped, and so is the fast pass when the image of
+    // these settings already shows and only the scale changes.
     async function renderPasses(
       settings: Settings,
       assets: Assets,
-      final: boolean,
       target: number,
       signal: AbortSignal,
     ) {
       const current = ++generation;
+      const shownNow = $shown.get();
+      const same = shownNow?.settings === settings && shownNow.assets === assets;
       const passes: [Pass, number][] = [["sharp", target]];
-      if (target > FAST_SCALE) passes.unshift(["fast", FAST_SCALE]);
+      if (target > FAST_SCALE && !same) passes.unshift(["fast", FAST_SCALE]);
       for (const [i, [pass, scale]] of passes.entries()) {
         const started = performance.now();
         const texture = usesTexture(settings);
@@ -291,11 +347,11 @@ const AzPreview = define("az-preview")
           image: preview.image,
           texture: textureUrl(pass, preview.texture),
           settings,
+          assets,
           scale,
           target,
           layout: layout(settings, scale),
           pass,
-          final,
         };
         if (signal.aborted || preview.generation !== generation) {
           shown.image.close();
@@ -308,6 +364,54 @@ const AzPreview = define("az-preview")
       }
     }
 
+    // Aborts the render that runs and starts a new one.
+    function render(settings: Settings, assets: Assets, target: number) {
+      running.controller.abort();
+      const controller = new AbortController();
+      running = { controller, target };
+      $state.set({ status: "rendering" });
+      renderPasses(settings, assets, target, controller.signal).catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message = error instanceof Error ? error.message : String(error);
+        $state.set({ status: "failed", message });
+      });
+    }
+
+    function setCamera(camera: Camera) {
+      const shown = $shown.get();
+      if (shown) $camera.set(clampCamera(camera, shown.layout, $stageSize.get()));
+    }
+
+    // Zooms by `factor` and keeps the export pixel under the stage point (x, y) in place.
+    function zoomAt(factor: number, x: number, y: number) {
+      const view = $view.get();
+      if (!view) return;
+      const { camera } = view;
+      const size = $stageSize.get();
+      const next = clampCamera(
+        { ...camera, zoom: camera.zoom * factor },
+        view.shown.layout,
+        size,
+      ).zoom;
+      const dx = x - size.width / 2;
+      const dy = y - size.height / 2;
+      setCamera({
+        zoom: next,
+        x: camera.x + dx / camera.zoom - dx / next,
+        y: camera.y + dy / camera.zoom - dy / next,
+      });
+    }
+
+    function zoomAtCentre(factor: number) {
+      const size = $stageSize.get();
+      zoomAt(factor, size.width / 2, size.height / 2);
+    }
+
+    const stagePoint = (event: MouseEvent) => {
+      const box = stage.getBoundingClientRect();
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
+
     const observer = new ResizeObserver(() => {
       $stageSize.set({ width: stage.clientWidth, height: stage.clientHeight });
     });
@@ -315,39 +419,107 @@ const AzPreview = define("az-preview")
     ctx.onCleanup(() => observer.disconnect());
 
     ctx.on(stage, "pointerdown", (event) => {
-      if (!$view.get()?.shown.final || event.button !== 0) return;
+      const view = $view.get();
+      if (!view || (event.button !== 0 && event.button !== 1)) return;
+      event.preventDefault();
       stage.setPointerCapture(event.pointerId);
-      $drag.set({
-        x: event.clientX,
-        y: event.clientY,
-        left: stage.scrollLeft,
-        top: stage.scrollTop,
-      });
+      $drag.set({ x: event.clientX, y: event.clientY, camera: view.camera });
     });
     ctx.on(stage, "pointermove", (event) => {
       const drag = $drag.get();
       if (!drag) return;
-      stage.scrollLeft = drag.left - (event.clientX - drag.x);
-      stage.scrollTop = drag.top - (event.clientY - drag.y);
+      const { camera } = drag;
+      setCamera({
+        ...camera,
+        x: camera.x - (event.clientX - drag.x) / camera.zoom,
+        y: camera.y - (event.clientY - drag.y) / camera.zoom,
+      });
     });
     ctx.on(stage, "pointerup", () => $drag.set(null));
     ctx.on(stage, "pointercancel", () => $drag.set(null));
 
-    ctx.effect([$settings, $assets, $final, $sharpScale], (settings, assets, showFinal, target) => {
-      const controller = new AbortController();
-      $state.set({ status: "rendering" });
-      renderPasses(settings, assets, showFinal, target, controller.signal).catch(
-        (error: unknown) => {
-          if (controller.signal.aborted) return;
-          const message = error instanceof Error ? error.message : String(error);
-          $state.set({ status: "failed", message });
-        },
-      );
-      return () => controller.abort();
+    // A pinch on a trackpad comes as a wheel event with the Ctrl key, and the browser zooms the
+    // whole page unless the event is cancelled, so the listener is not passive.
+    ctx.on(
+      stage,
+      "wheel",
+      (event) => {
+        const view = $view.get();
+        if (!view) return;
+        event.preventDefault();
+        let unit = 1;
+        if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) unit = 16;
+        if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) unit = stage.clientHeight;
+        if (event.ctrlKey || event.metaKey) {
+          const delta = Math.min(50, Math.max(-50, event.deltaY * unit));
+          const point = stagePoint(event);
+          zoomAt(Math.exp(-delta / 100), point.x, point.y);
+          return;
+        }
+        const { camera } = view;
+        setCamera({
+          ...camera,
+          x: camera.x + (event.deltaX * unit) / camera.zoom,
+          y: camera.y + (event.deltaY * unit) / camera.zoom,
+        });
+      },
+      { passive: false },
+    );
+
+    // A double click fits the image, or zooms a fitted image to actual pixels at the pointer.
+    ctx.on(stage, "dblclick", (event) => {
+      const view = $view.get();
+      if (!view) return;
+      if ($camera.get()) {
+        $camera.set(null);
+        return;
+      }
+      const point = stagePoint(event);
+      zoomAt(actualZoom() / view.camera.zoom, point.x, point.y);
+    });
+
+    ctx.on(zoomIn, "click", () => zoomAtCentre(ZOOM_STEP));
+    ctx.on(zoomOut, "click", () => zoomAtCentre(1 / ZOOM_STEP));
+    ctx.on(fit, "click", () => $camera.set(null));
+    ctx.on(actual, "click", () => {
+      const view = $view.get();
+      if (view) zoomAtCentre(actualZoom() / view.camera.zoom);
+    });
+
+    ctx.on(document, "keydown", (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input, textarea, select, [contenteditable]")
+      ) {
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "+" || event.key === "=") zoomAtCentre(ZOOM_STEP);
+      else if (event.key === "-") zoomAtCentre(1 / ZOOM_STEP);
+      else if (event.key === "0") $camera.set(null);
+      else if (event.key === "1") {
+        const view = $view.get();
+        if (view) zoomAtCentre(actualZoom() / view.camera.zoom);
+      } else return;
+      event.preventDefault();
+    });
+
+    // A change of settings renders at the scale of the current view.
+    ctx.effect([$settings, $assets], (settings, assets) => {
+      render(settings, assets, $wanted.get());
+    });
+
+    // A zoom renders a sharper image once it settles. A zoom out or a pan keeps the image.
+    ctx.effect($wanted, (wanted) => {
+      if (wanted <= running.target) return;
+      const timer = setTimeout(() => {
+        if (wanted > running.target) render($settings.get(), $assets.get(), wanted);
+      }, ZOOM_SETTLE_MS);
+      return () => clearTimeout(timer);
     });
 
     ctx.bind($guides, guides);
-    ctx.bind($final, final);
 
     ctx.effect($settings, (settings) => {
       stage.style.backgroundColor = settings.hero.pageColor;
@@ -367,26 +539,25 @@ const AzPreview = define("az-preview")
       canvas.hidden = false;
     });
 
-    // Entering a mode centres the stage on the image, which also undoes the panning of the
-    // final resolution.
+    // Past one device pixel for each pixel of the canvas, the pixels show as squares.
     ctx.effect($view, (view) => {
       if (!view) return;
-      const mode = view.shown.final ? "final" : "fit";
-      const entering = stage.dataset["mode"] !== mode;
-      stage.dataset["mode"] = mode;
       canvas.style.width = `${view.width}px`;
       canvas.style.height = `${view.height}px`;
-      canvas.style.marginLeft = `${view.left}px`;
-      canvas.style.marginTop = `${view.top}px`;
+      canvas.style.left = `${view.left}px`;
+      canvas.style.top = `${view.top}px`;
+      canvas.style.imageRendering =
+        view.width * devicePixelRatio > canvas.width + 0.5 ? "pixelated" : "auto";
       const background = backgroundOf(view);
       sheet.style.backgroundColor = view.shown.settings.hero.pageColor;
       sheet.style.backgroundImage = background.image;
       sheet.style.backgroundSize = background.size;
       sheet.style.backgroundPosition = background.position;
-      if (entering) {
-        stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
-        stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
-      }
+      zoom.value = zoomPercent(view.camera.zoom);
+    });
+
+    ctx.effect($camera, (camera) => {
+      fit.disabled = camera === null;
     });
 
     ctx.effect($state, (state) => {
@@ -398,12 +569,9 @@ const AzPreview = define("az-preview")
         case "done": {
           const { shown, ms, report, follows } = state;
           const { width, height } = shown.image;
-          let kind = shown.pass === "fast" ? "Fast preview" : "Sharp preview";
-          if (shown.final && shown.pass === "sharp") kind = "Final resolution";
+          const kind = shown.pass === "fast" ? "Fast preview" : "Sharp preview";
           const details = [`${kind} ${width}×${height}, rendered in ${ms} ms`];
-          if (follows) {
-            details.push(shown.final ? "the final resolution follows" : "the sharp render follows");
-          }
+          if (follows) details.push("the sharp render follows");
           status.textContent = [[...details, ...report.details].join(", "), ...report.warnings]
             .map((line) => `${line}.`)
             .join(" ");
