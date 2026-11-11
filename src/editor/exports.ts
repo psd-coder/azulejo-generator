@@ -1,3 +1,4 @@
+import * as TextareaPlugin from "@pangenerator/tweakpane-textarea-plugin";
 import { atom, computed, type ReadableAtom } from "nanostores";
 import { define } from "nanotags";
 import type { BindingApi } from "@tweakpane/core";
@@ -73,14 +74,22 @@ const AzExports = define("az-exports")
 
     const pane = new Pane({ container, title: "Export" });
     ctx.onCleanup(() => pane.dispose());
+    pane.registerPlugin(TextareaPlugin);
     const imageButton = pane.addButton({ title: `Export ${IMAGE_FILE}` });
     const textureButton = pane.addButton({ title: `Export ${TEXTURE_FILE}` });
     const exportMessage = addText(pane, fields, "exportMessage", 2);
     const frontmatterField = addText(pane, fields, "frontmatter", 7);
     const copyFrontmatter = pane.addButton({ title: "Copy frontmatter" });
     const config = pane.addFolder({ title: "Config" });
-    const jsonField = config.addBinding(fields, "json", { label: "JSON" });
-    jsonField.element.querySelector("input")?.setAttribute("placeholder", "Paste a config");
+    const jsonField = config.addBinding(fields, "json", {
+      view: "textarea",
+      rows: 8,
+      placeholder: "Paste a config JSON",
+    });
+    jsonField.label = null;
+    // The plugin reads the text on keyup only, so a paste with the mouse would not reach it.
+    const jsonInput = jsonField.element.querySelector("textarea");
+    if (!jsonInput) throw new Error("the config field has no textarea");
     const copyJson = config.addButton({ title: "Copy JSON" });
     const applyJson = config.addButton({ title: "Apply JSON" });
     const reset = config.addButton({ title: "Reset to defaults" });
@@ -137,6 +146,9 @@ const AzExports = define("az-exports")
     copyJson.on("click", () =>
       copy(JSON.stringify($settings.get(), null, 2), "Config copied.", $configMessage),
     );
+    ctx.on(jsonInput, "input", () => {
+      fields.json = jsonInput.value;
+    });
     applyJson.on("click", () => {
       const parsed = parseSettings(fields.json);
       if (!parsed.ok || parsed.rejected.length) {
