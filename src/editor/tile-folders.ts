@@ -1,7 +1,7 @@
 import { FolderApi } from "tweakpane";
 import { assets } from "../assets";
-import { svgUrl } from "../engine/canvas";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
+import { svgUrl } from "../images";
 import { addFields } from "./pane-fields";
 import { gridSize } from "./settings-io";
 import type { Upload } from "./state";

@@ -1,11 +1,11 @@
 import { atom, computed, onSet } from "nanostores";
 import { define } from "nanotags";
-import { context2d } from "../engine/canvas";
 import { heroOffsets, layout, OUT_W, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
-import { render, type Assets } from "../engine/render";
+import type { Assets } from "../assets";
 import type { HeroSettings, Settings } from "../engine/settings";
-import { PAGE_COLUMN, renderTexture } from "../engine/texture";
+import { PAGE_COLUMN } from "../engine/texture";
+import { renderHero, renderTextureImage } from "../render-page";
 import { gridSize } from "./settings-io";
 import { $assets, $settings, savedSettingsProblem } from "./state";
 
@@ -37,7 +37,7 @@ type Report = { details: string[]; warnings: string[] };
 // page shows the page colour only. `quality` is the pass that made it: a Fast render comes
 // first, and in final resolution the sharp pass renders the export size.
 type Shown = {
-  image: HTMLCanvasElement;
+  image: OffscreenCanvas;
   texture: string | null;
   settings: Settings;
   scale: number;
@@ -138,7 +138,14 @@ function textureFor(settings: Settings, scale: number, slot: string): Promise<st
   ]);
   const cached = textureCache.get(slot);
   if (cached?.key === key) return cached.url;
-  const url = renderTexture(settings, scale).then((canvas) => canvas.toDataURL());
+  const url = renderTextureImage(settings, scale)
+    .then((canvas) => canvas.convertToBlob())
+    .then((blob) => URL.createObjectURL(blob));
+  if (cached)
+    void cached.url.then(
+      (old) => URL.revokeObjectURL(old),
+      () => undefined,
+    );
   url.catch(() => {
     if (textureCache.get(slot)?.key === key) textureCache.delete(slot);
   });
@@ -262,7 +269,8 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
   const zoom = sharpScale(settings, final) / scale;
   target.width = Math.round(image.width * zoom);
   target.height = Math.round(image.height * zoom);
-  const ctx = context2d(target);
+  const ctx = target.getContext("2d");
+  if (!ctx) throw new Error("the browser gave no 2D canvas context");
   ctx.imageSmoothingQuality = "high";
   ctx.scale(target.width / image.width, target.height / image.height);
   ctx.drawImage(image, 0, 0);
@@ -297,7 +305,7 @@ const AzPreview = define("az-preview")
       const scale = scaleFor(settings, quality, showFinal);
       const slot = showFinal && quality === "sharp" ? "final" : quality;
       const [image, texture] = await Promise.all([
-        render(settings, scale, assets),
+        renderHero(settings, scale, assets, quality),
         usesTexture(settings) ? textureFor(settings, scale, slot) : null,
       ]);
       const lay = layout(settings, scale);

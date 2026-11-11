@@ -1,152 +1,33 @@
-import { context2d, createCanvas, loadImage, svgUrl } from "./canvas";
+import { context2d, createCanvas, type Picture } from "./canvas";
 import { clamp, mix, rgb, smoothstep, type Rgb } from "./math";
 import { fbm, noise } from "./noise";
 import type { ColorMode, PaintingSettings, PaletteSettings } from "./settings";
+import type { Steps } from "./steps";
 
 export type PaintedMode = Exclude<ColorMode, "original">;
 
-export type LayerName = "blue" | "light" | "dark" | "yellow" | "navy";
+export const LAYER_NAMES = ["blue", "light", "dark", "yellow", "navy"] as const;
 
+export type LayerName = (typeof LAYER_NAMES)[number];
+
+// The colour layers of an ornament or a logo, each one as large as the painted result.
 export type Layers = {
-  layers: Partial<Record<LayerName, CanvasImageSource>>;
+  layers: Partial<Record<LayerName, Picture>>;
   w: number;
   h: number;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
-const isLayerName = (name: string): name is LayerName =>
-  ["blue", "light", "dark", "yellow", "navy"].includes(name);
-
-// Splits a traced SVG into one black image for each colour layer.
-export async function svgLayers(text: string): Promise<Layers> {
-  const head = text.match(/<svg[^>]*>/)?.[0];
-  const size = head?.match(/width="([\d.]+)" height="([\d.]+)"/);
-  if (!head || !size) throw new Error("an ornament SVG has no <svg> tag with width and height");
-  const layers: Layers["layers"] = {};
-  const loads: Promise<void>[] = [];
-  for (const [, name = "", d = ""] of text.matchAll(/<path class="(\w+)"[^>]*? d="([^"]*)"/g)) {
-    if (!d.trim() || !isLayerName(name)) continue;
-    const svg = `${head}<path fill="#000" fill-rule="evenodd" d="${d}"/></svg>`;
-    loads.push(
-      loadImage(svgUrl(svg)).then((img) => {
-        layers[name] = img;
-      }),
-    );
-  }
-  await Promise.all(loads);
-  return { layers, w: Number(size[1]), h: Number(size[2]) };
-}
-
-// The fill colours of the traced layers. A light or dark patch lies on blue paint.
-const TRACED_COLORS: [Rgb, LayerName[]][] = [
-  [rgb("#3a66be"), ["blue"]],
-  [rgb("#86aaed"), ["blue", "light"]],
-  [rgb("#0c3589"), ["blue", "dark"]],
-  [rgb("#f4b50b"), ["yellow"]],
-  [rgb("#232f39"), ["navy"]],
-  [[255, 255, 255], []],
-];
-
-// Splits a raster ornament into the same layers as a traced SVG. Each pixel joins the layers
-// of the traced colour closest to it, and white stands for bare glaze.
-export async function rasterLayers(url: string): Promise<Layers> {
-  const img = await loadImage(url);
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0);
-  const src = ctx.getImageData(0, 0, w, h).data;
-  const images = new Map<LayerName, ImageData>();
-  for (let i = 0; i < src.length; i += 4) {
-    let best = TRACED_COLORS[0]!;
-    let bestDistance = Infinity;
-    for (const entry of TRACED_COLORS) {
-      const [color] = entry;
-      const distance =
-        (src[i]! - color[0]) ** 2 + (src[i + 1]! - color[1]) ** 2 + (src[i + 2]! - color[2]) ** 2;
-      if (distance < bestDistance) {
-        best = entry;
-        bestDistance = distance;
-      }
-    }
-    for (const name of best[1]) {
-      let image = images.get(name);
-      if (!image) {
-        image = ctx.createImageData(w, h);
-        images.set(name, image);
-      }
-      image.data[i + 3] = 255;
-    }
-  }
-  const layers: Layers["layers"] = {};
-  for (const [name, image] of images) {
-    const layer = createCanvas(w, h);
-    context2d(layer).putImageData(image, 0, 0);
-    layers[name] = layer;
-  }
-  return { layers, w, h };
-}
-
-const TRIM_SIZE = 256;
-const trims = new WeakMap<HTMLImageElement, Rect>();
-
-// The part of a logo image that holds paint, as shares of the image size. Logo files often
-// have empty margins, and a trimmed logo fills its box the same way whatever the margins are.
-export function trimBox(img: HTMLImageElement): Rect {
-  const known = trims.get(img);
-  if (known) return known;
-  const iw = img.naturalWidth || TRIM_SIZE;
-  const ih = img.naturalHeight || TRIM_SIZE;
-  const fit = TRIM_SIZE / Math.max(iw, ih);
-  const w = Math.max(1, Math.round(iw * fit));
-  const h = Math.max(1, Math.round(ih * fit));
-  const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, w, h);
-  const d = ctx.getImageData(0, 0, w, h).data;
-  let x0 = w;
-  let y0 = h;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3]! < 8) continue;
-      x0 = Math.min(x0, x);
-      x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y);
-      y1 = Math.max(y1, y);
-    }
-  }
-  const box =
-    x1 < 0
-      ? { x: 0, y: 0, w: 1, h: 1 }
-      : { x: x0 / w, y: y0 / h, w: (x1 + 1 - x0) / w, h: (y1 + 1 - y0) / h };
-  trims.set(img, box);
-  return box;
-}
-
-// A logo drawn as it is, from its trimmed part. The whole image is drawn and shifted, since
-// a source rectangle on an SVG without a width and height falls in other units.
-export function logoImage(img: HTMLImageElement, w: number, h: number): HTMLCanvasElement {
-  const c = createCanvas(w, h);
-  const crop = trimBox(img);
-  const fullW = w / crop.w;
-  const fullH = h / crop.h;
-  const ctx = context2d(c);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, -crop.x * fullW, -crop.y * fullH, fullW, fullH);
-  return c;
-}
-
 // Splits a logo into paint layers. Every coloured part is blue paint, and white parts stand
 // for the bare glaze. In tonal and accent modes the light layer holds the brightness of each
 // part, so dark parts stay deep blue and bright parts turn light blue. Accent mode also turns
 // warm hues into yellow paint.
-export function logoLayers(img: HTMLImageElement, w: number, h: number, mode: PaintedMode): Layers {
-  const c = logoImage(img, w, h);
-  const src = context2d(c, { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+export function logoLayers(logo: Picture, mode: PaintedMode): Layers {
+  const { width: w, height: h } = logo;
+  const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
+  ctx.drawImage(logo, 0, 0);
+  const src = ctx.getImageData(0, 0, w, h).data;
   const make = () => {
     const layer = createCanvas(w, h);
     const lctx = context2d(layer);
@@ -187,7 +68,7 @@ export function logoLayers(img: HTMLImageElement, w: number, h: number, mode: Pa
 // Brush streaks: noise smeared along each stroke. The direction runs along the edge of the
 // softened shape, so the streaks follow the curve of a scroll or a petal. `unit` is the number
 // of output pixels for one source pixel.
-function streaks(
+function* streaks(
   shape: Float32Array,
   mask: Float32Array,
   w: number,
@@ -195,7 +76,7 @@ function streaks(
   unit: number,
   seed: number,
   look: PaintingSettings,
-): Float32Array {
+): Steps<Float32Array> {
   const tx = new Float32Array(w * h).fill(1);
   const ty = new Float32Array(w * h);
   for (let y = 1; y < h - 1; y++) {
@@ -214,6 +95,7 @@ function streaks(
   const step = look.streakStep * unit;
   const grain = look.streakGrain * unit;
   for (let y = 0; y < h; y++) {
+    yield;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (mask[i]! < 0.02) continue;
@@ -253,24 +135,19 @@ export type PaintLook = { painting: PaintingSettings; palette: PaletteSettings }
 // turn into soft tone, the wash is uneven and the edges are soft. `unit` is the number of
 // output pixels for one source pixel, so the brush keeps its size at any output size. `base`
 // is the tone of the blue paint between light blue (0) and deep blue (1).
-export function paintLayers(
-  { layers }: Layers,
-  src: Rect,
-  width: number,
-  height: number,
+export function* paintLayers(
+  { layers, w, h }: Layers,
   unit: number,
   base: number,
   { painting: p, palette }: PaintLook,
-): HTMLCanvasElement {
-  const w = Math.round(width);
-  const h = Math.round(height);
+): Steps<OffscreenCanvas> {
   const read = (name: LayerName, blur: number) => {
     const layer = layers[name];
     if (!layer) return null;
     const c = createCanvas(w, h);
     const ctx = context2d(c, { willReadFrequently: true });
     if (blur > 0) ctx.filter = `blur(${blur}px)`;
-    ctx.drawImage(layer, src.x, src.y, src.w, src.h, 0, 0, w, h);
+    ctx.drawImage(layer, 0, 0);
     const d = ctx.getImageData(0, 0, w, h).data;
     const a = new Float32Array(w * h);
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]! / 255;
@@ -284,8 +161,9 @@ export function paintLayers(
   const yellow = read("yellow", p.yellowEdgeBlur * unit);
   const yellowIn = read("yellow", p.yellowInnerBlur * unit);
   const navy = read("navy", p.navyBlur * unit);
-  const blueStreaks = blue && blueIn && streaks(blueIn, blue, w, h, unit, seed + 405, p);
-  const yellowStreaks = yellow && yellowIn && streaks(yellowIn, yellow, w, h, unit, seed + 407, p);
+  const blueStreaks = blue && blueIn && (yield* streaks(blueIn, blue, w, h, unit, seed + 405, p));
+  const yellowStreaks =
+    yellow && yellowIn && (yield* streaks(yellowIn, yellow, w, h, unit, seed + 407, p));
   const lightBlue = rgb(palette.lightBlue);
   const deepBlue = rgb(palette.deepBlue);
   const yellowColor = rgb(palette.yellow);
@@ -300,6 +178,7 @@ export function paintLayers(
     for (let j = 0; j < 3; j++) c[j] = c[j]! * (1 - a) + mix(from[j]!, to[j]!, tone) * a;
   };
   for (let y = 0; y < h; y++) {
+    yield;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const nx = x / unit;

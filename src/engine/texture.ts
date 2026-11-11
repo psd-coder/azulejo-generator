@@ -3,6 +3,7 @@ import { layout } from "./geometry";
 import { clamp, mix, smoothstep } from "./math";
 import { fbm, fitLattice, noise } from "./noise";
 import type { Settings } from "./settings";
+import { checkpoint } from "./steps";
 import {
   glazeField,
   glazeGloss,
@@ -52,7 +53,11 @@ function meanCreep(creep: number): number {
 // The glaze of the wall without its tiles: the same tone, wash, surface and stains, with no
 // grout, bevels or tile edges. It repeats without a seam, and the site repeats it under the
 // hero image. `scale` 1 gives the export.
-export async function renderTexture(settings: Settings, scale: number): Promise<HTMLCanvasElement> {
+export async function renderTexture(
+  settings: Settings,
+  scale: number,
+  signal: AbortSignal,
+): Promise<OffscreenCanvas> {
   const lay = layout(settings, scale);
   const { cell, px } = lay;
   const side = Math.round((settings.texture.size * lay.column) / PAGE_COLUMN);
@@ -60,6 +65,7 @@ export async function renderTexture(settings: Settings, scale: number): Promise<
   const field = glazeField(settings, seed, cell, px, side / cell);
   const height = new Float32Array(side * side);
   for (let y = 0; y < side; y++) {
+    await checkpoint(signal);
     for (let x = 0; x < side; x++)
       height[y * side + x] = glazeHeight(field, x / cell, y / cell, 0, 0);
   }
@@ -78,6 +84,7 @@ export async function renderTexture(settings: Settings, scale: number): Promise<
   const image = ctx.createImageData(side, side);
   const data = image.data;
   for (let y = 0; y < side; y++) {
+    await checkpoint(signal);
     for (let x = 0; x < side; x++) {
       const u = x / cell;
       const v = y / cell;

@@ -1,6 +1,5 @@
 import { atom, computed, onSet } from "nanostores";
-import { assets } from "../assets";
-import type { Assets } from "../engine/render";
+import { assets, type Assets } from "../assets";
 import { DEFAULTS, type Settings } from "../engine/settings";
 import { parseSettings } from "./settings-io";
 

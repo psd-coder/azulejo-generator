@@ -1,9 +1,9 @@
-import { context2d, createCanvas } from "./canvas";
+import { context2d, createCanvas, type Picture } from "./canvas";
 import { hash } from "./noise";
 import type { LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings";
 
 export type TileInk = {
-  logo: HTMLCanvasElement | null;
+  logo: Picture | null;
   lines: string[];
   style: TileStyle;
 };
@@ -23,7 +23,12 @@ const LABEL_MARGIN = 0.02;
 
 // The width around the middle of the tile that the paint already on `ctx` leaves clear in
 // the rows from `top` to `bottom`.
-function clearWidth(ctx: CanvasRenderingContext2D, w: number, top: number, bottom: number) {
+function clearWidth(
+  ctx: OffscreenCanvasRenderingContext2D,
+  w: number,
+  top: number,
+  bottom: number,
+) {
   const y0 = Math.max(0, Math.floor(top));
   const y1 = Math.min(ctx.canvas.height, Math.ceil(bottom));
   if (y1 <= y0) return w;
@@ -58,9 +63,9 @@ export function sprigInk(
   h: number,
   unit: number,
   seed: number,
-  sprigs: HTMLCanvasElement[],
+  sprigs: Picture[],
   sprig: SprigSettings,
-): CanvasRenderingContext2D {
+): OffscreenCanvasRenderingContext2D {
   const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, w, h);
@@ -87,7 +92,7 @@ export function sprigInk(
 }
 
 function setLabelFont(
-  ctx: CanvasRenderingContext2D,
+  ctx: OffscreenCanvasRenderingContext2D,
   style: TileStyle,
   label: LabelStyle,
   size: number,
@@ -106,7 +111,7 @@ const lineCentres = (count: number, labelY: number, lineHeight: number) =>
 // room is the width that the sprigs leave clear over the whole block, measured at the size of
 // the style. A smaller block stays inside those rows, since it is centred at the same height.
 export function labelFit(
-  ctx: CanvasRenderingContext2D,
+  ctx: OffscreenCanvasRenderingContext2D,
   lines: string[],
   style: TileStyle,
   label: LabelStyle,
@@ -130,7 +135,7 @@ export function labelFit(
 // The label split in two lines after one of its hyphens, the split with the narrowest wider
 // line. A label without a hyphen stays one line.
 export function hyphenLines(
-  ctx: CanvasRenderingContext2D,
+  ctx: OffscreenCanvasRenderingContext2D,
   text: string,
   style: TileStyle,
   label: LabelStyle,
@@ -153,7 +158,7 @@ export function hyphenLines(
 // The paint of a logo tile: the sprigs already on `ctx`, then the logo and the label drawn
 // `labelSize` pixels high.
 export function finishInk(
-  ctx: CanvasRenderingContext2D,
+  ctx: OffscreenCanvasRenderingContext2D,
   ink: TileInk,
   labelSize: number,
   logo: LogoStyle,

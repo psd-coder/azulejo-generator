@@ -1,4 +1,4 @@
-import { loadImage } from "../engine/canvas";
+import { loadImage } from "../images";
 import type { Upload } from "./state";
 
 function dataUrlOf(blob: Blob): Promise<string> {

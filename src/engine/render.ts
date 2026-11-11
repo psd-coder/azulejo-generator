@@ -1,5 +1,5 @@
-import { context2d, createCanvas, loadImage, RenderCache, svgUrl } from "./canvas";
-import { frameBand } from "./frame";
+import { context2d, createCanvas, RenderCache, type Picture } from "./canvas";
+import { BAND_SIZE, frameBand } from "./frame";
 import { layout, type Layout, type Tile } from "./geometry";
 import {
   finishInk,
@@ -13,15 +13,7 @@ import {
 } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
-import {
-  logoImage,
-  logoLayers,
-  paintLayers,
-  rasterLayers,
-  svgLayers,
-  trimBox,
-  type PaintLook,
-} from "./paint";
+import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
 import {
   globalTileStyle,
   type HeroSettings,
@@ -30,40 +22,74 @@ import {
   type TileSettings,
   type TileStyle,
 } from "./settings";
+import { checkpoint, run, type Steps } from "./steps";
 import { renderCell, sceneColors } from "./tile";
 
-export type Assets = {
-  frame: string;
-  sprigs: string[];
-  logos: Record<string, string>;
+// An image source that the page holds and draws for the engine, such as an SVG that a worker
+// cannot decode. `source` is the id the page gave it.
+export type Ornament = { source: number; w: number; h: number; layers: LayerName[] };
+export type Logo = { source: number; ratio: number };
+
+// The pixels the engine asks the page for. A layer is the top left `w` by `h` part of an
+// ornament layer at source size. A logo is its trimmed image drawn `w` by `h`.
+export type RasterRequest =
+  | { kind: "layer"; source: number; layer: LayerName; w: number; h: number }
+  | { kind: "logo"; source: number; w: number; h: number };
+
+export type RenderAssets = {
+  frame: Ornament;
+  sprigs: Ornament[];
+  // Logo by logo id. The aspect ratio is the one of the trimmed logo.
+  logos: Record<string, Logo>;
+  rasterize: (request: RasterRequest) => Promise<ImageBitmap>;
 };
+
+// `slot` names the kind of render, such as the fast preview, so that renders of one kind do
+// not push the cached paint of another kind out.
+export type RenderOptions = { signal: AbortSignal; slot: string };
 
 const FONT_WAIT_MS = 1500;
 const LABEL_FLOOR = 0.5;
+// Rasters are kept apart from the cache of painted layers, so a change of the paint settings
+// does not ask the page for the frame layers again.
+const RASTER_LIMIT = 96;
 
 const cache = new RenderCache();
+const rasters = new Map<string, Promise<ImageBitmap>>();
 
-// Short ids for source texts, so cache keys do not copy a whole SVG on every render.
-const sourceIds = new Map<string, number>();
-function sourceId(text: string): number {
-  let id = sourceIds.get(text);
-  if (id === undefined) {
-    id = sourceIds.size;
-    sourceIds.set(text, id);
+function rasterOf(assets: RenderAssets, request: RasterRequest): Promise<ImageBitmap> {
+  const key = JSON.stringify(request);
+  let raster = rasters.get(key);
+  if (raster) rasters.delete(key);
+  else {
+    raster = assets.rasterize(request);
+    raster.catch(() => {
+      if (rasters.get(key) === raster) rasters.delete(key);
+    });
   }
-  return id;
+  rasters.set(key, raster);
+  for (const old of rasters.keys()) {
+    if (rasters.size <= RASTER_LIMIT) break;
+    rasters.delete(old);
+  }
+  return raster;
 }
 
-const imageOf = (source: string) =>
-  cache.get(`image:${sourceId(source)}`, () =>
-    loadImage(source.startsWith("data:") ? source : svgUrl(source)),
+// The layers of an ornament cut to the top left `w` by `h` part.
+async function ornamentLayers(
+  assets: RenderAssets,
+  art: Ornament,
+  w: number,
+  h: number,
+): Promise<Layers> {
+  const entries = await Promise.all(
+    art.layers.map(async (layer) => {
+      const request = { kind: "layer", source: art.source, layer, w, h } as const;
+      return [layer, await rasterOf(assets, request)] as const;
+    }),
   );
-
-// An ornament is a traced SVG text or a raster data URL.
-const layersOf = (source: string) =>
-  cache.get(`layers:${sourceId(source)}`, () =>
-    source.startsWith("data:") ? rasterLayers(source) : svgLayers(source),
-  );
+  return { layers: Object.fromEntries(entries), w, h };
+}
 
 // The tiles of the grid in row-major order, one for each grid cell.
 function gridTiles(settings: Settings): TileSettings[] {
@@ -84,64 +110,65 @@ function gridTiles(settings: Settings): TileSettings[] {
 const styleOf = (settings: Settings, tile: TileSettings) =>
   tile.override ? tile.style : globalTileStyle(settings.logo, settings.label, tile.colorMode);
 
+// The fonts of the page, or of the worker that renders.
+function fontSet(): FontFaceSet {
+  if (typeof document !== "undefined") return document.fonts;
+  if ("fonts" in self && self.fonts instanceof FontFaceSet) return self.fonts;
+  throw new Error("this context has no font set");
+}
+
 async function waitForFonts(specs: string[]): Promise<void> {
-  const loads = Promise.all(specs.map((spec) => document.fonts.load(spec))).catch(() => []);
+  const fonts = fontSet();
+  const loads = Promise.all(specs.map((spec) => fonts.load(spec))).catch(() => []);
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
 }
 
 async function paintedSprigs(
-  assets: Assets,
+  assets: RenderAssets,
   lay: Layout,
   settings: Settings,
   look: PaintLook,
   lookKey: string,
-): Promise<HTMLCanvasElement[]> {
+  { signal, slot }: RenderOptions,
+): Promise<Picture[]> {
   const drawn = lay.inkUnit * settings.sprigs.size;
   return Promise.all(
-    assets.sprigs.map(async (svg) => {
-      const art = await layersOf(svg);
+    assets.sprigs.map((art) => {
       const unit = Math.max(1, art.w / drawn) * lay.px;
-      return cache.get(`sprig:${sourceId(svg)}:${unit}:${lookKey}`, async () =>
-        paintLayers(
-          art,
-          { x: 0, y: 0, w: art.w, h: art.h },
-          art.w,
-          art.h,
-          unit,
-          look.painting.ornamentTone,
-          look,
-        ),
-      );
+      return cache.get(`sprig:${art.source}:${unit}:${lookKey}`, slot, signal, async (signal) => {
+        const layers = await ornamentLayers(assets, art, art.w, art.h);
+        return run(paintLayers(layers, unit, look.painting.ornamentTone, look), signal);
+      });
     }),
   );
 }
 
 async function paintedLogo(
-  source: string,
+  assets: RenderAssets,
+  logo: Logo,
   lay: Layout,
   tile: TileSettings,
   settings: Settings,
   look: PaintLook,
   lookKey: string,
-): Promise<HTMLCanvasElement> {
-  const img = await imageOf(source);
+  { signal, slot }: RenderOptions,
+): Promise<Picture> {
   const style = styleOf(settings, tile);
-  const crop = trimBox(img);
-  const ratio = (img.naturalWidth * crop.w) / (img.naturalHeight * crop.h) || 1;
   const tileSize = { w: lay.cell, h: lay.cellH };
-  const { w, h } = logoCanvasSize(tileSize, style, ratio, settings.logo.maxSize);
+  const { w, h } = logoCanvasSize(tileSize, style, logo.ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
   const mode = style.colorMode;
-  const key = `logo:${sourceId(source)}:${w}x${h}:${mode}:${unit}:${lookKey}`;
-  return cache.get(key, async () => {
-    if (mode === "original") return logoImage(img, w, h);
-    const art = logoLayers(img, w, h, mode);
+  const key = `logo:${logo.source}:${w}x${h}:${mode}:${unit}:${lookKey}`;
+  return cache.get(key, slot, signal, async (signal): Promise<Picture> => {
+    const image = await rasterOf(assets, { kind: "logo", source: logo.source, w, h });
+    if (mode === "original") return image;
+    const art = logoLayers(image, mode);
     // The light layer of a logo holds its brightness, so it takes the paint from the logo tone
     // all the way to light blue, with edges as sharp as the blue paint.
     const { logoTone, edgeBlur } = look.painting;
     const painting = { ...look.painting, lightWeight: logoTone, lightBlur: edgeBlur };
     const logoLook = { ...look, painting };
-    return paintLayers(art, { x: 0, y: 0, w, h }, w, h, unit, logoTone, logoLook);
+    return run(paintLayers(art, unit, logoTone, logoLook), signal);
   });
 }
 
@@ -149,7 +176,7 @@ async function paintedLogo(
 // would have to shrink below the size of its style wraps after a hyphen, when the label
 // settings allow it and the two lines fit at a larger size.
 function labelLayout(
-  ctx: CanvasRenderingContext2D,
+  ctx: OffscreenCanvasRenderingContext2D,
   text: string,
   style: TileStyle,
   inkUnit: number,
@@ -174,8 +201,8 @@ function gridInks(
   lay: Layout,
   settings: Settings,
   tiles: TileSettings[],
-  sprigs: HTMLCanvasElement[],
-  logos: (HTMLCanvasElement | null)[],
+  sprigs: Picture[],
+  logos: (Picture | null)[],
 ): Map<number, Uint8ClampedArray> {
   const drafts = lay.tiles.flatMap((tile) => {
     if (tile.kind !== "grid") return [];
@@ -206,7 +233,7 @@ function wallInk(
   tile: Tile,
   lay: Layout,
   settings: Settings,
-  sprigs: HTMLCanvasElement[],
+  sprigs: Picture[],
 ): Uint8ClampedArray {
   const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
   const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
@@ -216,7 +243,7 @@ function wallInk(
 // Fades the wall out around the panel, into transparency or into the page colour. The fade
 // runs from `fadeStart` to `fadeEnd` of the way from the panel to the image edge. The wall
 // also shows at `outerOpacity`, while the panel stays opaque.
-function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
+function* fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): Steps<void> {
   const { width, height, panel } = lay;
   const page = rgb(hero.pageColor);
   const data = image.data;
@@ -234,6 +261,7 @@ function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
     else fadeXs[x] = 1;
   }
   for (let y = 0; y < height; y++) {
+    if (y % 16 === 0) yield;
     let fy = 1;
     if (y < panel.y) fy = fade(panel.y - y, panel.y);
     else if (y > panelB) fy = fade(y - panelB, height - panelB);
@@ -254,7 +282,7 @@ function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
 
 // A drop shadow under the panel: the panel is lifted off the image, the shadow goes below it,
 // and the panel goes back on top.
-function dropShadow(out: HTMLCanvasElement, lay: Layout, strength: number): void {
+function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
   const { x, y, w, h } = lay.panel;
   const panel = createCanvas(w, h);
   context2d(panel).drawImage(out, -x, -y);
@@ -273,8 +301,11 @@ function dropShadow(out: HTMLCanvasElement, lay: Layout, strength: number): void
 export async function render(
   settings: Settings,
   scale: number,
-  assets: Assets,
-): Promise<HTMLCanvasElement> {
+  assets: RenderAssets,
+  options: RenderOptions,
+): Promise<OffscreenCanvas> {
+  const { signal, slot } = options;
+  await checkpoint(signal);
   const lay = layout(settings, scale);
   const look = { painting: settings.painting, palette: settings.palette };
   const lookKey = JSON.stringify(look);
@@ -284,21 +315,24 @@ export async function render(
   );
 
   const unit = lay.px / lay.frameScale;
-  const bandKey = `band:${sourceId(assets.frame)}:${unit}:${lookKey}`;
+  const { frame } = assets;
+  const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
   const [band, sprigs, logos] = await Promise.all([
-    layersOf(assets.frame).then((frame) =>
-      cache.get(bandKey, async () => frameBand(frame, unit, settings.painting.ornamentTone, look)),
-    ),
-    paintedSprigs(assets, lay, settings, look, lookKey),
+    cache.get(bandKey, slot, signal, async (signal) => {
+      const quarter = await ornamentLayers(assets, frame, BAND_SIZE.w, BAND_SIZE.h);
+      return run(frameBand(quarter, unit, settings.painting.ornamentTone, look), signal);
+    }),
+    paintedSprigs(assets, lay, settings, look, lookKey, options),
     Promise.all(
       tiles.map((tile) => {
-        const source = assets.logos[tile.logo];
-        return source ? paintedLogo(source, lay, tile, settings, look, lookKey) : null;
+        const logo = assets.logos[tile.logo];
+        return logo ? paintedLogo(assets, logo, lay, tile, settings, look, lookKey, options) : null;
       }),
     ),
     waitForFonts([...fonts]),
   ]);
-  cache.sweep();
+  signal.throwIfAborted();
+  cache.sweep(slot);
 
   const out = createCanvas(lay.width, lay.height);
   const ctx = context2d(out);
@@ -306,6 +340,7 @@ export async function render(
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
   const inks = gridInks(lay, settings, tiles, sprigs, logos);
   for (const tile of lay.tiles) {
+    await checkpoint(signal);
     let ink: Uint8ClampedArray | null = null;
     if (tile.kind === "grid") ink = inks.get(tile.index) ?? null;
     else if (tile.kind === "wall" && settings.hero.outerCorners) {
@@ -313,7 +348,7 @@ export async function render(
     }
     renderCell(image, tile, scene, ink);
   }
-  fadeWall(image, lay, settings.hero);
+  await run(fadeWall(image, lay, settings.hero), signal);
   ctx.putImageData(image, 0, 0);
   if (settings.hero.shadow > 0) dropShadow(out, lay, settings.hero.shadow);
   return out;

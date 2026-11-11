@@ -4,9 +4,8 @@ import { define } from "nanotags";
 import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
 import { frontmatter, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
-import { render } from "../engine/render";
 import { DEFAULTS } from "../engine/settings";
-import { renderTexture } from "../engine/texture";
+import { renderHero, renderTextureImage } from "../render-page";
 import { parseSettings } from "./settings-io";
 import { $assets, $settings } from "./state";
 
@@ -33,12 +32,9 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 const painted = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-async function download(canvas: HTMLCanvasElement, name: ExportName): Promise<string> {
+async function download(canvas: OffscreenCanvas, name: ExportName): Promise<string> {
   const type = name.endsWith(".png") ? "image/png" : "image/jpeg";
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, type, JPEG_QUALITY),
-  );
-  if (!blob) throw new Error("the browser returned no image data");
+  const blob = await canvas.convertToBlob({ type, quality: JPEG_QUALITY });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;
@@ -103,8 +99,8 @@ const AzExports = define("az-exports")
         const settings = $settings.get();
         const canvas =
           name === IMAGE_FILE
-            ? await render(settings, 1, $assets.get())
-            : await renderTexture(settings, 1);
+            ? await renderHero(settings, 1, $assets.get(), "export")
+            : await renderTextureImage(settings, 1);
         $exportMessage.set({ kind: "info", text: await download(canvas, name) });
       } catch (error) {
         $exportMessage.set({

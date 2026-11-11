@@ -1,4 +1,9 @@
-import type { Assets } from "./engine/render";
+// The image sources: SVG texts, or data URLs for raster images.
+export type Assets = {
+  frame: string;
+  sprigs: string[];
+  logos: Record<string, string>;
+};
 
 const ornaments = import.meta.glob<string>("/source/ornaments/*.svg", {
   query: "?raw",
