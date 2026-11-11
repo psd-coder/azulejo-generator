@@ -268,6 +268,7 @@ export function renderCell(
   const paintT = new Float32Array(nw * nh * 3).fill(1);
   const color: Rgb = [0, 0, 0];
   const ds = [0, 0, 0, 0];
+  const paintSeed = seed + painting.seed * 7919;
   const inkWobble = painting.inkWobble * px;
   const jx = (r(70) - 0.5) * painting.frameJitter * px;
   const jy = (r(71) - 0.5) * painting.frameJitter * px;
@@ -302,8 +303,8 @@ export function renderCell(
         const pyl = clamp(y - 1, 0, h - 1);
         const nu = (x0 + pxl) / (9 * px);
         const nv = (y0 + pyl) / (9 * px);
-        const wx = pxl + (noise(nu, nv, seed + 61) - 0.5) * 2 * inkWobble;
-        const wy = pyl + (noise(nu, nv, seed + 67) - 0.5) * 2 * inkWobble;
+        const wx = pxl + (noise(nu, nv, paintSeed + 61) - 0.5) * 2 * inkWobble;
+        const wy = pyl + (noise(nu, nv, paintSeed + 67) - 0.5) * 2 * inkWobble;
         if (inkBand) {
           sampleBand(inkBand, clamp(wx, 0, w - 1.001), clamp(wy, 0, h - 1.001), color);
         } else {
@@ -315,12 +316,21 @@ export function renderCell(
         const pu = pxl / cell;
         const pv = pyl / cell;
         const density =
-          (1 + (fbm(pu * 3, pv * 3, seed + 29) - 0.5) * painting.inkDensity) *
+          (1 + (fbm(pu * 3, pv * 3, paintSeed + 29) - 0.5) * painting.inkDensity) *
           (0.92 + r(80) * 0.16);
+        const su = (x0 + pxl) / px;
+        const sv = (y0 + pyl) / px;
+        let opacity = painting.inkOpacity * fade;
+        if (painting.wornSpecks > 0) {
+          const speck = noise(su / 4.5, sv / 4.5, paintSeed + 91);
+          const edge = 1 - painting.wornSpecks * 0.5;
+          opacity *= 1 - smoothstep(edge, edge + 0.07, speck) * 0.8;
+        }
+        if (painting.grain > 0) opacity *= 1 - painting.grain * noise(su, sv, paintSeed + 5);
         let cover = 0;
         for (let c = 0; c < 3; c++) {
           const share = clamp(color[c]! / colors.cream[c]!, 0.02, 1);
-          const tc = 1 - (1 - Math.pow(share, density)) * fade;
+          const tc = 1 - (1 - Math.pow(share, density)) * opacity;
           paintT[k * 3 + c] = tc;
           cover += (1 - tc) / 3;
         }

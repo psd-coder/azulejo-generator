@@ -3,6 +3,8 @@ import { clamp, mix, rgb, smoothstep, type Rgb } from "./math";
 import { fbm, noise } from "./noise";
 import type { ColorMode, PaintingSettings, PaletteSettings } from "./settings";
 
+export type PaintedMode = Exclude<ColorMode, "original">;
+
 export type LayerName = "blue" | "light" | "dark" | "yellow" | "navy";
 
 export type Layers = {
@@ -88,18 +90,67 @@ export async function rasterLayers(url: string): Promise<Layers> {
   return { layers, w, h };
 }
 
-// Splits a logo into paint layers. In split mode dark parts become deep blue paint, light
-// parts light blue and yellow parts yellow. In mono mode every part is deep blue paint. White
-// parts stand for the bare glaze in both modes.
-export function logoLayers(img: CanvasImageSource, w: number, h: number, mode: ColorMode): Layers {
+const TRIM_SIZE = 256;
+const trims = new WeakMap<HTMLImageElement, Rect>();
+
+// The part of a logo image that holds paint, as shares of the image size. Logo files often
+// have empty margins, and a trimmed logo fills its box the same way whatever the margins are.
+export function trimBox(img: HTMLImageElement): Rect {
+  const known = trims.get(img);
+  if (known) return known;
+  const iw = img.naturalWidth || TRIM_SIZE;
+  const ih = img.naturalHeight || TRIM_SIZE;
+  const fit = TRIM_SIZE / Math.max(iw, ih);
+  const w = Math.max(1, Math.round(iw * fit));
+  const h = Math.max(1, Math.round(ih * fit));
+  const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (d[(y * w + x) * 4 + 3]! < 8) continue;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  }
+  const box =
+    x1 < 0
+      ? { x: 0, y: 0, w: 1, h: 1 }
+      : { x: x0 / w, y: y0 / h, w: (x1 + 1 - x0) / w, h: (y1 + 1 - y0) / h };
+  trims.set(img, box);
+  return box;
+}
+
+// A logo drawn as it is, from its trimmed part. The whole image is drawn and shifted, since
+// a source rectangle on an SVG without a width and height falls in other units.
+export function logoImage(img: HTMLImageElement, w: number, h: number): HTMLCanvasElement {
   const c = createCanvas(w, h);
-  const ctx = context2d(c, { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  const src = ctx.getImageData(0, 0, c.width, c.height).data;
+  const crop = trimBox(img);
+  const fullW = w / crop.w;
+  const fullH = h / crop.h;
+  const ctx = context2d(c);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, -crop.x * fullW, -crop.y * fullH, fullW, fullH);
+  return c;
+}
+
+// Splits a logo into paint layers. Every coloured part is blue paint, and white parts stand
+// for the bare glaze. In tonal and accent modes the light layer holds the brightness of each
+// part, so dark parts stay deep blue and bright parts turn light blue. Accent mode also turns
+// warm hues into yellow paint.
+export function logoLayers(img: HTMLImageElement, w: number, h: number, mode: PaintedMode): Layers {
+  const c = logoImage(img, w, h);
+  const src = context2d(c, { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   const make = () => {
-    const layer = createCanvas(c.width, c.height);
+    const layer = createCanvas(w, h);
     const lctx = context2d(layer);
-    return { layer, lctx, image: lctx.createImageData(c.width, c.height) };
+    return { layer, lctx, image: lctx.createImageData(w, h) };
   };
   const blue = make();
   const light = make();
@@ -115,24 +166,22 @@ export function logoLayers(img: CanvasImageSource, w: number, h: number, mode: C
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
     const chroma = max - min;
     const paint = a * (1 - smoothstep(0.86, 0.97, lum) * (1 - smoothstep(0.08, 0.2, chroma)));
-    if (mode === "mono") {
-      blue.image.data[i + 3] = paint * 255;
-      continue;
-    }
-    let hue = 0;
-    if (chroma > 0.01) {
+    if (mode === "accent" && chroma > 0.22) {
+      let hue = 0;
       if (max === r) hue = (((g - b) / chroma) * 60 + 360) % 360;
       else if (max === g) hue = ((b - r) / chroma) * 60 + 120;
       else hue = ((r - g) / chroma) * 60 + 240;
+      if (hue < 78 || hue > 345) {
+        yellow.image.data[i + 3] = paint * 255;
+        continue;
+      }
     }
-    const isYellow = chroma > 0.22 && (hue < 78 || hue > 345);
-    (isYellow ? yellow : blue).image.data[i + 3] = paint * 255;
-    if (!isYellow) light.image.data[i + 3] = paint * smoothstep(0.35, 0.8, lum) * 255;
+    blue.image.data[i + 3] = paint * 255;
+    if (mode !== "mono") light.image.data[i + 3] = paint * clamp(max ** 0.9 * 1.05) * 255;
   }
   for (const item of [blue, light, yellow]) item.lctx.putImageData(item.image, 0, 0);
-  const layers: Layers["layers"] = { blue: blue.layer };
-  if (mode === "split") Object.assign(layers, { light: light.layer, yellow: yellow.layer });
-  return { layers, w: c.width, h: c.height };
+  if (mode === "mono") return { layers: { blue: blue.layer }, w, h };
+  return { layers: { blue: blue.layer, light: light.layer, yellow: yellow.layer }, w, h };
 }
 
 // Brush streaks: noise smeared along each stroke. The direction runs along the edge of the
@@ -227,6 +276,7 @@ export function paintLayers(
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]! / 255;
     return a;
   };
+  const seed = p.seed * 1013;
   const blue = read("blue", p.edgeBlur * unit);
   const blueIn = read("blue", p.innerBlur * unit);
   const light = read("light", p.lightBlur * unit);
@@ -234,8 +284,8 @@ export function paintLayers(
   const yellow = read("yellow", p.yellowEdgeBlur * unit);
   const yellowIn = read("yellow", p.yellowInnerBlur * unit);
   const navy = read("navy", p.navyBlur * unit);
-  const blueStreaks = blue && blueIn && streaks(blueIn, blue, w, h, unit, 405, p);
-  const yellowStreaks = yellow && yellowIn && streaks(yellowIn, yellow, w, h, unit, 407, p);
+  const blueStreaks = blue && blueIn && streaks(blueIn, blue, w, h, unit, seed + 405, p);
+  const yellowStreaks = yellow && yellowIn && streaks(yellowIn, yellow, w, h, unit, seed + 407, p);
   const lightBlue = rgb(palette.lightBlue);
   const deepBlue = rgb(palette.deepBlue);
   const yellowColor = rgb(palette.yellow);
@@ -254,8 +304,8 @@ export function paintLayers(
       const i = y * w + x;
       const nx = x / unit;
       const ny = y / unit;
-      const mottle = fbm(nx / p.mottleScale, ny / p.mottleScale, 401) - 0.5;
-      const fine = noise(nx / 3, ny / 3, 403) - 0.5;
+      const mottle = fbm(nx / p.mottleScale, ny / p.mottleScale, seed + 401) - 0.5;
+      const fine = noise(nx / 3, ny / 3, seed + 403) - 0.5;
       c[0] = c[1] = c[2] = 255;
       if (blue && blueIn && blueStreaks && blue[i]! > 0.002) {
         const rim = clamp((blue[i]! - blueIn[i]!) * 2.2);

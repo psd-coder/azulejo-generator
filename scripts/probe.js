@@ -44,6 +44,8 @@
       i === 1 ? { ...tile, label: "typed-channel-with-a-name-far-too-long-for-its-tile" } : tile,
     );
 
+  const tilesWith = (change) => app().DEFAULTS.tiles.map((tile, i) => ({ ...tile, ...change(i) }));
+
   // One case for each path through the engine. `texture: true` renders the texture square.
   const CASES = {
     "6x1 defaults": { patch: {} },
@@ -53,9 +55,21 @@
     "6x3 stretched sides": { patch: { grid: { cols: 6, rows: 3 } } },
     "4x3 folded sides": { patch: { grid: { cols: 4, rows: 3 } } },
     "7x2 opaque fade": { patch: { grid: { cols: 7, rows: 2 }, hero: { transparent: false } } },
-    "mono colour": { patch: { logo: { colorMode: "mono" } } },
+    "one colour": { patch: { tiles: tilesWith(() => ({ colorMode: "mono" })) } },
+    "tonal colours": { patch: { tiles: tilesWith(() => ({ colorMode: "tonal" })) } },
+    "original colours": { patch: { tiles: tilesWith(() => ({ colorMode: "original" })) } },
+    "multiline label, italic serif": {
+      patch: {
+        label: { font: "Playfair Display", italic: true, lineHeight: 1.3 },
+        tiles: tilesWith((i) => (i === 0 ? { label: "nano\ntags" } : {})),
+      },
+    },
+    "no hyphen wrap": { patch: { label: { wrapHyphen: false } } },
+    "worn grainy paint": {
+      patch: { painting: { inkOpacity: 0.9, wornSpecks: 0.4, grain: 0.2, seed: 7 } },
+    },
     "tile override": { patch: { tiles: overriddenTiles() } },
-    "long label floor": { patch: { tiles: longLabelTiles() } },
+    "long label floor": { patch: { label: { wrapHyphen: false }, tiles: longLabelTiles() } },
     "round bevel, depth effects": {
       patch: {
         shape: { profile: "round" },

@@ -11,6 +11,9 @@ importers:
       '@kitschpatrol/tweakpane-plugin-image':
         specifier: 2.0.1-fork.1
         version: 2.0.1-fork.1(tweakpane@4.0.5)
+      '@kitschpatrol/tweakpane-plugin-textarea':
+        specifier: 2.0.1-fork.1
+        version: 2.0.1-fork.1(tweakpane@4.0.5)
       '@pangenerator/tweakpane-textarea-plugin':
         specifier: 2.0.0
         version: 2.0.0(tweakpane@4.0.5)
@@ -41,6 +44,12 @@ packages:
 
   '@kitschpatrol/tweakpane-plugin-image@2.0.1-fork.1':
     resolution: {integrity: sha512-0/15JfvjAJNVK55MXksvjov1ACR2bIm0a9aRrdKvQ97ZUawKMYEfcKQbDkycBRYH6XbFJgILnTHTixkRSb09aQ==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      tweakpane: ^4.0.0
+
+  '@kitschpatrol/tweakpane-plugin-textarea@2.0.1-fork.1':
+    resolution: {integrity: sha512-KAKg7kK++Mj1MXVE8Eol6oSYtyzHf/LKposbasqng+H2aS94cDz4FE6xKRkebAf0AEKE9mGNfwgY9hoVSgNUGA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       tweakpane: ^4.0.0
@@ -467,6 +476,11 @@ packages:
 snapshots:
 
   '@kitschpatrol/tweakpane-plugin-image@2.0.1-fork.1(tweakpane@4.0.5)':
+    dependencies:
+      '@tweakpane/core': 2.0.5
+      tweakpane: 4.0.5
+
+  '@kitschpatrol/tweakpane-plugin-textarea@2.0.1-fork.1(tweakpane@4.0.5)':
     dependencies:
       '@tweakpane/core': 2.0.5
       tweakpane: 4.0.5

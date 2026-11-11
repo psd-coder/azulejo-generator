@@ -1,5 +1,14 @@
 export type Hex = `#${string}`;
-export type ColorMode = "split" | "mono";
+export const COLOR_MODES = ["mono", "tonal", "accent", "original"] as const;
+export type ColorMode = (typeof COLOR_MODES)[number];
+export const FONTS = [
+  "Quicksand",
+  "Outfit",
+  "Nunito",
+  "Martian Mono",
+  "Encode Sans Expanded",
+  "Playfair Display",
+] as const;
 export type EdgeProfile = "facet" | "round";
 
 export type GridSettings = { cols: number; rows: number; seed: number };
@@ -123,6 +132,10 @@ export type PaintingSettings = {
   inkWobble: number;
   frameJitter: number;
   inkDensity: number;
+  inkOpacity: number;
+  wornSpecks: number;
+  grain: number;
+  seed: number;
 };
 
 export type SprigSettings = {
@@ -134,7 +147,6 @@ export type SprigSettings = {
 };
 
 export type LogoStyle = {
-  colorMode: ColorMode;
   size: number;
   x: number;
   y: number;
@@ -144,11 +156,14 @@ export type LogoStyle = {
 export type LabelStyle = {
   font: string;
   weight: number;
+  italic: boolean;
   size: number;
+  lineHeight: number;
   tracking: number;
   y: number;
   color: Hex;
   maxWidth: number;
+  wrapHyphen: boolean;
 };
 
 export type TileStyle = {
@@ -162,7 +177,13 @@ export type TileStyle = {
   labelY: number;
 };
 
-export type TileSettings = { logo: string; label: string; override: boolean; style: TileStyle };
+export type TileSettings = {
+  logo: string;
+  label: string;
+  colorMode: ColorMode;
+  override: boolean;
+  style: TileStyle;
+};
 
 export type Settings = {
   grid: GridSettings;
@@ -183,20 +204,27 @@ export type Settings = {
   tiles: TileSettings[];
 };
 
-const LOGO: LogoStyle = { colorMode: "split", size: 0.46, x: 0, y: 0.43, maxSize: 0.84 };
+const LOGO: LogoStyle = { size: 0.5, x: 0, y: 0.43, maxSize: 0.84 };
 const LABEL: LabelStyle = {
   font: "Quicksand",
   weight: 600,
-  size: 0.115,
+  italic: false,
+  size: 0.12,
+  lineHeight: 1.16,
   tracking: 0,
   y: 0.78,
   color: "#172951",
   maxWidth: 0.84,
+  wrapHyphen: true,
 };
 
-export function globalTileStyle(logo: LogoStyle, label: LabelStyle): TileStyle {
+export function globalTileStyle(
+  logo: LogoStyle,
+  label: LabelStyle,
+  colorMode: ColorMode,
+): TileStyle {
   return {
-    colorMode: logo.colorMode,
+    colorMode,
     logoSize: logo.size,
     logoX: logo.x,
     logoY: logo.y,
@@ -207,11 +235,12 @@ export function globalTileStyle(logo: LogoStyle, label: LabelStyle): TileStyle {
   };
 }
 
-const tile = (logo: string, label: string): TileSettings => ({
+const tile = (logo: string, label: string, colorMode: ColorMode): TileSettings => ({
   logo,
   label,
+  colorMode,
   override: false,
-  style: globalTileStyle(LOGO, LABEL),
+  style: globalTileStyle(LOGO, LABEL, colorMode),
 });
 
 export const DEFAULTS: Settings = {
@@ -319,17 +348,21 @@ export const DEFAULTS: Settings = {
     inkWobble: 0.86,
     frameJitter: 3,
     inkDensity: 0.6,
+    inkOpacity: 1,
+    wornSpecks: 0,
+    grain: 0,
+    seed: 0,
   },
   sprigs: { size: 0.27, sizeJitter: 0.03, rotate: 0.04, inset: 0.035, insetJitter: 0.012 },
   logo: LOGO,
   label: LABEL,
   tiles: [
-    tile("nanotags", "nanotags"),
-    tile("typed-channel", "typed-channel"),
-    tile("nanostores-devtools", "nanostores-devtools"),
-    tile("astro-pigment", "astro-pigment"),
-    tile("datavolve", "datavolve"),
-    tile("harmonizer", "Harmonizer"),
+    tile("nanotags", "nanotags", "mono"),
+    tile("typed-channel", "typed-channel", "tonal"),
+    tile("nanostores-devtools", "nanostores-devtools", "mono"),
+    tile("astro-pigment", "astro-pigment", "accent"),
+    tile("datavolve", "datavolve", "accent"),
+    tile("harmonizer", "Harmonizer", "accent"),
   ],
 };
 
@@ -363,9 +396,19 @@ const range = (label: string, min: number, max: number, step: number): RangeFiel
   step,
 });
 
-const COLOR_MODES: OptionsField<ColorMode> = {
+const COLOR_MODE_FIELD: OptionsField<ColorMode> = {
   label: "Logo colours",
-  options: { "Blue and yellow": "split", "Deep blue": "mono" },
+  options: {
+    "One colour": "mono",
+    "Tonal blue": "tonal",
+    "Blue and yellow": "accent",
+    "Original colours": "original",
+  },
+};
+
+const FONT_FIELD: OptionsField<string> = {
+  label: "Font",
+  options: Object.fromEntries(FONTS.map((font) => [font, font])),
 };
 
 export const SCHEMA: Schema = {
@@ -417,17 +460,18 @@ export const SCHEMA: Schema = {
     fields: {
       logo: { label: "Logo" },
       label: { label: "Label" },
+      colorMode: COLOR_MODE_FIELD,
       override: { label: "Override style" },
     },
     style: {
       title: "Style",
       expanded: true,
       fields: {
-        colorMode: COLOR_MODES,
+        colorMode: COLOR_MODE_FIELD,
         logoSize: range("Logo size", 0.1, 0.9, 0.005),
         logoX: range("Logo X offset", -0.3, 0.3, 0.005),
         logoY: range("Logo Y", 0.1, 0.9, 0.005),
-        font: { label: "Font" },
+        font: FONT_FIELD,
         labelSize: range("Label size", 0.03, 0.25, 0.001),
         tracking: range("Tracking, em", -0.1, 0.3, 0.005),
         labelY: range("Label Y", 0.5, 0.98, 0.005),
@@ -438,7 +482,6 @@ export const SCHEMA: Schema = {
     title: "Logo",
     expanded: true,
     fields: {
-      colorMode: COLOR_MODES,
       size: range("Size, share of tile", 0.1, 0.9, 0.005),
       x: range("X offset, share of tile", -0.3, 0.3, 0.005),
       y: range("Y, share of tile", 0.1, 0.9, 0.005),
@@ -449,13 +492,16 @@ export const SCHEMA: Schema = {
     title: "Label",
     expanded: true,
     fields: {
-      font: { label: "Font" },
+      font: FONT_FIELD,
       weight: range("Weight", 100, 900, 100),
+      italic: { label: "Italic" },
       size: range("Size, share of tile", 0.03, 0.25, 0.001),
+      lineHeight: range("Line height, em", 0.8, 2, 0.01),
       tracking: range("Tracking, em", -0.1, 0.3, 0.005),
       y: range("Y, share of tile", 0.5, 0.98, 0.005),
       color: { label: "Colour" },
       maxWidth: range("Max width, share of tile", 0.3, 1, 0.01),
+      wrapHyphen: { label: "Wrap at hyphen" },
     },
   },
   texture: {
@@ -473,7 +519,7 @@ export const SCHEMA: Schema = {
       tone: range("Tone spread", 0, 0.1, 0.0005),
       hue: range("Hue spread", 0, 0.05, 0.0005),
       wash: range("Uneven wash", 0, 0.2, 0.005),
-      gloss: range("Gloss", 0, 1, 0.005),
+      gloss: range("Glaze highlights", 0, 1, 0.005),
       specks: range("Specks", 0, 1, 0.005),
       speckDepth: range("Speck darkness", 0, 1, 0.01),
     },
@@ -584,7 +630,7 @@ export const SCHEMA: Schema = {
       navyBlur: range("Navy blur, px", 0, 3, 0.05),
       darkWeight: range("Dark layer weight", 0, 1, 0.01),
       lightWeight: range("Light layer weight", 0, 1, 0.01),
-      rimWeight: range("Pooled rim weight", 0, 1, 0.01),
+      rimWeight: range("Dark edges", 0, 1, 0.01),
       mottle: range("Mottle", 0, 1, 0.01),
       mottleScale: range("Mottle scale, px", 4, 100, 1),
       highlight: range("Streak highlight", 0, 1, 0.01),
@@ -595,9 +641,13 @@ export const SCHEMA: Schema = {
       streakGrain: range("Streak grain, px", 0.5, 8, 0.1),
       streakLength: range("Streak length, steps", 1, 16, 1),
       streakContrast: range("Streak contrast", 0, 6, 0.1),
-      inkWobble: range("Ink wobble, px", 0, 4, 0.01),
+      inkWobble: range("Edge wobble, px", 0, 4, 0.01),
       frameJitter: range("Frame paint offset, px", 0, 8, 0.1),
-      inkDensity: range("Paint density spread", 0, 1, 0.01),
+      inkDensity: range("Uneven wash", 0, 1, 0.01),
+      inkOpacity: range("Ink opacity", 0.3, 1, 0.01),
+      wornSpecks: range("Worn specks", 0, 1, 0.01),
+      grain: range("Grain", 0, 0.6, 0.01),
+      seed: range("Paint seed", 0, 99, 1),
     },
   },
   sprigs: {

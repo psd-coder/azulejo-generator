@@ -15,7 +15,8 @@ export type TileFolders = {
   pick: (index: number, image: HTMLImageElement) => void;
 };
 
-export const tileTitle = (tile: TileSettings, index: number) => tile.label || `Tile ${index + 1}`;
+export const tileTitle = (tile: TileSettings, index: number) =>
+  tile.label.replace(/\s+/g, " ").trim() || `Tile ${index + 1}`;
 
 function imageOf(logo: string, uploads: Record<string, Upload>): string {
   const builtIn = assets.logos[logo];
@@ -61,10 +62,23 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
       commit();
     });
 
-  folder.addBinding(tile, "label", { label: fields.label.label }).on("change", () => {
-    folder.title = tileTitle(tile, index);
-    commit();
+  folder
+    .addBinding(tile, "label", {
+      label: fields.label.label,
+      view: "textarea",
+      rows: 2,
+      placeholder: "",
+    })
+    .on("change", () => {
+      folder.title = tileTitle(tile, index);
+      commit();
+    });
+
+  const colorMode = folder.addBinding(tile, "colorMode", {
+    ...fields.colorMode,
+    hidden: tile.override,
   });
+  colorMode.on("change", commit);
 
   const override = folder.addBinding(tile, "override", { label: fields.override.label });
   const style = folder.addFolder({
@@ -74,10 +88,11 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
   });
   override.on("change", () => {
     if (tile.override) {
-      Object.assign(tile.style, globalTileStyle(model.logo, model.label));
+      Object.assign(tile.style, globalTileStyle(model.logo, model.label, tile.colorMode));
       style.refresh();
     }
     style.hidden = !tile.override;
+    colorMode.hidden = tile.override;
     commit();
   });
   addFields(style, tile.style, styleSchema.fields, commit);

@@ -1,4 +1,5 @@
 import * as ImagePlugin from "@kitschpatrol/tweakpane-plugin-image";
+import * as TextareaPlugin from "@kitschpatrol/tweakpane-plugin-textarea";
 import { atom } from "nanostores";
 import { define } from "nanotags";
 import { Pane, type FolderApi } from "tweakpane";
@@ -23,6 +24,7 @@ const AzSettings = define("az-settings")
     const model: Settings = structuredClone($settings.get());
     const pane = new Pane({ container });
     pane.registerPlugin(ImagePlugin);
+    pane.registerPlugin(TextareaPlugin);
     ctx.onCleanup(() => pane.dispose());
 
     function commit() {

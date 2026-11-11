@@ -1,11 +1,35 @@
 import { context2d, createCanvas, loadImage, RenderCache, svgUrl } from "./canvas";
 import { frameBand } from "./frame";
 import { layout, type Layout, type Tile } from "./geometry";
-import { finishInk, fontSpec, labelFit, logoCanvasSize, sprigInk, type TileInk } from "./ink";
+import {
+  finishInk,
+  fontSpec,
+  hyphenLines,
+  labelFit,
+  labelLines,
+  logoCanvasSize,
+  sprigInk,
+  type TileInk,
+} from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
-import { logoLayers, paintLayers, rasterLayers, svgLayers, type PaintLook } from "./paint";
-import { globalTileStyle, type HeroSettings, type Settings, type TileSettings } from "./settings";
+import {
+  logoImage,
+  logoLayers,
+  paintLayers,
+  rasterLayers,
+  svgLayers,
+  trimBox,
+  type PaintLook,
+} from "./paint";
+import {
+  globalTileStyle,
+  type HeroSettings,
+  type LabelStyle,
+  type Settings,
+  type TileSettings,
+  type TileStyle,
+} from "./settings";
 import { renderCell, sceneColors } from "./tile";
 
 export type Assets = {
@@ -50,14 +74,15 @@ function gridTiles(settings: Settings): TileSettings[] {
       settings.tiles[i] ?? {
         logo: "",
         label: "",
+        colorMode: "mono",
         override: false,
-        style: globalTileStyle(settings.logo, settings.label),
+        style: globalTileStyle(settings.logo, settings.label, "mono"),
       },
   );
 }
 
 const styleOf = (settings: Settings, tile: TileSettings) =>
-  tile.override ? tile.style : globalTileStyle(settings.logo, settings.label);
+  tile.override ? tile.style : globalTileStyle(settings.logo, settings.label, tile.colorMode);
 
 async function waitForFonts(specs: string[]): Promise<void> {
   const loads = Promise.all(specs.map((spec) => document.fonts.load(spec))).catch(() => []);
@@ -101,15 +126,43 @@ async function paintedLogo(
 ): Promise<HTMLCanvasElement> {
   const img = await imageOf(source);
   const style = styleOf(settings, tile);
-  const ratio = img.naturalWidth / img.naturalHeight || 1;
+  const crop = trimBox(img);
+  const ratio = (img.naturalWidth * crop.w) / (img.naturalHeight * crop.h) || 1;
   const tileSize = { w: lay.cell, h: lay.cellH };
   const { w, h } = logoCanvasSize(tileSize, style, ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
-  const key = `logo:${sourceId(source)}:${w}x${h}:${style.colorMode}:${unit}:${lookKey}`;
+  const mode = style.colorMode;
+  const key = `logo:${sourceId(source)}:${w}x${h}:${mode}:${unit}:${lookKey}`;
   return cache.get(key, async () => {
-    const art = logoLayers(img, w, h, style.colorMode);
-    return paintLayers(art, { x: 0, y: 0, w, h }, w, h, unit, look.painting.logoTone, look);
+    if (mode === "original") return logoImage(img, w, h);
+    const art = logoLayers(img, w, h, mode);
+    // The light layer of a logo holds its brightness, so it takes the paint from the logo tone
+    // all the way to light blue, with edges as sharp as the blue paint.
+    const { logoTone, edgeBlur } = look.painting;
+    const painting = { ...look.painting, lightWeight: logoTone, lightBlur: edgeBlur };
+    const logoLook = { ...look, painting };
+    return paintLayers(art, { x: 0, y: 0, w, h }, w, h, unit, logoTone, logoLook);
   });
+}
+
+// The lines of a tile label and the largest size at which they fit. A one-line label that
+// would have to shrink below the size of its style wraps after a hyphen, when the label
+// settings allow it and the two lines fit at a larger size.
+function labelLayout(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  style: TileStyle,
+  inkUnit: number,
+  label: LabelStyle,
+): { lines: string[]; fit: number } {
+  const lines = labelLines(text);
+  const [line, ...rest] = lines;
+  if (line === undefined) return { lines, fit: Infinity };
+  const fit = labelFit(ctx, lines, style, label);
+  if (rest.length || !label.wrapHyphen || fit >= inkUnit * style.labelSize) return { lines, fit };
+  const wrapped = hyphenLines(ctx, line, style, label);
+  const wrappedFit = wrapped.length > 1 ? labelFit(ctx, wrapped, style, label) : 0;
+  return wrappedFit > fit ? { lines: wrapped, fit: wrappedFit } : { lines, fit };
 }
 
 // The paint of every logo tile, by grid index. Labels without their own style share one
@@ -131,18 +184,18 @@ function gridInks(
     const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
     const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
     const style = styleOf(settings, entry);
-    const fit = entry.label ? labelFit(ctx, entry.label, style, settings.label) : Infinity;
-    return [{ index: tile.index, entry, ctx, style, fit }];
+    const { lines, fit } = labelLayout(ctx, entry.label, style, lay.inkUnit, settings.label);
+    return [{ index: tile.index, entry, ctx, style, lines, fit }];
   });
   const cap = lay.inkUnit * settings.label.size;
   const fits = drafts
-    .filter((draft) => !draft.entry.override && draft.entry.label && draft.fit > 0)
+    .filter((draft) => !draft.entry.override && draft.lines.length && draft.fit > 0)
     .map((draft) => draft.fit);
   const shared = Math.max(cap * LABEL_FLOOR, Math.min(cap, ...fits));
   return new Map(
-    drafts.map(({ index, entry, ctx, style, fit }) => {
+    drafts.map(({ index, entry, ctx, style, lines, fit }) => {
       const size = entry.override ? Math.min(lay.inkUnit * style.labelSize, fit) : shared;
-      const ink: TileInk = { logo: logos[index] ?? null, label: entry.label, style };
+      const ink: TileInk = { logo: logos[index] ?? null, lines, style };
       return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
     }),
   );
@@ -227,7 +280,7 @@ export async function render(
   const lookKey = JSON.stringify(look);
   const tiles = gridTiles(settings);
   const fonts = new Set(
-    tiles.map((tile) => fontSpec(settings.label.weight, 40, styleOf(settings, tile).font)),
+    tiles.map((tile) => fontSpec(settings.label, 40, styleOf(settings, tile).font)),
   );
 
   const unit = lay.px / lay.frameScale;

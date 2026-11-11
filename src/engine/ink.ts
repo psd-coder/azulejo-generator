@@ -4,12 +4,19 @@ import type { LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings
 
 export type TileInk = {
   logo: HTMLCanvasElement | null;
-  label: string;
+  lines: string[];
   style: TileStyle;
 };
 
-export const fontSpec = (weight: number, size: number, font: string) =>
-  `${weight} ${size}px "${font}"`;
+export const fontSpec = (label: LabelStyle, size: number, font: string) =>
+  `${label.italic ? "italic " : ""}${label.weight} ${size}px "${font}"`;
+
+// The lines of a label, split at the line breaks the user typed.
+export const labelLines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 // Space kept between a label and the corner sprigs, as a share of the tile.
 const LABEL_MARGIN = 0.02;
@@ -85,30 +92,62 @@ function setLabelFont(
   label: LabelStyle,
   size: number,
 ) {
-  ctx.font = fontSpec(label.weight, size, style.font);
+  ctx.font = fontSpec(label, size, style.font);
   ctx.letterSpacing = `${style.tracking * size}px`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 }
 
-// The largest label size in pixels that fits between the bottom sprigs on `ctx`. The room is
-// measured at the size of the style.
+// The middle of each line of a label block that is centred on the label Y of the style.
+const lineCentres = (count: number, labelY: number, lineHeight: number) =>
+  Array.from({ length: count }, (_, i) => labelY + (i - (count - 1) / 2) * lineHeight);
+
+// The largest label size in pixels at which every line fits between the sprigs on `ctx`. The
+// room is the width that the sprigs leave clear over the whole block, measured at the size of
+// the style. A smaller block stays inside those rows, since it is centred at the same height.
 export function labelFit(
   ctx: CanvasRenderingContext2D,
-  text: string,
+  lines: string[],
   style: TileStyle,
   label: LabelStyle,
 ): number {
   const { width: w, height: h } = ctx.canvas;
   const size = Math.min(w, h) * style.labelSize;
   setLabelFont(ctx, style, label, size);
-  const metrics = ctx.measureText(text);
-  const labelY = h * style.labelY;
-  const top = labelY - metrics.actualBoundingBoxAscent;
-  const bottom = labelY + metrics.actualBoundingBoxDescent;
+  const metrics = lines.map((line) => ctx.measureText(line));
+  const first = metrics[0];
+  const last = metrics[metrics.length - 1];
+  if (!first || !last) return Infinity;
+  const centres = lineCentres(lines.length, h * style.labelY, size * label.lineHeight);
+  const top = centres[0]! - first.actualBoundingBoxAscent;
+  const bottom = centres[centres.length - 1]! + last.actualBoundingBoxDescent;
   const room = Math.min(w * label.maxWidth, clearWidth(ctx, w, top, bottom) - 2 * w * LABEL_MARGIN);
   if (room <= 0) return 0;
-  return metrics.width > 0 ? (size * room) / metrics.width : Infinity;
+  const widest = Math.max(...metrics.map((m) => m.width));
+  return widest > 0 ? (size * room) / widest : Infinity;
+}
+
+// The label split in two lines after one of its hyphens, the split with the narrowest wider
+// line. A label without a hyphen stays one line.
+export function hyphenLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  style: TileStyle,
+  label: LabelStyle,
+): string[] {
+  setLabelFont(ctx, style, label, Math.min(ctx.canvas.width, ctx.canvas.height) * style.labelSize);
+  let best = [text];
+  let bestWidth = Infinity;
+  for (let i = text.indexOf("-"); i !== -1; i = text.indexOf("-", i + 1)) {
+    if (i === 0 || i === text.length - 1) continue;
+    const lines = [text.slice(0, i + 1), text.slice(i + 1)];
+    const width = Math.max(...lines.map((line) => ctx.measureText(line).width));
+    if (width < bestWidth) {
+      best = lines;
+      bestWidth = width;
+    }
+  }
+  return best;
 }
 
 // The paint of a logo tile: the sprigs already on `ctx`, then the logo and the label drawn
@@ -127,10 +166,11 @@ export function finishInk(
     const x = Math.round(w * (0.5 + style.logoX) - box.w / 2);
     ctx.drawImage(ink.logo, x, Math.round(h * style.logoY - box.h / 2), box.w, box.h);
   }
-  if (ink.label && labelSize > 0) {
+  if (ink.lines.length && labelSize > 0) {
     setLabelFont(ctx, style, label, labelSize);
     ctx.fillStyle = label.color;
-    ctx.fillText(ink.label, w / 2, h * style.labelY);
+    const centres = lineCentres(ink.lines.length, h * style.labelY, labelSize * label.lineHeight);
+    ink.lines.forEach((line, i) => ctx.fillText(line, w / 2, centres[i]!));
   }
   return ctx.getImageData(0, 0, w, h).data;
 }
