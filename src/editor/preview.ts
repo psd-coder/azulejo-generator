@@ -9,6 +9,7 @@ import { renderPreview } from "../worker/client";
 import type { PreviewTexture } from "../worker/protocol";
 import { gridSize } from "./settings-io";
 import { $assets, $settings, savedSettingsProblem } from "./state";
+import { isUploadId } from "./uploads";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -215,7 +216,9 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
   settings.tiles.slice(0, gridSize(settings)).forEach((tile, i) => {
     if (tile.logo && assets.logos[tile.logo] === undefined) {
       report.warnings.push(
-        `Tile ${i + 1} is blank: its uploaded logo only lasted until the reload`,
+        isUploadId(tile.logo)
+          ? `Tile ${i + 1} is blank: its uploaded logo only lasted until the reload`
+          : `Tile ${i + 1} is blank: the built-in logo "${tile.logo}" is gone`,
       );
     }
   });

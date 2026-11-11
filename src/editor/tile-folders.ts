@@ -5,6 +5,7 @@ import { svgUrl } from "../images";
 import { addFields } from "./pane-fields";
 import { gridSize } from "./settings-io";
 import type { Upload } from "./state";
+import { isUploadId } from "./uploads";
 
 const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
 
@@ -31,7 +32,9 @@ function logoOptions(logo: string, uploads: Record<string, Upload>): Record<stri
   Object.entries(uploads).forEach(([id, upload], i) => {
     options[`Upload ${i + 1}: ${upload.name}`] = id;
   });
-  if (logo && !Object.values(options).includes(logo)) options["Missing upload"] = logo;
+  if (logo && !Object.values(options).includes(logo)) {
+    options[isUploadId(logo) ? "Missing upload" : `Missing: ${logo}`] = logo;
+  }
   return options;
 }
 

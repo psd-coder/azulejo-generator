@@ -1,6 +1,12 @@
 import { loadImage } from "../images";
 import type { Upload } from "./state";
 
+const UPLOAD_ID = "upload-";
+
+export function isUploadId(id: string): boolean {
+  return id.startsWith(UPLOAD_ID);
+}
+
 function dataUrlOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -26,5 +32,5 @@ export async function pickTileLogo(
   const source = await dataUrlOf(await response.blob());
   URL.revokeObjectURL(url);
   await loadImage(source);
-  return { id: `upload-${Date.now().toString(36)}`, upload: { name, source } };
+  return { id: `${UPLOAD_ID}${Date.now().toString(36)}`, upload: { name, source } };
 }
