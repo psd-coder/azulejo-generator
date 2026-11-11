@@ -1,0 +1,93 @@
+import { FolderApi } from "tweakpane";
+import { assets } from "../assets";
+import { svgUrl } from "../engine/canvas";
+import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
+import { addFields } from "./pane-fields";
+import type { Upload } from "./state";
+
+const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
+
+export type TileFolders = {
+  folder: FolderApi;
+  model: Settings;
+  uploads: Record<string, Upload>;
+  commit: () => void;
+  pick: (index: number, image: HTMLImageElement) => void;
+};
+
+export const tileTitle = (tile: TileSettings, index: number) => tile.label || `Tile ${index + 1}`;
+
+function imageOf(logo: string, uploads: Record<string, Upload>): string {
+  const builtIn = assets.logos[logo];
+  if (builtIn !== undefined) return builtIn.startsWith("data:") ? builtIn : svgUrl(builtIn);
+  return uploads[logo]?.source ?? "placeholder";
+}
+
+function logoOptions(logo: string, uploads: Record<string, Upload>): Record<string, string> {
+  const options: Record<string, string> = { none: "" };
+  for (const id of Object.keys(assets.logos)) options[id] = id;
+  Object.entries(uploads).forEach(([id, upload], i) => {
+    options[`Upload ${i + 1}: ${upload.name}`] = id;
+  });
+  if (logo && !Object.values(options).includes(logo)) options["Missing upload"] = logo;
+  return options;
+}
+
+function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, expanded: boolean) {
+  const { model, uploads, commit } = folders;
+  const { fields, style: styleSchema } = SCHEMA.tiles;
+  const folder = folders.folder.addFolder({ title: tileTitle(tile, index), expanded });
+
+  // The image control holds an image element after a pick, so it edits a copy of the logo
+  // and `pick` turns the file into a logo id.
+  const proxy: { image: string | HTMLImageElement } = { image: imageOf(tile.logo, uploads) };
+  const image = folder.addBinding(proxy, "image", {
+    label: fields.logo.label,
+    view: "input-image",
+    imageFit: "contain",
+    extensions: IMAGE_EXTENSIONS,
+  });
+  image.on("change", ({ value }) => {
+    if (value instanceof HTMLImageElement && value.src.startsWith("blob:")) {
+      folders.pick(index, value);
+    }
+  });
+
+  folder
+    .addBinding(tile, "logo", { label: "Built-in logo", options: logoOptions(tile.logo, uploads) })
+    .on("change", () => {
+      proxy.image = imageOf(tile.logo, uploads);
+      image.refresh();
+      commit();
+    });
+
+  folder.addBinding(tile, "label", { label: fields.label.label }).on("change", () => {
+    folder.title = tileTitle(tile, index);
+    commit();
+  });
+
+  const override = folder.addBinding(tile, "override", { label: fields.override.label });
+  const style = folder.addFolder({
+    title: styleSchema.title,
+    expanded: styleSchema.expanded,
+    hidden: !tile.override,
+  });
+  override.on("change", () => {
+    if (tile.override) {
+      Object.assign(tile.style, globalTileStyle(model.logo, model.label));
+      style.refresh();
+    }
+    style.hidden = !tile.override;
+    commit();
+  });
+  addFields(style, tile.style, styleSchema.fields, commit);
+}
+
+// Replaces the folder of every tile and keeps which of them were open.
+export function buildTileFolders(folders: TileFolders): void {
+  const expanded = folders.folder.children.map(
+    (child) => child instanceof FolderApi && child.expanded,
+  );
+  for (const child of folders.folder.children) child.dispose();
+  folders.model.tiles.forEach((tile, i) => addTileFolder(folders, tile, i, expanded[i] ?? false));
+}

@@ -11,42 +11,153 @@
       rel="stylesheet"
     />
     <style>
+      :root {
+        --text: #2a2420;
+        --muted: #7a6a58;
+        --line: #ddd3c2;
+        --surface: #faf7f1;
+        --warning: #9a5b00;
+        --error: #b3261e;
+        --sidebar: 400px;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        padding: 16px;
-        color: #2a2420;
+        color: var(--text);
+        background: var(--surface);
         font:
           14px/1.4 system-ui,
           sans-serif;
       }
-      #status {
-        color: #7a6a58;
-        margin-bottom: 12px;
+      az-preview,
+      az-exports,
+      az-config,
+      az-settings {
+        display: block;
       }
-      #actions {
+      button {
+        font: inherit;
+        padding: 6px 12px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--sidebar);
+        height: 100dvh;
+      }
+      .main {
         display: flex;
-        gap: 8px;
-        margin-bottom: 12px;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+        padding: 16px;
+        overflow-y: auto;
       }
-      #frontmatter {
-        margin: 12px 0 0;
-        font-size: 13px;
+      .sidebar {
+        padding: 8px;
+        overflow-y: auto;
+        border-left: 1px solid var(--line);
       }
-      #stage canvas {
+      .status {
+        margin: 0 0 8px;
+        color: var(--muted);
+      }
+      .status[data-state="warning"] {
+        color: var(--warning);
+      }
+      .status[data-state="error"],
+      .message[data-state="error"],
+      .notice {
+        color: var(--error);
+      }
+      .stage canvas {
         display: block;
         width: 100%;
         height: auto;
       }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .message {
+        margin: 8px 0;
+        min-height: 1lh;
+        color: var(--muted);
+      }
+      .output {
+        margin: 0 0 8px;
+        padding: 8px;
+        border: 1px solid var(--line);
+        background: #fff;
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+      .config {
+        display: block;
+        width: 100%;
+        min-height: 6lh;
+        margin-bottom: 8px;
+        font:
+          13px/1.4 ui-monospace,
+          monospace;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 15px;
+      }
+      @media (max-width: 900px) {
+        .app {
+          grid-template-columns: minmax(0, 1fr);
+          height: auto;
+        }
+        .sidebar {
+          border-left: 0;
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="status">Rendering…</div>
-    <div id="actions">
-      <button id="export-image" type="button">Export PNG</button>
-      <button id="export-texture" type="button">Export texture</button>
+    <div class="app">
+      <main class="main">
+        <az-preview>
+          <p class="status" data-ref="status" role="status">Rendering…</p>
+          <div class="stage" data-ref="stage"></div>
+        </az-preview>
+        <az-exports>
+          <h2>Export</h2>
+          <div class="actions">
+            <button type="button" data-ref="image">Export bg.png</button>
+            <button type="button" data-ref="texture">Export bg-texture.jpg</button>
+          </div>
+          <p class="message" data-ref="message" role="status"></p>
+          <pre class="output" data-ref="frontmatter"></pre>
+          <button type="button" data-ref="copy">Copy frontmatter</button>
+        </az-exports>
+        <az-config>
+          <h2>Config</h2>
+          <textarea
+            class="config"
+            data-ref="input"
+            aria-label="Config JSON"
+            placeholder="Paste a config JSON here, then Apply JSON"
+          ></textarea>
+          <div class="actions">
+            <button type="button" data-ref="copy">Copy JSON</button>
+            <button type="button" data-ref="apply">Apply JSON</button>
+            <button type="button" data-ref="reset">Reset to defaults</button>
+          </div>
+          <p class="message" data-ref="message" role="status"></p>
+        </az-config>
+      </main>
+      <aside class="sidebar">
+        <az-settings>
+          <p class="notice" data-ref="notice" role="alert" hidden></p>
+          <div data-ref="container"></div>
+        </az-settings>
+      </aside>
     </div>
-    <div id="stage"></div>
-    <pre id="frontmatter"></pre>
-    <script type="module" src="/src/preview.ts"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
