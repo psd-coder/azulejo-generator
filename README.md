@@ -1,42 +1,64 @@
 # azulejo-cover-generator
 
-A browser page that paints logos and labels onto a wall of Portuguese azulejo tiles and exports the result as a cover image 2880 px wide. It runs from `index.html` with no server and no install.
+A browser editor that paints logos and labels onto a wall of Portuguese azulejo tiles and exports the hero background of an author page on evilmartians.com. Every tile is drawn from noise. Only the frame ornaments and the corner sprigs come from traced SVG files.
 
-- **Any grid**: 1 to 8 columns and 1 to 5 rows of logo tiles inside an ornamental frame. The tiles of the frame follow the columns and rows.
-- **Four layouts**: an author page hero that fades into the page, a stretched full bleed, a cropped full bleed, and a panel on the page colour.
-- **Logos in the tile palette**: a logo is repainted in one colour, in tonal blue or in blue and yellow, or it keeps its original colours. Ten logos are built in, and you can upload an SVG, PNG, JPEG or WebP file.
-- **Hand-painted look**: sliders for edge wobble, uneven wash, dark edges, worn specks, glaze highlights and grain.
-- **Hero extras**: a PNG that is transparent around the tiles, a square texture that repeats without a seam, and the `bg_offset` frontmatter block for an author page of evilmartians.com.
-- **Saved settings**: every change goes to `localStorage`. The Config section copies the settings as JSON and applies them again.
+- **Any grid**: 2 to 8 columns and 1 to 5 rows of logo tiles inside an ornamental frame. The top strip of the frame scales with the columns, and its side borders fit the height of the grid.
+- **Procedural tiles**: glaze, bevels, worn edges, chips, crackle, grime and grout come from noise. Each tile takes its seed from its place on the wall, so no two tiles repeat.
+- **Painted logos**: ten SVG logos are built in, and a tile can also take an SVG, PNG, JPEG or WebP file. A logo is painted in one colour, in tonal blue, in blue and yellow, or keeps its original colours.
+- **Labels**: six Google Fonts, labels of several lines, and one shared size: the largest at which every label fits between the corner sprigs of its tile, and at least half of the label size setting.
+- **Author page exports**: `bg.png` exactly 2880 px wide and transparent around the panel, a repeating `bg-texture.jpg`, and the frontmatter block with `bg_offset` and `bg_texture_size`.
+- **Preview like the page**: the image fits the editor and is never larger than next to a 1216 px text column. "Final resolution" shows the export size instead. It shows over the page colour and the texture, with guides for the column and the author header.
+- **Render in a Web Worker**: sliders stay responsive. Each change shows a fast preview at 0.3 scale first when the sharp render is larger, and the sharp render then replaces it.
+- **Saved settings**: every change goes to `localStorage`. The Config folder copies the settings as JSON, applies a pasted JSON and resets to the defaults.
 
 ## Getting started
 
-Open `index.html` in a browser. The preview appears on the left, and the status line above it reads `Preview 1440×1017` with the default settings. The label fonts load from Google Fonts, so without a network connection the labels use a system font.
+```bash
+pnpm install
+pnpm dev
+```
 
-The Export button saves the image at full size as `bg.png` or `bg.jpg`. When the hero layout has Texture below switched on, the Export texture button appears next to it and saves the repeating square as `bg-texture.jpg`.
+Vite prints the local URL, `http://localhost:5173/` by default. The preview fills the left side and the settings fill the sidebar. The status line in the floating bar first shows `Fast preview` with the image size and the render time, and then `Sharp preview` when the sharp render replaces it. The label fonts load from Google Fonts, so without a network connection the labels use another font.
 
 ## Commands
 
-| Command      | What it does                                                  |
-| ------------ | ------------------------------------------------------------- |
-| `pnpm dev`   | Serves the page with Vite and reloads it when a file changes. |
-| `pnpm build` | Rebuilds `assets.js` from `source/`.                          |
+| Command          | What it does                                                    |
+| ---------------- | --------------------------------------------------------------- |
+| `pnpm dev`       | Serves the editor with Vite and reloads it when a file changes. |
+| `pnpm build`     | Builds the editor into `dist/`.                                 |
+| `pnpm typecheck` | Checks the types with `tsc`.                                    |
+| `pnpm lint`      | Checks the formatting with Prettier.                            |
+| `pnpm format`    | Formats every file with Prettier.                               |
 
-The build needs Node.js and Python 3 with `numpy` and `Pillow`. The last build ran on Node.js 24.22, Python 3.14, numpy 2.4 and Pillow 12.1, and it took 18 seconds. Run it after you change the source image, a build script, or a logo in `source/logos/`.
+`pnpm build` makes a regular single-page app: `dist/index.html`, the main script and the render worker script in `dist/assets/`. The asset URLs are relative (`base: "./"` in `vite.config.ts`), so `dist/` works from any path. Host it as static files on GitHub Pages, also under the sub-path of a project page, or on Vercel or Cloudflare.
 
-A new logo also needs a line in the `LOGOS` list of `scripts/build-assets.mjs`.
+## Exporting for an author page
+
+The author page lives in `content/authors/<slug>/` of the evilmartians.com repo.
+
+1. Set "Page colour" in the Layout folder to the `theme.background` of the author. The field takes a hex colour, so convert an `oklch()` value first.
+2. Pick the logos and labels in the Tiles folder, and tune the layout. The status line shows the side offset, the gap above the frame and the space below it as percents of the text column, and it warns when the site header would cover the frame.
+3. Click "Export bg.png" in the Export pane and put the file in the author folder.
+4. With "Transparent around the panel" on, also click "Export bg-texture.jpg" and put that file next to it. The site repeats it under the image. Without it, the wall fades into the page colour and the export is `bg.png` alone.
+5. Click "Copy frontmatter" and paste the block into the `index.mdx` of the author. It sets `bg_offset` and, when the texture is on, `bg_texture_size`.
+
+The texture needs a site branch that supports `bg_texture_size`. On a branch without it, switch "Transparent around the panel" off.
 
 ## Project layout
 
-- `index.html` and `ui.js` - the page, its controls, the saved settings and the export.
-- `engine.js` - draws the image on a canvas.
-- `assets.js` - the textures and the logos as data URLs, written by the build. A canvas that draws image files from `file://` cannot be exported, so the page needs them inline.
-- `source/` - the build inputs: `azulejo.png` and the logo SVG files.
-- `scripts/` - the three build steps, `imaging.py` with the parts that the two Python steps share, and `probe.js`, which checks a change in the browser. `AGENTS.md` has the procedure.
-- `work/` - the WebP files that the Python steps write for `build-assets.mjs`.
+- `index.html` and `src/main.ts` - the page and its custom elements.
+- `src/editor/` - the editor, nanotags components over nanostores with Tweakpane panes built from `SCHEMA`. It holds the preview, the settings, the tile folders, the exports and the saved settings.
+- `src/engine/` - the renderer. It has no DOM and draws on `OffscreenCanvas`. `settings.ts` holds `DEFAULTS` and `SCHEMA`, `geometry.ts` the layout, `tile.ts` one tile, `render.ts` the image, `texture.ts` the texture and `output.ts` the frontmatter.
+- `src/worker/` - the render worker, the typed-channel protocol between the page and the worker, and the label fonts.
+- `src/images.ts` - decodes the SVGs on the page and draws the pixels the worker asks for.
+- `source/ornaments/` - `frame.svg` and `sprig-1.svg` to `sprig-9.svg`, traced from the source azulejo photo, with one path for each paint colour.
+- `source/logos/` - the built-in logos, which `src/assets.ts` loads at build time. A new SVG file here becomes a built-in logo, with its file name as its id.
+- `scripts/probe.js` - hashes and shots of the render for checking a change in a browser. `AGENTS.md` has the procedure.
 
 ## Design notes
 
-- **The tile seams of the source image are fixed numbers.** `XS` and `YS` hold them in `scripts/imaging.py` and in `engine.js`, and `SIDE_NECKS` in `engine.js` marks where a side border narrows to a stem. Another source image needs new numbers in both files.
-- **The frame of the source image only fits 5 columns and 2 rows.** For any other grid the generator draws blank tiles along the grid and multiplies the paint of the frame over them. `scripts/build_frame.py` lifts that paint off the source image.
-- **A side border is squeezed to 75% of its length at most.** A shorter side shows the two scrolls without the flower, and an even shorter side shows the flower alone.
+- **Lengths follow the tile.** Every length comes from the tile width of the layout, and every seed from the place of a tile on the wall. So the fast preview, the sharp preview and the export show the same image at different sizes.
+- **The wall continues the panel seams.** The columns above and below the panel continue the seams of the frame, and the ears follow the frame and grid rows. No wall tile is smaller than a frame tile, except where the image edge cuts it.
+- **The texture has no grout.** The wall seams move with the grid, and a repeating texture cannot follow them. So the texture is the glaze of the wall without tile edges, and on the page the grout lines of the wall fade out into plain glaze.
+- **The frame comes from one traced quarter.** The engine reads the top left quarter of `frame.svg` and mirrors it. A side border within 25% of the source length stretches to fit. A longer or shorter side runs out from its flower at the source scale and folds back where the source strip ends.
+- **The worker asks the page for pixels.** A worker cannot decode an SVG, so the page draws the ornament layers and the logos for it. A logo is drawn at the exact size its tile needs, so it stays as sharp as a direct draw of the SVG at any scale.
