@@ -14,9 +14,6 @@ importers:
       '@kitschpatrol/tweakpane-plugin-textarea':
         specifier: 2.0.1-fork.1
         version: 2.0.1-fork.1(tweakpane@4.0.5)
-      '@pangenerator/tweakpane-textarea-plugin':
-        specifier: 2.0.0
-        version: 2.0.0(tweakpane@4.0.5)
       nanostores:
         specifier: 1.5.5
         version: 1.5.5
@@ -56,11 +53,6 @@ packages:
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
-
-  '@pangenerator/tweakpane-textarea-plugin@2.0.0':
-    resolution: {integrity: sha512-BERPuuyJYWvtJzXh4wtgYspza0ihigE2m4qs57ERKtWG59+lI2t/2TOXlwz7Xyx/QEIH25uO1g732YCljgKaUw==}
-    peerDependencies:
-      tweakpane: ^4.0.0
 
   '@rolldown/binding-android-arm-eabi@1.2.18':
     resolution: {integrity: sha512-ubTG+4KlidvioxjOFdsdEa2F6JVGZb8m2ByJUqQ7fYzUeT1cEn194POcsQ10PKH4p//q0YQn4SB3YpSuzcA1Yg==}
@@ -486,10 +478,6 @@ snapshots:
       tweakpane: 4.0.5
 
   '@oxc-project/types@0.156.0': {}
-
-  '@pangenerator/tweakpane-textarea-plugin@2.0.0(tweakpane@4.0.5)':
-    dependencies:
-      tweakpane: 4.0.5
 
   '@rolldown/binding-android-arm-eabi@1.2.18':
     optional: true

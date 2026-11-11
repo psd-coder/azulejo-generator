@@ -1,4 +1,4 @@
-import * as TextareaPlugin from "@pangenerator/tweakpane-textarea-plugin";
+import * as TextareaPlugin from "@kitschpatrol/tweakpane-plugin-textarea";
 import { atom, computed, type ReadableAtom } from "nanostores";
 import { define } from "nanotags";
 import type { BindingApi } from "@tweakpane/core";
