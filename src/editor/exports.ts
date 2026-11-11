@@ -5,7 +5,8 @@ import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
 import { frontmatter, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
 import { DEFAULTS } from "../engine/settings";
-import { renderHero, renderTextureImage } from "../render-page";
+import { renderImage, renderTexture } from "../worker/client";
+import type { ExportedImage } from "../worker/protocol";
 import { parseSettings } from "./settings-io";
 import { $assets, $settings } from "./state";
 
@@ -14,8 +15,6 @@ declare global {
     "az-exports": InstanceType<typeof AzExports>;
   }
 }
-
-const JPEG_QUALITY = 0.92;
 
 type ExportName = typeof IMAGE_FILE | typeof TEXTURE_FILE;
 
@@ -28,20 +27,14 @@ type Fields = { frontmatter: string; exportMessage: string; json: string; config
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-// Waits until the browser has painted, so the busy state shows before a render blocks the page.
-const painted = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-
-async function download(canvas: OffscreenCanvas, name: ExportName): Promise<string> {
-  const type = name.endsWith(".png") ? "image/png" : "image/jpeg";
-  const blob = await canvas.convertToBlob({ type, quality: JPEG_QUALITY });
+function download({ blob, width, height }: ExportedImage, name: ExportName): string {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 20000);
   const size = (blob.size / 1048576).toFixed(2);
-  return `Exported ${name}: ${canvas.width}×${canvas.height}, ${size} MB.`;
+  return `Exported ${name}: ${width}×${height}, ${size} MB.`;
 }
 
 // A read-only text field as wide as the pane. It shows a new value when it is refreshed.
@@ -91,17 +84,17 @@ const AzExports = define("az-exports")
     const reset = config.addButton({ title: "Reset to defaults" });
     const configMessage = addText(config, fields, "configMessage", 3);
 
+    // The export renders in the worker, so the page and the preview stay responsive meanwhile.
     async function exportFile(name: ExportName) {
       $busy.set(name);
       $exportMessage.set({ kind: "info", text: `Rendering ${name}…` });
       try {
-        await painted();
         const settings = $settings.get();
-        const canvas =
+        const image =
           name === IMAGE_FILE
-            ? await renderHero(settings, 1, $assets.get(), "export")
-            : await renderTextureImage(settings, 1);
-        $exportMessage.set({ kind: "info", text: await download(canvas, name) });
+            ? await renderImage(settings, $assets.get())
+            : await renderTexture(settings, 1, "image/jpeg");
+        $exportMessage.set({ kind: "info", text: download(image, name) });
       } catch (error) {
         $exportMessage.set({
           kind: "error",

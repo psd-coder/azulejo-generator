@@ -20,6 +20,7 @@
     "@kitschpatrol/tweakpane-plugin-textarea": "2.0.1-fork.1",
     "nanostores": "1.5.5",
     "nanotags": "0.17.0",
-    "tweakpane": "4.0.5"
+    "tweakpane": "4.0.5",
+    "typed-channel": "0.11.0"
   }
 }

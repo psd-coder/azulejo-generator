@@ -23,6 +23,9 @@ importers:
       tweakpane:
         specifier: 4.0.5
         version: 4.0.5
+      typed-channel:
+        specifier: 0.11.0
+        version: 0.11.0
     devDependencies:
       '@tweakpane/core':
         specifier: 2.0.5
@@ -417,6 +420,9 @@ packages:
   tweakpane@4.0.5:
     resolution: {integrity: sha512-rxEXdSI+ArlG1RyO6FghC4ZUX8JkEfz8F3v1JuteXSV0pEtHJzyo07fcDG+NsJfN5L39kSbCYbB9cBGHyuI/tQ==}
 
+  typed-channel@0.11.0:
+    resolution: {integrity: sha512-57MIWudnTnboed2kjbRgElHvsR57BYQgjYAvQvQvRSnSbVsnNf1mqiX+4LbAA4Ke/ngUMNgFhV0j5+rrEi+Lpw==}
+
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -698,6 +704,8 @@ snapshots:
       picomatch: 4.0.7
 
   tweakpane@4.0.5: {}
+
+  typed-channel@0.11.0: {}
 
   typescript@7.0.2:
     optionalDependencies:

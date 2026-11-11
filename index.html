@@ -4,12 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Azulejo cover generator</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!-- The render worker loads the label fonts from these hosts. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Encode+Sans+Expanded:wght@400;600;800&family=Martian+Mono:wght@400;600&family=Nunito:wght@400;600;800&family=Outfit:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Quicksand:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <style>
       :root {
         --text: #2a2420;
@@ -107,20 +104,6 @@
         margin: 0;
         accent-color: var(--bar-text);
       }
-      .bar select {
-        padding: 0 4px;
-        border: 0;
-        border-radius: var(--tp-element-border-radius, 2px);
-        background: var(--tp-input-background-color, hsla(230, 7%, 75%, 0.1));
-        color: inherit;
-        font: inherit;
-        color-scheme: dark;
-        cursor: pointer;
-      }
-      .bar select:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
       .status {
         margin: 0;
         color: var(--bar-label);
@@ -189,13 +172,6 @@
           <div class="bar">
             <label><input type="checkbox" data-ref="guides" checked /> Page guides</label>
             <label><input type="checkbox" data-ref="final" /> Final resolution</label>
-            <label>
-              Preview
-              <select data-ref="qualityField">
-                <option value="fast">Fast</option>
-                <option value="sharp">Sharp</option>
-              </select>
-            </label>
             <p class="status" data-ref="status" role="status">Rendering…</p>
           </div>
         </az-preview>

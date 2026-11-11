@@ -5,9 +5,10 @@
 //   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area at full size
 // A patch is deep merged into a copy of DEFAULTS, and an array in the patch replaces the
 // array of DEFAULTS. A whole config works as a patch too. Saved settings stay as they are.
-// A full-size render blocks the page for seconds, and agent-browser replaces a tab that does
-// not answer. So start a long run with setTimeout, keep the result on `window`, wait without
-// polling and read it afterwards:
+// Renders run in the render worker of the page, as the preview does, so the page stays
+// responsive. A full-size render still takes seconds, and hashAll takes minutes, which is
+// longer than one agent-browser eval waits. So start a long run with setTimeout, keep the
+// result on `window`, wait for it with `agent-browser wait --fn` and read it afterwards:
 //   setTimeout(async () => { window.hashes = await probe.hashAll(); }, 100)
 (() => {
   const app = () => {

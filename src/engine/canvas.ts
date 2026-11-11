@@ -13,6 +13,12 @@ export function context2d(
   return ctx;
 }
 
+// The fonts of the worker that renders.
+export function workerFonts(): FontFaceSet {
+  if ("fonts" in self && self.fonts instanceof FontFaceSet) return self.fonts;
+  throw new Error("this context has no font set");
+}
+
 type Entry = {
   value: Promise<unknown>;
   controller: AbortController;
@@ -78,7 +84,10 @@ export class RenderCache {
         "abort",
         () => {
           waiting.waiters--;
-          if (waiting.waiters === 0 && !waiting.settled) waiting.controller.abort(signal.reason);
+          if (waiting.waiters > 0 || waiting.settled) return;
+          waiting.controller.abort(signal.reason);
+          // A render that asks for the key from now on builds it again.
+          if (this.#entries.get(key) === waiting) this.#entries.delete(key);
         },
         { once: true },
       );

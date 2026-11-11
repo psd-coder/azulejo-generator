@@ -11,7 +11,7 @@ let sliceStart = performance.now();
 // A message to our own port queues behind the messages that are already waiting. A
 // continuation of `scheduler.yield()` runs before them, so in a worker an abort message would
 // wait until the whole render ends.
-function nextTask(): Promise<void> {
+export function nextTask(): Promise<void> {
   return new Promise((resolve) => {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {

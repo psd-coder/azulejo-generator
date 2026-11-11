@@ -1,4 +1,4 @@
-import { context2d, createCanvas, RenderCache, type Picture } from "./canvas";
+import { context2d, createCanvas, RenderCache, workerFonts, type Picture } from "./canvas";
 import { BAND_SIZE, frameBand } from "./frame";
 import { layout, type Layout, type Tile } from "./geometry";
 import {
@@ -110,16 +110,13 @@ function gridTiles(settings: Settings): TileSettings[] {
 const styleOf = (settings: Settings, tile: TileSettings) =>
   tile.override ? tile.style : globalTileStyle(settings.logo, settings.label, tile.colorMode);
 
-// The fonts of the page, or of the worker that renders.
-function fontSet(): FontFaceSet {
-  if (typeof document !== "undefined") return document.fonts;
-  if ("fonts" in self && self.fonts instanceof FontFaceSet) return self.fonts;
-  throw new Error("this context has no font set");
-}
-
-async function waitForFonts(specs: string[]): Promise<void> {
-  const fonts = fontSet();
-  const loads = Promise.all(specs.map((spec) => fonts.load(spec))).catch(() => []);
+// Waits for the faces that the labels use. `labels` holds the label text by font. A font comes
+// in faces for ranges of characters, and the text picks the faces to load.
+async function waitForFonts(labels: Map<string, string>): Promise<void> {
+  const fonts = workerFonts();
+  const loads = Promise.all(
+    [...labels].map(([spec, text]) => fonts.load(spec, text.replace(/\s/g, "") || " ")),
+  ).catch(() => []);
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
 }
 
@@ -310,9 +307,11 @@ export async function render(
   const look = { painting: settings.painting, palette: settings.palette };
   const lookKey = JSON.stringify(look);
   const tiles = gridTiles(settings);
-  const fonts = new Set(
-    tiles.map((tile) => fontSpec(settings.label, 40, styleOf(settings, tile).font)),
-  );
+  const labels = new Map<string, string>();
+  for (const tile of tiles) {
+    const spec = fontSpec(settings.label, 40, styleOf(settings, tile).font);
+    labels.set(spec, (labels.get(spec) ?? "") + tile.label);
+  }
 
   const unit = lay.px / lay.frameScale;
   const { frame } = assets;
@@ -329,7 +328,7 @@ export async function render(
         return logo ? paintedLogo(assets, logo, lay, tile, settings, look, lookKey, options) : null;
       }),
     ),
-    waitForFonts([...fonts]),
+    waitForFonts(labels),
   ]);
   signal.throwIfAborted();
   cache.sweep(slot);
@@ -340,13 +339,12 @@ export async function render(
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
   const inks = gridInks(lay, settings, tiles, sprigs, logos);
   for (const tile of lay.tiles) {
-    await checkpoint(signal);
     let ink: Uint8ClampedArray | null = null;
     if (tile.kind === "grid") ink = inks.get(tile.index) ?? null;
     else if (tile.kind === "wall" && settings.hero.outerCorners) {
       ink = wallInk(tile, lay, settings, sprigs);
     }
-    renderCell(image, tile, scene, ink);
+    await run(renderCell(image, tile, scene, ink), signal);
   }
   await run(fadeWall(image, lay, settings.hero), signal);
   ctx.putImageData(image, 0, 0);

@@ -3,6 +3,7 @@ import type { Layout, Tile } from "./geometry";
 import { clamp, mix, rgb, smoothstep, type Rgb } from "./math";
 import { fbm, fitLattice, hash, noise, seedOf, voronoi } from "./noise";
 import type { Settings } from "./settings";
+import type { Steps } from "./steps";
 
 export type CellScene = {
   settings: Settings;
@@ -185,12 +186,12 @@ export function glazeGloss({ settings, seed, waves }: GlazeField, u: number, v: 
 
 // One tile with its share of the grout around it, written into `image`. `ink` is the paint
 // of a logo tile, or the sprigs of a wall tile, the same size as the tile.
-export function renderCell(
+export function* renderCell(
   image: ImageData,
   tile: Tile,
   scene: CellScene,
   ink: Uint8ClampedArray | null,
-): void {
+): Steps<void> {
   const { settings: s, layout: lay, colors } = scene;
   const { cell, px } = lay;
   const { x0, y0, w, h, kind } = tile;
@@ -274,6 +275,7 @@ export function renderCell(
   const jy = (r(71) - 0.5) * painting.frameJitter * px;
   const inkBand = ink ? { w, h, data: ink } : null;
   for (let y = 0; y < nh; y++) {
+    yield;
     for (let x = 0; x < nw; x++) {
       const cx = x - 0.5 - w / 2 - ox;
       const cy = y - 0.5 - h / 2 - oy;
@@ -358,6 +360,7 @@ export function renderCell(
   const t: Rgb = [1, 1, 1];
   const grout: Rgb = [0, 0, 0];
   for (let y = 0; y < h; y++) {
+    yield;
     const gy = y0 + y;
     if (gy < 0 || gy >= outH) continue;
     for (let x = 0; x < w; x++) {

@@ -1,11 +1,12 @@
 import { atom, computed, onSet } from "nanostores";
 import { define } from "nanotags";
+import type { Assets } from "../assets";
 import { heroOffsets, layout, OUT_W, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
-import type { Assets } from "../assets";
 import type { HeroSettings, Settings } from "../engine/settings";
 import { PAGE_COLUMN } from "../engine/texture";
-import { renderHero, renderTextureImage } from "../render-page";
+import { renderPreview } from "../worker/client";
+import type { PreviewTexture } from "../worker/protocol";
 import { gridSize } from "./settings-io";
 import { $assets, $settings, savedSettingsProblem } from "./state";
 
@@ -15,34 +16,32 @@ declare global {
   }
 }
 
-const RENDER_DELAY_MS = 300;
 const GUIDE_COLOR = "#d6336c";
 
-const QUALITIES = ["fast", "sharp"] as const;
-type Quality = (typeof QUALITIES)[number];
-const isQuality = (value: string): value is Quality => QUALITIES.some((q) => q === value);
-const QUALITY_NAMES: Record<Quality, string> = { fast: "Fast", sharp: "Sharp" };
-
-// A Fast preview of the default 6x1 hero renders in about a second at this scale.
+// A fast preview of the default 6x1 hero renders in about a second at this scale.
 const FAST_SCALE = 0.3;
 
-// The sharp render, or the final resolution, replaces the Fast one this long after the last
-// change.
-const SHARP_DELAY_MS = 1000;
+// The sharp scale goes up in steps of 1 / SCALE_STEPS, so a resize of the window does not
+// start a new render for each pixel.
+const SCALE_STEPS = 20;
+
+// Each change renders a fast preview first, and a sharp render replaces it.
+type Pass = "fast" | "sharp";
 
 type Report = { details: string[]; warnings: string[] };
 
 // A finished render with the settings, scale and layout it was made from. The settings may
-// have moved on while it rendered. `texture` is the URL of the texture image, or null when the
-// page shows the page colour only. `quality` is the pass that made it: a Fast render comes
-// first, and in final resolution the sharp pass renders the export size.
+// have moved on while it rendered. `texture` is an object URL of the texture image, or null
+// when the page shows the page colour only. `target` is the scale of the sharp pass, which in
+// final resolution renders the export size.
 type Shown = {
-  image: OffscreenCanvas;
+  image: ImageBitmap;
   texture: string | null;
   settings: Settings;
   scale: number;
+  target: number;
   layout: Layout;
-  quality: Quality;
+  pass: Pass;
   final: boolean;
 };
 
@@ -59,22 +58,18 @@ type View = {
   ratio: number;
 };
 
-// `follows` is true while a sharp render is still to replace the shown Fast one.
+// `follows` is true while a sharp render is still to replace the shown fast one.
 type PreviewState =
   | { status: "rendering" }
   | { status: "done"; shown: Shown; ms: number; report: Report; follows: boolean }
   | { status: "failed"; message: string };
 
 // A preview option that each viewer keeps in their own browser.
-function stored<TValue extends string | boolean>(
-  key: string,
-  parse: (saved: string) => TValue | null,
-  fallback: NoInfer<TValue>,
-) {
+function storedFlag(key: string, fallback: boolean) {
   let value = fallback;
   try {
     const saved = localStorage.getItem(key);
-    if (saved !== null) value = parse(saved) ?? fallback;
+    if (saved !== null) value = saved === "true";
   } catch (error) {
     console.warn("A preview option cannot be read", error);
   }
@@ -89,12 +84,7 @@ function stored<TValue extends string | boolean>(
   return $option;
 }
 
-const $guides = stored("azulejo-preview-guides", (saved) => saved === "true", true);
-const $quality = stored(
-  "azulejo-preview-quality",
-  (saved) => (isQuality(saved) ? saved : null),
-  "fast",
-);
+const $guides = storedFlag("azulejo-preview-guides", true);
 
 // Final resolution renders the export and shows it at one image pixel per device pixel.
 const $final = atom(false);
@@ -105,70 +95,37 @@ const FIT_MARGIN = 24;
 // The width of the image on the author page in CSS pixels, at the column width of a wide screen.
 const pageWidth = (lay: Layout) => (PAGE_COLUMN * lay.width) / lay.column;
 
-// The scale of the sharp pass: the export size in final resolution, else the smallest render
-// that keeps the preview sharp at its page width on this screen.
-const sharpScale = (settings: Settings, final: boolean) =>
-  final ? 1 : Math.min(1, (pageWidth(layout(settings, 1)) * devicePixelRatio) / OUT_W);
-
-const scaleFor = (settings: Settings, quality: Quality, final: boolean) =>
-  quality === "fast"
-    ? Math.min(FAST_SCALE, sharpScale(settings, final))
-    : sharpScale(settings, final);
-
-// One texture for each pass, so the sharp pass does not render the Fast texture again after
-// each change.
-const textureCache = new Map<string, { key: string; url: Promise<string> }>();
-
-// The texture changes only with the values listed in the key, so a drag of any other slider
-// reuses the last texture.
-function textureFor(settings: Settings, scale: number, slot: string): Promise<string> {
-  const { grid, texture, glaze, grime, surface, depth, palette } = settings;
-  const { cell, column } = layout(settings, scale);
-  const key = JSON.stringify([
-    scale,
-    cell,
-    column,
-    grid.seed,
-    texture,
-    glaze,
-    grime,
-    surface,
-    depth,
-    palette,
-  ]);
-  const cached = textureCache.get(slot);
-  if (cached?.key === key) return cached.url;
-  const url = renderTextureImage(settings, scale)
-    .then((canvas) => canvas.convertToBlob())
-    .then((blob) => URL.createObjectURL(blob));
-  if (cached)
-    void cached.url.then(
-      (old) => URL.revokeObjectURL(old),
-      () => undefined,
-    );
-  url.catch(() => {
-    if (textureCache.get(slot)?.key === key) textureCache.delete(slot);
-  });
-  textureCache.set(slot, { key, url });
-  return url;
-}
-
 // Rounds a CSS length down to whole device pixels.
 const devicePixels = (length: number) => Math.floor(length * devicePixelRatio) / devicePixelRatio;
 
-// The fitted preview is as large as the stage allows and never larger than on the page. Final
-// resolution gives each pixel of the export one device pixel. The image is centred in the stage
-// while it is smaller, and its corner sits on a device pixel, so the final resolution stays
-// sharp.
-function viewOf(shown: Shown, stage: Size): View {
-  const { image, scale, layout: lay, final } = shown;
-  const aspect = image.width / image.height;
-  const fit = Math.min(
+// The fitted preview is as large as the stage allows and never larger than on the page.
+function fitWidth(lay: Layout, stage: Size): number {
+  const aspect = lay.width / lay.height;
+  return Math.min(
     pageWidth(lay),
     stage.width - 2 * FIT_MARGIN,
     (stage.height - 2 * FIT_MARGIN) * aspect,
   );
-  const width = final ? image.width / scale / devicePixelRatio : Math.max(1, devicePixels(fit));
+}
+
+// The scale of the sharp pass: the export size in final resolution, else one image pixel for
+// each device pixel of the fitted preview.
+function sharpScale(settings: Settings, stage: Size, final: boolean): number {
+  if (final) return 1;
+  const lay = layout(settings, 1);
+  const steps = Math.ceil((fitWidth(lay, stage) * devicePixelRatio * SCALE_STEPS) / lay.width);
+  return Math.min(SCALE_STEPS, Math.max(1, steps)) / SCALE_STEPS;
+}
+
+// Final resolution gives each pixel of the export one device pixel. The image is centred in
+// the stage while it is smaller, and its corner sits on a device pixel, so the final
+// resolution stays sharp.
+function viewOf(shown: Shown, stage: Size): View {
+  const { image, scale, layout: lay, final } = shown;
+  const aspect = image.width / image.height;
+  const width = final
+    ? image.width / scale / devicePixelRatio
+    : Math.max(1, devicePixels(fitWidth(lay, stage)));
   const height = width / aspect;
   return {
     shown,
@@ -262,11 +219,11 @@ function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, hero: HeroSettin
   ctx.restore();
 }
 
-// The canvas has the pixels of the sharp pass, and a Fast render is drawn scaled up to them,
+// The canvas has the pixels of the sharp pass, and a fast render is drawn scaled up to them,
 // so the guides stay sharp over it.
 function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
-  const { image, settings, scale, layout: lay, final } = shown;
-  const zoom = sharpScale(settings, final) / scale;
+  const { image, settings, scale, layout: lay } = shown;
+  const zoom = shown.target / scale;
   target.width = Math.round(image.width * zoom);
   target.height = Math.round(image.height * zoom);
   const ctx = target.getContext("2d");
@@ -277,6 +234,23 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
   if (guides) drawGuides(ctx, lay, settings.hero);
 }
 
+// The texture URL of each pass. A pass keeps its URL while its texture stays the same, so the
+// background does not load again after each change.
+const textureUrls = new Map<Pass, { key: string; url: string }>();
+
+function textureUrl(pass: Pass, texture: PreviewTexture | null): string | null {
+  if (!texture) return null;
+  const known = textureUrls.get(pass);
+  if (known?.key === texture.key) return known.url;
+  if (known) URL.revokeObjectURL(known.url);
+  const url = URL.createObjectURL(texture.blob);
+  textureUrls.set(pass, { key: texture.key, url });
+  return url;
+}
+
+// The newest render. A result of an older one never shows.
+let generation = 0;
+
 const AzPreview = define("az-preview")
   .withRefs((r) => ({
     stage: r.one("div"),
@@ -284,32 +258,54 @@ const AzPreview = define("az-preview")
     canvas: r.one("canvas"),
     guides: r.one("input"),
     final: r.one("input"),
-    qualityField: r.one("select"),
     status: r.one("p"),
   }))
   .setup((ctx) => {
-    const { stage, sheet, canvas, guides, final, qualityField, status } = ctx.refs;
+    const { stage, sheet, canvas, guides, final, status } = ctx.refs;
     const $state = atom<PreviewState>({ status: "rendering" });
     const $shown = atom<Shown | null>(null);
-    const $stageSize = atom<Size>({ width: 0, height: 0 });
+    const $stageSize = atom<Size>({ width: stage.clientWidth, height: stage.clientHeight });
+    const $sharpScale = computed([$settings, $stageSize, $final], sharpScale);
     const $view = computed([$shown, $stageSize], (shown, size) => shown && viewOf(shown, size));
     // A drag that pans the final resolution: where the pointer and the scroll started.
     const $drag = atom<{ x: number; y: number; left: number; top: number } | null>(null);
 
-    async function renderShown(
+    // Each change aborts the render that runs, renders a fast preview, and then a sharp render
+    // that replaces it. A pass that is no faster than the sharp one is skipped.
+    async function renderPasses(
       settings: Settings,
       assets: Assets,
-      quality: Quality,
-      showFinal: boolean,
-    ): Promise<Shown> {
-      const scale = scaleFor(settings, quality, showFinal);
-      const slot = showFinal && quality === "sharp" ? "final" : quality;
-      const [image, texture] = await Promise.all([
-        renderHero(settings, scale, assets, quality),
-        usesTexture(settings) ? textureFor(settings, scale, slot) : null,
-      ]);
-      const lay = layout(settings, scale);
-      return { image, texture, settings, scale, layout: lay, quality, final: showFinal };
+      final: boolean,
+      target: number,
+      signal: AbortSignal,
+    ) {
+      const current = ++generation;
+      const passes: [Pass, number][] = [["sharp", target]];
+      if (target > FAST_SCALE) passes.unshift(["fast", FAST_SCALE]);
+      for (const [i, [pass, scale]] of passes.entries()) {
+        const started = performance.now();
+        const texture = usesTexture(settings);
+        const params = { settings, assets, scale, generation: current, slot: pass, texture };
+        const preview = await renderPreview(params, signal);
+        const shown: Shown = {
+          image: preview.image,
+          texture: textureUrl(pass, preview.texture),
+          settings,
+          scale,
+          target,
+          layout: layout(settings, scale),
+          pass,
+          final,
+        };
+        if (signal.aborted || preview.generation !== generation) {
+          shown.image.close();
+          return;
+        }
+        const ms = Math.round(performance.now() - started);
+        const report = reportFor(settings, assets, shown.layout);
+        $shown.set(shown);
+        $state.set({ status: "done", shown, ms, report, follows: i < passes.length - 1 });
+      }
     }
 
     const observer = new ResizeObserver(() => {
@@ -337,51 +333,21 @@ const AzPreview = define("az-preview")
     ctx.on(stage, "pointerup", () => $drag.set(null));
     ctx.on(stage, "pointercancel", () => $drag.set(null));
 
-    // Each change renders a Fast preview first. In Sharp mode and in final resolution a sharp
-    // render follows once the settings stay the same for SHARP_DELAY_MS. Only the newest render
-    // may draw, so a render that started before the last change drops its result.
-    ctx.effect([$settings, $assets, $quality, $final], (settings, assets, mode, showFinal) => {
+    ctx.effect([$settings, $assets, $final, $sharpScale], (settings, assets, showFinal, target) => {
+      const controller = new AbortController();
       $state.set({ status: "rendering" });
-      const changed = performance.now();
-      let current = true;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      function pass(quality: Quality) {
-        const started = performance.now();
-        const follows = quality === "fast" && (mode === "sharp" || showFinal);
-        renderShown(settings, assets, quality, showFinal).then(
-          (shown) => {
-            if (!current) return;
-            const ms = Math.round(performance.now() - started);
-            const report = reportFor(settings, assets, shown.layout);
-            $shown.set(shown);
-            $state.set({ status: "done", shown, ms, report, follows });
-            if (!follows) return;
-            const wait = Math.max(0, changed + SHARP_DELAY_MS - performance.now());
-            timer = setTimeout(() => pass("sharp"), wait);
-          },
-          (error: unknown) => {
-            if (!current) return;
-            const message = error instanceof Error ? error.message : String(error);
-            $state.set({ status: "failed", message });
-          },
-        );
-      }
-      timer = setTimeout(() => pass("fast"), RENDER_DELAY_MS);
-      return () => {
-        current = false;
-        clearTimeout(timer);
-      };
+      renderPasses(settings, assets, showFinal, target, controller.signal).catch(
+        (error: unknown) => {
+          if (controller.signal.aborted) return;
+          const message = error instanceof Error ? error.message : String(error);
+          $state.set({ status: "failed", message });
+        },
+      );
+      return () => controller.abort();
     });
 
     ctx.bind($guides, guides);
     ctx.bind($final, final);
-    ctx.bind($quality, qualityField);
-
-    // Final resolution always ends with a render of the export size, so the quality has no
-    // effect there.
-    ctx.effect($final, (showFinal) => {
-      qualityField.disabled = showFinal;
-    });
 
     ctx.effect($settings, (settings) => {
       stage.style.backgroundColor = settings.hero.pageColor;
@@ -389,6 +355,10 @@ const AzPreview = define("az-preview")
 
     ctx.effect($drag, (drag) => {
       stage.toggleAttribute("data-dragging", drag !== null);
+    });
+
+    ctx.effect($shown, (shown) => {
+      if (shown) return () => shown.image.close();
     });
 
     ctx.effect([$shown, $guides], (shown, showGuides) => {
@@ -428,10 +398,8 @@ const AzPreview = define("az-preview")
         case "done": {
           const { shown, ms, report, follows } = state;
           const { width, height } = shown.image;
-          const kind =
-            shown.final && shown.quality === "sharp"
-              ? "Final resolution"
-              : `${QUALITY_NAMES[shown.quality]} preview`;
+          let kind = shown.pass === "fast" ? "Fast preview" : "Sharp preview";
+          if (shown.final && shown.pass === "sharp") kind = "Final resolution";
           const details = [`${kind} ${width}×${height}, rendered in ${ms} ms`];
           if (follows) {
             details.push(shown.final ? "the final resolution follows" : "the sharp render follows");
