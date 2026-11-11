@@ -4,8 +4,7 @@ import { LAYER_NAMES, type LayerName, type Rect } from "./engine/paint";
 import type { Logo, Ornament, RasterRequest, RenderAssets } from "./engine/render";
 
 // The image sources of the assets, decoded on the page. A worker cannot decode an SVG, so the
-// page draws each ornament layer and logo at the size the engine asks for. That keeps every
-// pixel as sharp as a direct draw of the SVG, at any scale.
+// page draws the ornament layers and logos for the engine.
 
 export type AssetManifest = Omit<RenderAssets, "rasterize">;
 
@@ -252,6 +251,9 @@ export async function rasterize(request: RasterRequest): Promise<ImageBitmap> {
   const layer = (await ornamentOf(request.source)).layers[request.layer];
   if (!layer) throw new Error(`the ornament has no ${request.layer} layer`);
   const c = createCanvas(w, h);
-  context2d(c, { willReadFrequently: true }).drawImage(layer, 0, 0, w, h, 0, 0, w, h);
+  const ctx = context2d(c, { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  if (request.kind === "layer") ctx.drawImage(layer, 0, 0, w, h);
+  else ctx.drawImage(layer, 0, 0, w, h, 0, 0, w, h);
   return createImageBitmap(c);
 }

@@ -30,10 +30,11 @@ import { renderCell, sceneColors } from "./tile";
 export type Ornament = { source: number; w: number; h: number; layers: LayerName[] };
 export type Logo = { source: number; ratio: number };
 
-// The pixels the engine asks the page for. A layer is the top left `w` by `h` part of an
-// ornament layer at source size. A logo is its trimmed image drawn `w` by `h`.
+// The pixels the engine asks the page for. A layer part is the top left `w` by `h` part of an
+// ornament layer at source size. A layer is the whole ornament layer drawn `w` by `h`. A logo
+// is its trimmed image drawn `w` by `h`.
 export type RasterRequest =
-  | { kind: "layer"; source: number; layer: LayerName; w: number; h: number }
+  | { kind: "layerPart" | "layer"; source: number; layer: LayerName; w: number; h: number }
   | { kind: "logo"; source: number; w: number; h: number };
 
 export type RenderAssets = {
@@ -76,16 +77,16 @@ function rasterOf(assets: RenderAssets, request: RasterRequest): Promise<ImageBi
   return raster;
 }
 
-// The layers of an ornament cut to the top left `w` by `h` part.
 async function ornamentLayers(
   assets: RenderAssets,
   art: Ornament,
+  kind: "layerPart" | "layer",
   w: number,
   h: number,
 ): Promise<Layers> {
   const entries = await Promise.all(
     art.layers.map(async (layer) => {
-      const request = { kind: "layer", source: art.source, layer, w, h } as const;
+      const request = { kind, source: art.source, layer, w, h };
       return [layer, await rasterOf(assets, request)] as const;
     }),
   );
@@ -133,13 +134,18 @@ async function paintedSprigs(
   lookKey: string,
   { signal, slot }: RenderOptions,
 ): Promise<Picture[]> {
-  const drawn = lay.inkUnit * settings.sprigs.size;
+  const { size, sizeJitter } = settings.sprigs;
+  const largest = lay.inkUnit * (size + sizeJitter / 2);
   return Promise.all(
     assets.sprigs.map((art) => {
-      const unit = Math.max(1, art.w / drawn) * lay.px;
-      return cache.get(`sprig:${art.source}:${unit}:${lookKey}`, slot, signal, async (signal) => {
-        const layers = await ornamentLayers(assets, art, art.w, art.h);
-        return run(paintLayers(layers, unit, look.painting.ornamentTone, look), signal);
+      // The largest size at which sprigInk draws the sprig, so the paint is never scaled up.
+      const fit = largest / Math.sqrt(art.w * art.h);
+      const w = Math.max(1, Math.ceil(art.w * fit));
+      const h = Math.max(1, Math.ceil(art.h * fit));
+      const key = `sprig:${art.source}:${w}x${h}:${lay.px}:${lookKey}`;
+      return cache.get(key, slot, signal, async (signal) => {
+        const layers = await ornamentLayers(assets, art, "layer", w, h);
+        return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), signal);
       });
     }),
   );
@@ -299,7 +305,7 @@ function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
 }
 
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
-// is 1 for the export, about 2880 px wide.
+// is 1 for the export, 2880 px wide.
 export async function render(
   settings: Settings,
   scale: number,
@@ -323,7 +329,7 @@ export async function render(
   const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
   const [band, sprigs, logos] = await Promise.all([
     cache.get(bandKey, slot, signal, async (signal) => {
-      const quarter = await ornamentLayers(assets, frame, BAND_SIZE.w, BAND_SIZE.h);
+      const quarter = await ornamentLayers(assets, frame, "layerPart", BAND_SIZE.w, BAND_SIZE.h);
       return run(frameBand(quarter, unit, settings.painting.ornamentTone, look), signal);
     }),
     paintedSprigs(assets, lay, settings, look, lookKey, options),
