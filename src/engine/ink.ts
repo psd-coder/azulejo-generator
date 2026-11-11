@@ -30,28 +30,30 @@ function clearWidth(ctx: CanvasRenderingContext2D, w: number, top: number, botto
   return 2 * half;
 }
 
-// The drawn size of a logo: the same area for any aspect ratio, kept inside the middle square
-// of the tile whose side is `maxSize` of the tile.
-export function logoBox(cell: number, style: TileStyle, ratio: number, maxSize: number) {
-  const box = cell * style.logoSize;
+type Size = { w: number; h: number };
+
+// The drawn size of a logo: the same area for any aspect ratio, kept inside the middle box of
+// the tile that is `maxSize` of the tile on each side.
+export function logoBox(tile: Size, style: TileStyle, ratio: number, maxSize: number) {
+  const box = Math.min(tile.w, tile.h) * style.logoSize;
   const w = box * Math.sqrt(ratio);
   const h = box / Math.sqrt(ratio);
-  const roomX = cell * (maxSize / 2 - Math.abs(style.logoX));
-  const roomY = cell * (maxSize / 2 - Math.abs(style.logoY - 0.5));
+  const roomX = tile.w * (maxSize / 2 - Math.abs(style.logoX));
+  const roomY = tile.h * (maxSize / 2 - Math.abs(style.logoY - 0.5));
   const fit = Math.max(0, Math.min(1, (2 * roomX) / w, (2 * roomY) / h));
   return { w: w * fit, h: h * fit };
 }
 
-// A logo tile on white with its four corner sprigs. The tile seed picks the sprigs and their
-// small offsets.
+// A tile on white with its four corner sprigs. The tile seed picks the sprigs and their small
+// offsets. Sprig sizes and insets are shares of `unit`.
 export function sprigInk(
   w: number,
   h: number,
+  unit: number,
   seed: number,
   sprigs: HTMLCanvasElement[],
   sprig: SprigSettings,
 ): CanvasRenderingContext2D {
-  const cell = w;
   const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, w, h);
@@ -61,13 +63,16 @@ export function sprigInk(
   for (let k = 0; k < 4; k++) {
     const art = sprigs[Math.floor(r(41, k) * sprigs.length)];
     if (!art) continue;
-    const size = cell * (sprig.size + (r(43, k) - 0.5) * sprig.sizeJitter);
+    const size = unit * (sprig.size + (r(43, k) - 0.5) * sprig.sizeJitter);
     const ratio = art.width / art.height;
+    // A quarter turn swaps the sides of the tile, so the turned top left corner lands on the
+    // next corner of a tile that is not square too.
+    const [across, down] = k % 2 ? [h, w] : [w, h];
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.rotate((k * Math.PI) / 2 + (r(47, k) - 0.5) * sprig.rotate);
-    ctx.translate(-w / 2, -h / 2);
-    const inset = cell * (sprig.inset + r(53, k) * sprig.insetJitter);
+    ctx.translate(-across / 2, -down / 2);
+    const inset = unit * (sprig.inset + r(53, k) * sprig.insetJitter);
     ctx.drawImage(art, inset, inset, size * Math.sqrt(ratio), size / Math.sqrt(ratio));
     ctx.restore();
   }
@@ -94,17 +99,14 @@ export function labelFit(
   style: TileStyle,
   label: LabelStyle,
 ): number {
-  const cell = ctx.canvas.width;
-  const size = cell * style.labelSize;
+  const { width: w, height: h } = ctx.canvas;
+  const size = Math.min(w, h) * style.labelSize;
   setLabelFont(ctx, style, label, size);
   const metrics = ctx.measureText(text);
-  const labelY = cell * style.labelY;
+  const labelY = h * style.labelY;
   const top = labelY - metrics.actualBoundingBoxAscent;
   const bottom = labelY + metrics.actualBoundingBoxDescent;
-  const room = Math.min(
-    cell * label.maxWidth,
-    clearWidth(ctx, cell, top, bottom) - 2 * cell * LABEL_MARGIN,
-  );
+  const room = Math.min(w * label.maxWidth, clearWidth(ctx, w, top, bottom) - 2 * w * LABEL_MARGIN);
   if (room <= 0) return 0;
   return metrics.width > 0 ? (size * room) / metrics.width : Infinity;
 }
@@ -119,23 +121,22 @@ export function finishInk(
   label: LabelStyle,
 ): Uint8ClampedArray {
   const { width: w, height: h } = ctx.canvas;
-  const cell = w;
   const { style } = ink;
   if (ink.logo) {
-    const box = logoBox(cell, style, ink.logo.width / ink.logo.height, logo.maxSize);
-    const x = Math.round(cell * (0.5 + style.logoX) - box.w / 2);
-    ctx.drawImage(ink.logo, x, Math.round(cell * style.logoY - box.h / 2), box.w, box.h);
+    const box = logoBox({ w, h }, style, ink.logo.width / ink.logo.height, logo.maxSize);
+    const x = Math.round(w * (0.5 + style.logoX) - box.w / 2);
+    ctx.drawImage(ink.logo, x, Math.round(h * style.logoY - box.h / 2), box.w, box.h);
   }
   if (ink.label && labelSize > 0) {
     setLabelFont(ctx, style, label, labelSize);
     ctx.fillStyle = label.color;
-    ctx.fillText(ink.label, cell / 2, cell * style.labelY);
+    ctx.fillText(ink.label, w / 2, h * style.labelY);
   }
   return ctx.getImageData(0, 0, w, h).data;
 }
 
 // A painted logo canvas sized for a tile, twice the drawn size so the paint stays crisp.
-export const logoCanvasSize = (cell: number, style: TileStyle, ratio: number, maxSize: number) => {
-  const box = logoBox(cell, style, ratio, maxSize);
+export const logoCanvasSize = (tile: Size, style: TileStyle, ratio: number, maxSize: number) => {
+  const box = logoBox(tile, style, ratio, maxSize);
   return { w: Math.max(1, Math.round(box.w * 2)), h: Math.max(1, Math.round(box.h * 2)) };
 };

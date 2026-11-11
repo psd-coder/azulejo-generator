@@ -9,11 +9,17 @@ export type HeroSettings = {
   top: number;
   gap: number;
   below: number;
+  bottom: number;
+  frameOut: number;
+  tileRatio: number;
   pageColor: Hex;
   transparent: boolean;
   fadeSide: number;
   fadeTop: number;
   fadeBottom: number;
+  outerOpacity: number;
+  outerCorners: boolean;
+  shadow: number;
 };
 
 export type TextureSettings = { size: number };
@@ -218,11 +224,17 @@ export const DEFAULTS: Settings = {
     top: 9.75,
     gap: 4.25,
     below: 15,
+    bottom: 0,
+    frameOut: 0,
+    tileRatio: 100,
     pageColor: "#f2ecde",
     transparent: true,
     fadeSide: 100,
     fadeTop: 100,
     fadeBottom: 100,
+    outerOpacity: 1,
+    outerCorners: false,
+    shadow: 0,
   },
   texture: { size: 384 },
   glaze: {
@@ -327,7 +339,7 @@ export const DEFAULTS: Settings = {
   ],
 };
 
-export type RangeField = { label: string; min: number; max: number; step: number };
+export type RangeField = { label: string; min: number; max: number; step: number; hint?: string };
 export type OptionsField<TValue> = { label: string; options: Record<string, TValue> };
 export type InputField = { label: string };
 export type FieldFor<TValue> = [TValue] extends [number]
@@ -363,6 +375,30 @@ const COLOR_MODES: OptionsField<ColorMode> = {
 };
 
 export const SCHEMA: Schema = {
+  hero: {
+    title: "Layout",
+    expanded: true,
+    fields: {
+      side: range("Side offset, % of column", 0, 40, 0.25),
+      top: range("Top offset, % of column", 0, 40, 0.25),
+      gap: range("Gap above frame, % of column", 0, 20, 0.25),
+      below: range("Space below frame, % of column", 0, 40, 0.25),
+      bottom: {
+        ...range("Bottom offset, % of column", 0, 40, 0.25),
+        hint: "The site ends the hero this much above the bottom of the image and cuts off the part below. The page below the hero starts higher by the same amount.",
+      },
+      frameOut: range("Frame outside column, %", 0, 100, 1),
+      tileRatio: range("Tile height, %", 60, 140, 1),
+      pageColor: { label: "Page colour" },
+      transparent: { label: "Transparent around the panel" },
+      fadeSide: range("Side fade, %", 0, 100, 1),
+      fadeTop: range("Top fade, %", 0, 100, 1),
+      fadeBottom: range("Bottom fade, %", 0, 100, 1),
+      outerOpacity: range("Wall opacity", 0, 1, 0.01),
+      outerCorners: { label: "Sprigs on wall tiles" },
+      shadow: range("Panel shadow", 0, 0.6, 0.01),
+    },
+  },
   grid: {
     title: "Grid",
     expanded: true,
@@ -417,21 +453,6 @@ export const SCHEMA: Schema = {
       y: range("Y, share of tile", 0.5, 0.98, 0.005),
       color: { label: "Colour" },
       maxWidth: range("Max width, share of tile", 0.3, 1, 0.01),
-    },
-  },
-  hero: {
-    title: "Hero",
-    expanded: true,
-    fields: {
-      side: range("Side offset, % of column", 0, 40, 0.25),
-      top: range("Top offset, % of column", 0, 40, 0.25),
-      gap: range("Gap above frame, % of column", 0, 20, 0.25),
-      below: range("Space below frame, % of column", 0, 40, 0.25),
-      pageColor: { label: "Page colour" },
-      transparent: { label: "Transparent around the panel" },
-      fadeSide: range("Side fade, %", 0, 100, 1),
-      fadeTop: range("Top fade, %", 0, 100, 1),
-      fadeBottom: range("Bottom fade, %", 0, 100, 1),
     },
   },
   texture: {

@@ -4,7 +4,7 @@ import { context2d } from "../engine/canvas";
 import { layout, OUT_W, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
 import { render, type Assets } from "../engine/render";
-import type { Settings } from "../engine/settings";
+import type { HeroSettings, Settings } from "../engine/settings";
 import { PAGE_COLUMN, renderTexture } from "../engine/texture";
 import { $assets, $settings, savedSettingsProblem } from "./state";
 
@@ -72,6 +72,7 @@ function textureFor(settings: Settings, scale: number): Promise<HTMLCanvasElemen
     scale,
     grid,
     hero.side,
+    hero.frameOut,
     texture,
     glaze,
     grime,
@@ -106,12 +107,14 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
   return report;
 }
 
-// Marks the text column and the lower edge of the name, avatar and links of the site page.
-function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, top: number) {
+// Marks the text column, the lower edge of the name, avatar and links of the site page, and
+// the line where the site cuts the image off when the bottom offset is set.
+function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, hero: HeroSettings) {
   const s = lay.width / OUT_W;
   const left = (lay.width - lay.column) / 2;
   const right = left + lay.column;
-  const textBottom = (lay.column * top) / 100;
+  const textBottom = (lay.column * hero.top) / 100;
+  const heroBottom = lay.height - (lay.column * hero.bottom) / 100;
   ctx.save();
   ctx.lineWidth = 4 * s;
   ctx.strokeStyle = GUIDE_COLOR;
@@ -124,12 +127,18 @@ function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, top: number) {
   }
   ctx.moveTo(left, textBottom);
   ctx.lineTo(right, textBottom);
+  if (hero.bottom > 0) {
+    ctx.moveTo(0, heroBottom);
+    ctx.lineTo(lay.width, heroBottom);
+  }
   ctx.stroke();
   ctx.font = `${28 * s}px system-ui, sans-serif`;
   ctx.textBaseline = "top";
   ctx.fillText("Text column", left + 16 * s, 16 * s);
   ctx.textBaseline = "bottom";
   ctx.fillText("Name, avatar and links end here", left + 16 * s, textBottom - 10 * s);
+  if (hero.bottom > 0)
+    ctx.fillText("The site cuts the image here", left + 16 * s, heroBottom - 10 * s);
   ctx.restore();
 }
 
@@ -150,7 +159,7 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
     ctx.fillRect(0, 0, target.width, target.height);
   }
   ctx.drawImage(image, 0, 0);
-  if (guides) drawGuides(ctx, lay, settings.hero.top);
+  if (guides) drawGuides(ctx, lay, settings.hero);
 }
 
 const AzPreview = define("az-preview")

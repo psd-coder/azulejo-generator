@@ -22,7 +22,7 @@ export function frontmatter(settings: Settings): string {
     `  top: ${decimals(hero.top)}%`,
     `  right: ${decimals(hero.side)}%`,
     `  left: ${decimals(hero.side)}%`,
-    "  bottom: 0%",
+    `  bottom: ${decimals(hero.bottom)}%`,
     ...(usesTexture(settings) ? [`bg_texture_size: ${decimals(settings.texture.size)}`] : []),
   ].join("\n");
 }

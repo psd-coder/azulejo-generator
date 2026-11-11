@@ -184,7 +184,7 @@ export function glazeGloss({ settings, seed, waves }: GlazeField, u: number, v: 
 }
 
 // One tile with its share of the grout around it, written into `image`. `ink` is the paint
-// of a logo tile, the same size as the tile.
+// of a logo tile, or the sprigs of a wall tile, the same size as the tile.
 export function renderCell(
   image: ImageData,
   tile: Tile,
@@ -297,7 +297,7 @@ export function renderCell(
       const domed = domeHeight * dome(lx / w) * dome(ly / h);
       let h0 = glazeHeight(field, u, v, (profile * bevel * 0.35) / px, domed);
       const k = y * nw + x;
-      if (kind !== "wall") {
+      if (kind !== "wall" || inkBand) {
         const pxl = clamp(x - 1, 0, w - 1);
         const pyl = clamp(y - 1, 0, h - 1);
         const nu = (x0 + pxl) / (9 * px);

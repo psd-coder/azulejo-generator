@@ -62,6 +62,11 @@
         depth: { joint: 0.5, dome: 0.5, slant: 0.5, sheen: 0.5 },
       },
     },
+    "frame outside column": { patch: { hero: { frameOut: 100 } } },
+    "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2 }, hero: { tileRatio: 130 } } },
+    "shadow, faint wall with sprigs": {
+      patch: { hero: { shadow: 0.4, outerOpacity: 0.4, outerCorners: true } },
+    },
     texture: { patch: {}, texture: true },
   };
 

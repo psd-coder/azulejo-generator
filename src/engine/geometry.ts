@@ -37,6 +37,10 @@ export type Layout = {
   // The width of the text column of the site page.
   column: number;
   cell: number;
+  // The height of a grid tile, `tileRatio` percent of its width.
+  cellH: number;
+  // Logo, label and sprig sizes are shares of the shorter side of a grid tile.
+  inkUnit: number;
   px: number;
   // Output pixels for one source pixel of the frame.
   frameScale: number;
@@ -61,31 +65,34 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
   return [...before, ...panelSeams, ...after];
 }
 
-// The author hero. The outer edge of the frame lies on the edge of the text column. The top
-// strip of the frame is the top strip of the source, scaled so its corner and its middle
-// flower fit the grid width: the flower sits on a tile when the number of columns is odd and
-// on a seam when it is even. So the frame grows with the number of columns, as in the source.
+// The author hero. The top strip of the frame is the top strip of the source, scaled so its
+// corner and its middle flower fit the grid width: the flower sits on a tile when the number
+// of columns is odd and on a seam when it is even. So the frame grows with the number of
+// columns, as in the source. `frameOut` moves the frame out of the text column: at 0 the outer
+// edge of the frame lies on the column edge, at 100 the tiles fill the column.
 export function layout(settings: Settings, scale: number): Layout {
   const { cols, rows } = settings.grid;
-  const { side, top, gap, below } = settings.hero;
+  const { side, top, gap, below, frameOut, tileRatio } = settings.hero;
   const width = Math.round(OUT_W * scale);
   const column = (OUT_W * scale) / (1 + (2 * side) / 100);
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
-  const cell = Math.round(column / (cols + 2 * FRAME.side * scalePerCell));
+  const inColumn = 1 - frameOut / 100;
+  const cell = Math.round(column / (cols + 2 * inColumn * FRAME.side * scalePerCell));
+  const cellH = Math.round((cell * tileRatio) / 100);
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);
   const frameSide = Math.round(FRAME.side * frameScale);
   const panelW = cols * cell + 2 * frameSide;
-  const panelH = rows * cell + 2 * frameTop;
+  const panelH = rows * cellH + 2 * frameTop;
   const panel = {
     x: Math.round((width - panelW) / 2),
     y: Math.round((column * (top + gap)) / 100),
     w: panelW,
     h: panelH,
   };
-  const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cell };
+  const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
   const height = Math.round(panel.y + panelH + (column * below) / 100);
 
   const sideSpan = FRAME.sideMid - FRAME.top;
@@ -94,7 +101,7 @@ export function layout(settings: Settings, scale: number): Layout {
     Math.abs(sideHalf / sideSpan - 1) <= MAX_SIDE_STRETCH ? sideSpan / sideHalf : 0;
 
   const colSeams = Array.from({ length: cols - 1 }, (_, c) => grid.x + (c + 1) * cell);
-  const rowSeams = Array.from({ length: rows - 1 }, (_, r) => grid.y + (r + 1) * cell);
+  const rowSeams = Array.from({ length: rows - 1 }, (_, r) => grid.y + (r + 1) * cellH);
   const gridR = grid.x + grid.w;
   const gridB = grid.y + grid.h;
   const panelR = panel.x + panelW;
@@ -144,6 +151,8 @@ export function layout(settings: Settings, scale: number): Layout {
     height,
     column,
     cell,
+    cellH,
+    inkUnit: Math.min(cell, cellH),
     px: cell / SOURCE_CELL,
     frameScale,
     frameTop,

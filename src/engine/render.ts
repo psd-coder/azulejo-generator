@@ -1,6 +1,6 @@
 import { context2d, createCanvas, loadImage, RenderCache, svgUrl } from "./canvas";
 import { frameBand } from "./frame";
-import { layout, type Layout } from "./geometry";
+import { layout, type Layout, type Tile } from "./geometry";
 import { finishInk, fontSpec, labelFit, logoCanvasSize, sprigInk, type TileInk } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
@@ -71,7 +71,7 @@ async function paintedSprigs(
   look: PaintLook,
   lookKey: string,
 ): Promise<HTMLCanvasElement[]> {
-  const drawn = lay.cell * settings.sprigs.size;
+  const drawn = lay.inkUnit * settings.sprigs.size;
   return Promise.all(
     assets.sprigs.map(async (svg) => {
       const art = await layersOf(svg);
@@ -102,7 +102,8 @@ async function paintedLogo(
   const img = await imageOf(source);
   const style = styleOf(settings, tile);
   const ratio = img.naturalWidth / img.naturalHeight || 1;
-  const { w, h } = logoCanvasSize(lay.cell, style, ratio, settings.logo.maxSize);
+  const tileSize = { w: lay.cell, h: lay.cellH };
+  const { w, h } = logoCanvasSize(tileSize, style, ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
   const key = `logo:${sourceId(source)}:${w}x${h}:${style.colorMode}:${unit}:${lookKey}`;
   return cache.get(key, async () => {
@@ -128,26 +129,39 @@ function gridInks(
     const entry = tiles[tile.index];
     if (!entry) return [];
     const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
-    const ctx = sprigInk(tile.w, tile.h, seed, sprigs, settings.sprigs);
+    const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
     const style = styleOf(settings, entry);
     const fit = entry.label ? labelFit(ctx, entry.label, style, settings.label) : Infinity;
     return [{ index: tile.index, entry, ctx, style, fit }];
   });
-  const cap = lay.cell * settings.label.size;
+  const cap = lay.inkUnit * settings.label.size;
   const fits = drafts
     .filter((draft) => !draft.entry.override && draft.entry.label && draft.fit > 0)
     .map((draft) => draft.fit);
   const shared = Math.max(cap * LABEL_FLOOR, Math.min(cap, ...fits));
   return new Map(
     drafts.map(({ index, entry, ctx, style, fit }) => {
-      const size = entry.override ? Math.min(lay.cell * style.labelSize, fit) : shared;
+      const size = entry.override ? Math.min(lay.inkUnit * style.labelSize, fit) : shared;
       const ink: TileInk = { logo: logos[index] ?? null, label: entry.label, style };
       return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
     }),
   );
 }
 
-// Fades the wall out around the panel, into transparency or into the page colour.
+// The corner sprigs of a wall tile, picked by its own seed as on a logo tile.
+function wallInk(
+  tile: Tile,
+  lay: Layout,
+  settings: Settings,
+  sprigs: HTMLCanvasElement[],
+): Uint8ClampedArray {
+  const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
+  const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
+  return ctx.getImageData(0, 0, tile.w, tile.h).data;
+}
+
+// Fades the wall out around the panel, into transparency or into the page colour. The wall
+// also shows at `outerOpacity`, while the panel stays opaque.
 function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
   const { width, height, panel } = lay;
   const page = rgb(hero.pageColor);
@@ -168,8 +182,10 @@ function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
     let fy = 1;
     if (y < panel.y) fy = fade(panel.y - y, panel.y, hero.fadeTop);
     else if (y > panelB) fy = fade(y - panelB, height - panelB, hero.fadeBottom);
+    const panelRow = y >= panel.y && y < panelB;
     for (let x = 0; x < width; x++) {
-      const a = fadeXs[x]! * fy;
+      const inPanel = panelRow && x >= panel.x && x < panelR;
+      const a = fadeXs[x]! * fy * (inPanel ? 1 : hero.outerOpacity);
       if (a >= 1) continue;
       const o = (y * width + x) * 4;
       if (hero.transparent) {
@@ -179,6 +195,22 @@ function fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): void {
       for (let c = 0; c < 3; c++) data[o + c] = mix(page[c]!, data[o + c]!, a);
     }
   }
+}
+
+// A drop shadow under the panel: the panel is lifted off the image, the shadow goes below it,
+// and the panel goes back on top.
+function dropShadow(out: HTMLCanvasElement, lay: Layout, strength: number): void {
+  const { x, y, w, h } = lay.panel;
+  const panel = createCanvas(w, h);
+  context2d(panel).drawImage(out, -x, -y);
+  const ctx = context2d(out);
+  ctx.save();
+  ctx.shadowColor = `rgba(70, 45, 10, ${strength})`;
+  ctx.shadowBlur = lay.column * 0.03;
+  ctx.shadowOffsetY = lay.column * 0.01;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.drawImage(panel, x, y);
 }
 
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
@@ -219,9 +251,15 @@ export async function render(
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
   const inks = gridInks(lay, settings, tiles, sprigs, logos);
   for (const tile of lay.tiles) {
-    renderCell(image, tile, scene, tile.kind === "grid" ? (inks.get(tile.index) ?? null) : null);
+    let ink: Uint8ClampedArray | null = null;
+    if (tile.kind === "grid") ink = inks.get(tile.index) ?? null;
+    else if (tile.kind === "wall" && settings.hero.outerCorners) {
+      ink = wallInk(tile, lay, settings, sprigs);
+    }
+    renderCell(image, tile, scene, ink);
   }
   fadeWall(image, lay, settings.hero);
   ctx.putImageData(image, 0, 0);
+  if (settings.hero.shadow > 0) dropShadow(out, lay, settings.hero.shadow);
   return out;
 }

@@ -12,6 +12,7 @@ export type Field = {
   max?: number;
   step?: number;
   options?: Record<string, unknown>;
+  hint?: string;
 };
 export type FolderFields = Record<string, Field>;
 

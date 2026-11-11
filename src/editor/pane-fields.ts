@@ -20,6 +20,8 @@ export function addFields(
   onChange: (key: string) => void,
 ): void {
   for (const [key, field] of Object.entries(fields)) {
-    folder.addBinding(target, key, paramsOf(field, target[key])).on("change", () => onChange(key));
+    const binding = folder.addBinding(target, key, paramsOf(field, target[key]));
+    binding.on("change", () => onChange(key));
+    if (field.hint) binding.element.title = field.hint;
   }
 }
