@@ -15,6 +15,7 @@ export type Assets = {
 };
 
 const FONT_WAIT_MS = 1500;
+const LABEL_FLOOR = 0.5;
 
 const cache = new RenderCache();
 
@@ -112,7 +113,9 @@ async function paintedLogo(
 
 // The paint of every logo tile, by grid index. Labels without their own style share one
 // size: the largest size at which each of them fits between its sprigs, up to the label size
-// of the settings. A label with its own style keeps its size unless it does not fit.
+// of the settings. A tile without room for its label, or a very long label, would shrink
+// every label to nothing, so the shared size stays at least LABEL_FLOOR of the label size.
+// A label with its own style keeps its size unless it does not fit.
 function gridInks(
   lay: Layout,
   settings: Settings,
@@ -130,10 +133,11 @@ function gridInks(
     const fit = entry.label ? labelFit(ctx, entry.label, style, settings.label) : Infinity;
     return [{ index: tile.index, entry, ctx, style, fit }];
   });
-  const shared = Math.min(
-    lay.cell * settings.label.size,
-    ...drafts.filter((draft) => !draft.entry.override).map((draft) => draft.fit),
-  );
+  const cap = lay.cell * settings.label.size;
+  const fits = drafts
+    .filter((draft) => !draft.entry.override && draft.entry.label && draft.fit > 0)
+    .map((draft) => draft.fit);
+  const shared = Math.max(cap * LABEL_FLOOR, Math.min(cap, ...fits));
   return new Map(
     drafts.map(({ index, entry, ctx, style, fit }) => {
       const size = entry.override ? Math.min(lay.cell * style.labelSize, fit) : shared;

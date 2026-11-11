@@ -38,6 +38,12 @@
         : tile,
     );
 
+  // One label too long for its tile. The other labels keep the floor size.
+  const longLabelTiles = () =>
+    app().DEFAULTS.tiles.map((tile, i) =>
+      i === 1 ? { ...tile, label: "typed-channel-with-a-name-far-too-long-for-its-tile" } : tile,
+    );
+
   // One case for each path through the engine. `texture: true` renders the texture square.
   const CASES = {
     "6x1 defaults": { patch: {} },
@@ -49,6 +55,7 @@
     "7x2 opaque fade": { patch: { grid: { cols: 7, rows: 2 }, hero: { transparent: false } } },
     "mono colour": { patch: { logo: { colorMode: "mono" } } },
     "tile override": { patch: { tiles: overriddenTiles() } },
+    "long label floor": { patch: { tiles: longLabelTiles() } },
     "round bevel, depth effects": {
       patch: {
         shape: { profile: "round" },
