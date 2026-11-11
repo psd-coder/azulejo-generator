@@ -7,7 +7,6 @@ import { render } from "./engine/render";
 import { DEFAULTS, type Settings } from "./engine/settings";
 import { renderTexture } from "./engine/texture";
 // Side-effect imports register the custom elements of index.html.
-import "./editor/config";
 import "./editor/exports";
 import "./editor/preview";
 import "./editor/settings-pane";

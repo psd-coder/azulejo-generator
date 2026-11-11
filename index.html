@@ -13,15 +13,35 @@
     <style>
       :root {
         --text: #2a2420;
-        --muted: #7a6a58;
         --line: #ddd3c2;
         --surface: #faf7f1;
-        --warning: #9a5b00;
-        --error: #b3261e;
         --sidebar: 400px;
+        --error: #b3261e;
+        /* Message colours that read on the dark panels. */
+        --bar-error: #ff8a80;
+        --bar-warning: #ffcc80;
+        /* The floating bar uses the theme variables of Tweakpane, with its defaults. */
+        --bar-bg: var(--tp-base-background-color, hsl(230, 7%, 17%));
+        --bar-radius: var(--tp-base-border-radius, 6px);
+        --bar-shadow: var(--tp-base-shadow-color, rgba(0, 0, 0, 0.2));
+        --bar-font: var(
+          --tp-base-font-family,
+          Roboto Mono,
+          Source Code Pro,
+          Menlo,
+          Courier,
+          monospace
+        );
+        --bar-label: var(--tp-label-foreground-color, rgba(187, 188, 196, 0.7));
+        --bar-text: var(--tp-container-foreground-color, hsl(230, 7%, 75%));
       }
       * {
         box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
       }
       body {
         margin: 0;
@@ -31,15 +51,9 @@
           14px/1.4 system-ui,
           sans-serif;
       }
-      az-preview,
       az-exports,
-      az-config,
       az-settings {
         display: block;
-      }
-      button {
-        font: inherit;
-        padding: 6px 12px;
       }
       .app {
         display: grid;
@@ -47,79 +61,117 @@
         height: 100dvh;
       }
       .main {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
+        position: relative;
         min-width: 0;
-        padding: 16px;
-        overflow-y: auto;
+        min-height: 0;
+      }
+      az-preview {
+        position: absolute;
+        inset: 0;
+        display: block;
       }
       .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
         padding: 8px;
         overflow-y: auto;
         border-left: 1px solid var(--line);
       }
-      .status {
-        margin: 8px 0;
-        color: var(--muted);
-      }
-      .status[data-state="warning"] {
-        color: var(--warning);
-      }
-      .status[data-state="error"],
-      .message[data-state="error"],
-      .notice {
-        color: var(--error);
-      }
-      .stage {
-        flex: none;
-        overflow: auto;
-      }
-      .stage canvas {
-        display: block;
-        height: auto;
-        margin-inline: auto;
-      }
-      .stage canvas[hidden] {
-        display: none;
-      }
-      .actions {
+      .bar {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 1;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        align-items: center;
+        gap: 4px 16px;
+        max-width: calc(100% - 24px);
+        padding: 6px 10px;
+        border-radius: var(--bar-radius);
+        background: var(--bar-bg);
+        box-shadow: 0 2px 4px var(--bar-shadow);
+        color: var(--bar-text);
+        font: 500 11px/1.5 var(--bar-font);
       }
-      .message {
-        margin: 8px 0;
-        min-height: 1lh;
-        color: var(--muted);
+      .bar label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        cursor: pointer;
       }
-      .output {
-        margin: 0 0 8px;
-        padding: 8px;
-        border: 1px solid var(--line);
-        background: #fff;
-        font-size: 13px;
+      .bar input {
+        margin: 0;
+        accent-color: var(--bar-text);
+      }
+      .bar select {
+        padding: 0 4px;
+        border: 0;
+        border-radius: var(--tp-element-border-radius, 2px);
+        background: var(--tp-input-background-color, hsla(230, 7%, 75%, 0.1));
+        color: inherit;
+        font: inherit;
+        color-scheme: dark;
+        cursor: pointer;
+      }
+      .bar select:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .status {
+        margin: 0;
+        color: var(--bar-label);
+      }
+      .status[data-state="warning"] {
+        color: var(--bar-warning);
+      }
+      .status[data-state="error"],
+      .tp-rotv [data-state="error"] textarea {
+        color: var(--bar-error);
+      }
+      .tp-rotv [data-state] textarea {
         white-space: pre-wrap;
       }
-      .config {
-        display: block;
-        width: 100%;
-        min-height: 6lh;
-        margin-bottom: 8px;
-        font:
-          13px/1.4 ui-monospace,
-          monospace;
+      .stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
       }
-      h2 {
-        margin: 0 0 8px;
-        font-size: 15px;
+      .stage[data-mode="final"] {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        cursor: grab;
+      }
+      .stage[data-mode="final"][data-dragging] {
+        cursor: grabbing;
+      }
+      .sheet {
+        display: flow-root;
+        width: max-content;
+        min-width: 100%;
+        min-height: 100%;
+      }
+      .sheet canvas {
+        display: block;
+      }
+      .sheet canvas[hidden] {
+        display: none;
+      }
+      .notice {
+        margin: 0;
+        color: var(--error);
       }
       @media (max-width: 900px) {
         .app {
           grid-template-columns: minmax(0, 1fr);
-          height: auto;
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
         }
         .sidebar {
+          border-top: 1px solid var(--line);
           border-left: 0;
         }
       }
@@ -129,8 +181,14 @@
     <div class="app">
       <main class="main">
         <az-preview>
-          <div class="actions">
+          <div class="stage" data-ref="stage">
+            <div class="sheet" data-ref="sheet">
+              <canvas data-ref="canvas" hidden></canvas>
+            </div>
+          </div>
+          <div class="bar">
             <label><input type="checkbox" data-ref="guides" checked /> Page guides</label>
+            <label><input type="checkbox" data-ref="final" /> Final resolution</label>
             <label>
               Preview
               <select data-ref="qualityField">
@@ -138,43 +196,18 @@
                 <option value="sharp">Sharp</option>
               </select>
             </label>
-          </div>
-          <p class="status" data-ref="status" role="status">Rendering…</p>
-          <div class="stage" data-ref="stage">
-            <canvas data-ref="canvas" hidden></canvas>
+            <p class="status" data-ref="status" role="status">Rendering…</p>
           </div>
         </az-preview>
-        <az-exports>
-          <h2>Export</h2>
-          <div class="actions">
-            <button type="button" data-ref="image">Export bg.png</button>
-            <button type="button" data-ref="texture">Export bg-texture.jpg</button>
-          </div>
-          <p class="message" data-ref="message" role="status"></p>
-          <pre class="output" data-ref="frontmatter"></pre>
-          <button type="button" data-ref="copy">Copy frontmatter</button>
-        </az-exports>
-        <az-config>
-          <h2>Config</h2>
-          <textarea
-            class="config"
-            data-ref="input"
-            aria-label="Config JSON"
-            placeholder="Paste a config JSON here, then Apply JSON"
-          ></textarea>
-          <div class="actions">
-            <button type="button" data-ref="copy">Copy JSON</button>
-            <button type="button" data-ref="apply">Apply JSON</button>
-            <button type="button" data-ref="reset">Reset to defaults</button>
-          </div>
-          <p class="message" data-ref="message" role="status"></p>
-        </az-config>
       </main>
       <aside class="sidebar">
         <az-settings>
           <p class="notice" data-ref="notice" role="alert" hidden></p>
           <div data-ref="container"></div>
         </az-settings>
+        <az-exports>
+          <div data-ref="container"></div>
+        </az-exports>
       </aside>
     </div>
     <script type="module" src="/src/main.ts"></script>
