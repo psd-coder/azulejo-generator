@@ -1,7 +1,6 @@
 // The schema check comes first, so a mismatch stops the page before the editor builds.
 import "./editor/schema-check";
 import { assets, type Assets } from "./assets";
-import { $settings } from "./editor/state";
 import { frontmatter } from "./engine/output";
 import { DEFAULTS, type Settings } from "./engine/settings";
 import { renderPreview, renderTexture } from "./worker/client";
@@ -19,7 +18,6 @@ declare global {
       frontmatter: typeof frontmatter;
       assets: typeof assets;
     };
-    azulejoApp: { settings: () => Settings };
   }
 }
 
@@ -51,4 +49,3 @@ window.azulejo = {
   frontmatter,
   assets,
 };
-window.azulejoApp = { settings: () => structuredClone($settings.get()) };

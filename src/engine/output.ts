@@ -8,9 +8,6 @@ export const TEXTURE_FILE = "bg-texture.jpg";
 // transparency.
 export const usesTexture = (settings: Settings) => settings.hero.transparent;
 
-export const exportFiles = (settings: Settings) =>
-  usesTexture(settings) ? [IMAGE_FILE, TEXTURE_FILE] : [IMAGE_FILE];
-
 const decimals = (value: number) => Number(value.toFixed(2));
 
 // The frontmatter of the author page for this hero. The site reads the offsets as shares of
