@@ -63,17 +63,24 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
       commit();
     });
 
-  folder
-    .addBinding(tile, "label", {
-      label: fields.label.label,
-      view: "textarea",
-      rows: 2,
-      placeholder: "",
-    })
-    .on("change", () => {
-      folder.title = tileTitle(tile, index);
-      commit();
-    });
+  const label = folder.addBinding(tile, "label", {
+    label: fields.label.label,
+    view: "textarea",
+    rows: 2,
+    placeholder: "",
+  });
+  label.on("change", () => {
+    folder.title = tileTitle(tile, index);
+    commit();
+  });
+  // The plugin reads the text on keyup only, so a paste with the mouse would not reach it.
+  const labelInput = label.element.querySelector("textarea");
+  if (!labelInput) throw new Error("the label field has no textarea");
+  labelInput.addEventListener("input", () => {
+    tile.label = labelInput.value;
+    folder.title = tileTitle(tile, index);
+    commit();
+  });
 
   const colorMode = folder.addBinding(tile, "colorMode", {
     ...fields.colorMode,
