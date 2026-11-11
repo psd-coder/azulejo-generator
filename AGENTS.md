@@ -10,7 +10,7 @@ A Vite app that paints logos onto a procedural wall of azulejo tiles and exports
 - **Wall**: the blank tiles that cover the whole image and fade out around the panel.
 - **Panel**: the frame with the grid of logo tiles inside it.
 - **Frame**: the ornamental border, which the author also calls "border". Its top and bottom strips scale with the number of columns, and its side borders fit the height of the grid.
-- **Ornament**: a traced SVG in `source/ornaments/`: the frame or a corner sprig.
+- **Ornament**: the frame or a corner sprig, a traced SVG or a PNG or WebP image in `source/ornaments/`.
 
 ## Where the image goes
 
@@ -38,8 +38,9 @@ The export becomes `bg.png` in `content/authors/<slug>/` of the site repo, which
 
 ## Adding a logo or changing an ornament
 
-- **A logo** is an SVG file in `source/logos/`. Its file name without `.svg` is its id, and it shows up in the "Built-in logo" list of each tile after a reload. A default tile names its logo by this id in `DEFAULTS.tiles`. `src/images.ts` trims the logo to its painted part. A PNG, JPEG or WebP logo only comes in through the image field of a tile, and it only lasts for the session.
-- **An ornament** is a traced SVG in `source/ornaments/`: `frame.svg` and `sprig-<n>.svg`. `svgLayers` in `src/images.ts` reads it with a regular expression, so keep the shape of the existing files. The `<svg>` tag has `width` directly followed by `height`. There is one `<path>` for each paint class, and `class` is its first attribute: `blue`, `light`, `dark`, `yellow` and `navy` in the frame, `blue`, `light` and `dark` in a sprig. With two paths of the same class, only one of them is drawn. The fill colour is ignored. A light or dark patch lies on top of blue paint.
+- **A logo** is an SVG, PNG or WebP file in `source/logos/`. Its file name without the extension is its id, and it shows up in the "Built-in logo" list of each tile after a reload. A default tile names its logo by this id in `DEFAULTS.tiles`. `src/images.ts` trims the logo to its painted part. A JPEG logo only comes in through the image field of a tile, and it only lasts for the session.
+- **An ornament** is a file in `source/ornaments/` named `frame` or `sprig-<n>`. A traced SVG is preferred. `svgLayers` in `src/images.ts` reads an SVG with a regular expression, so keep the shape of the existing files. The `<svg>` tag has `width` directly followed by `height`. There is one `<path>` for each paint class, and `class` is its first attribute: `blue`, `light`, `dark`, `yellow` and `navy` in the frame, `blue`, `light` and `dark` in a sprig. With two paths of the same class, only one of them is drawn. The fill colour is ignored. A light or dark patch lies on top of blue paint.
+- **A PNG or WebP ornament** goes through `rasterLayers` in `src/images.ts`. Each pixel joins the paint layers of the closest colour in `TRACED_COLORS`, and white is bare glaze, so paint the image in those colours. A raster frame has the size of `frame.svg`, because `FRAME` measures it in source pixels.
 - **The frame is 2880×1920, and the engine only reads its top left quarter.** It mirrors that quarter around x = 1440 and y = 960. `FRAME` in `src/engine/geometry.ts` holds the sizes of the trace: the top strip height, the side strip width and where the side flower sits. A new trace needs new numbers there.
 
 ## Checking a change

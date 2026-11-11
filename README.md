@@ -52,7 +52,7 @@ The texture needs a site branch that supports `bg_texture_size`. On a branch wit
 - `src/worker/` - the render worker, the typed-channel protocol between the page and the worker, and the label fonts.
 - `src/images.ts` - decodes the SVGs on the page and draws the pixels the worker asks for.
 - `source/ornaments/` - `frame.svg` and `sprig-1.svg` to `sprig-9.svg`, traced from the source azulejo photo, with one path for each paint colour.
-- `source/logos/` - the built-in logos, which `src/assets.ts` loads at build time. A new SVG file here becomes a built-in logo, with its file name as its id.
+- `source/logos/` - the built-in logos, which `src/assets.ts` loads at build time. A new SVG, PNG or WebP file here becomes a built-in logo, with its file name as its id.
 - `scripts/probe.js` - hashes and shots of the render for checking a change in a browser. `AGENTS.md` has the procedure.
 
 ## Design notes
