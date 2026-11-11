@@ -8,7 +8,7 @@ A browser editor that paints logos and labels onto a wall of Portuguese azulejo 
 - **Labels**: six Google Fonts, labels of several lines, and one shared size: the largest at which every label fits between the corner sprigs of its tile, and at least half of the label size setting.
 - **Author page exports**: `bg.png` exactly 2880 px wide and transparent around the panel, a repeating `bg-texture.jpg`, and the frontmatter block with `bg_offset` and `bg_texture_size`.
 - **Preview like the page**: the image fits the editor and is never larger than next to a 1216 px text column. Pinch or Ctrl+scroll zooms at the pointer, and drag or scroll pans. The bar has zoom buttons, "Fit" and "1:1", which gives each export pixel one screen pixel, and double-click switches between the fitted view and 1:1. The keys are `+`, `-`, `0` for Fit and `1` for 1:1. A zoom in renders a sharper image, up to the export size, once the gesture stops. It shows over the page colour and the texture, with guides for the column and the author header.
-- **Render on the GPU in a Web Worker**: WebGL2 shaders draw the tiles and the texture, so a full 2880 px export takes well under a second. Sliders stay responsive, and only the tiles that a change affects are drawn again. Each change shows a fast preview at 0.3 scale first when the sharp render is larger, and the sharp render then replaces it. The editor needs a browser with WebGL2.
+- **Render on the GPU in a Web Worker**: WebGL2 shaders draw the tiles and the texture, so a full 2880 px export takes well under a second. Sliders stay responsive, and only the tiles that a change affects are drawn again. When the sharp render is at least twice as large as a fast preview at 0.3 scale, as in a zoomed in view, each change shows the fast preview first, and the sharp render then replaces it. The editor needs a browser with WebGL2.
 - **Saved settings**: every change goes to `localStorage`. The Config folder copies the settings as JSON, applies a pasted JSON and resets to the defaults.
 
 ## Getting started
@@ -18,7 +18,7 @@ pnpm install
 pnpm dev
 ```
 
-Vite prints the local URL, `http://localhost:5173/` by default. The preview fills the left side and the settings fill the sidebar. The status line in the floating bar first shows `Fast preview` with the image size and the render time, and then `Sharp preview` when the sharp render replaces it. The label fonts load from Google Fonts, so without a network connection the labels use another font.
+Vite prints the local URL, `http://localhost:5173/` by default. The preview fills the left side and the settings fill the sidebar. The status line in the floating bar shows `Sharp preview` with the image size and the render time, and `Fast preview` first in a zoomed in view. The label fonts load from Google Fonts, so without a network connection the labels use another font.
 
 ## Commands
 

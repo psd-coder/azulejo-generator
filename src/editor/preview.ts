@@ -18,8 +18,11 @@ declare global {
 
 const GUIDE_COLOR = "#d6336c";
 
-// A fast preview of the default 6x1 hero renders in about a second at this scale.
 const FAST_SCALE = 0.3;
+
+// The fast pass only runs when the sharp render is at least this many times as wide. The
+// fitted view renders at about 0.35, where a fast pass would draw nearly the same image twice.
+const FAST_RATIO = 2;
 
 // The sharp scale goes up in steps of 1 / SCALE_STEPS, so a resize of the window does not
 // start a new render for each pixel.
@@ -324,9 +327,9 @@ const AzPreview = define("az-preview")
     let running = { controller: new AbortController(), target: 0 };
     ctx.onCleanup(() => running.controller.abort());
 
-    // Each change renders a fast preview first and a sharp render that replaces it. A pass that
-    // is no faster than the sharp one is skipped, and so is the fast pass when the image of
-    // these settings already shows and only the scale changes.
+    // A change of a zoomed in view renders a fast preview first and a sharp render that replaces
+    // it. The fast pass is skipped when the image of these settings already shows and only the
+    // scale changes.
     async function renderPasses(
       settings: Settings,
       assets: Assets,
@@ -337,7 +340,7 @@ const AzPreview = define("az-preview")
       const shownNow = $shown.get();
       const same = shownNow?.settings === settings && shownNow.assets === assets;
       const passes: [Pass, number][] = [["sharp", target]];
-      if (target > FAST_SCALE && !same) passes.unshift(["fast", FAST_SCALE]);
+      if (target >= FAST_SCALE * FAST_RATIO && !same) passes.unshift(["fast", FAST_SCALE]);
       for (const [i, [pass, scale]] of passes.entries()) {
         const started = performance.now();
         const texture = usesTexture(settings);
