@@ -35,10 +35,10 @@ export type ProgramName = keyof typeof PROGRAMS;
 export type UniformValue = number | boolean | readonly number[] | WebGLTexture;
 export type Uniforms = Record<string, UniformValue>;
 
-type Program = {
-  program: WebGLProgram;
-  uniforms: Map<string, { location: WebGLUniformLocation; type: number }>;
-};
+// `size` is the length of an array uniform and 1 for any other uniform.
+type ActiveUniform = { location: WebGLUniformLocation; type: number; size: number; array: boolean };
+
+type Program = { program: WebGLProgram; uniforms: Map<string, ActiveUniform> };
 
 type Target = { framebuffer: WebGLFramebuffer; textures: WebGLTexture[]; w: number; h: number };
 
@@ -73,13 +73,16 @@ function link(gl: WebGL2RenderingContext, fragment: string): Program {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     throw new Error(`a shader program does not link: ${gl.getProgramInfoLog(program)}`);
   }
-  const uniforms = new Map<string, { location: WebGLUniformLocation; type: number }>();
+  const uniforms = new Map<string, ActiveUniform>();
   const count: number = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < count; i++) {
     const info = gl.getActiveUniform(program, i);
     if (!info) continue;
     const location = gl.getUniformLocation(program, info.name);
-    if (location) uniforms.set(info.name.replace(/\[0\]$/, ""), { location, type: info.type });
+    if (!location) continue;
+    const array = info.name.endsWith("[0]");
+    const name = array ? info.name.slice(0, -3) : info.name;
+    uniforms.set(name, { location, type: info.type, size: info.size, array });
   }
   return { program, uniforms };
 }
@@ -151,6 +154,49 @@ function setUniforms(gl: WebGL2RenderingContext, program: Program, uniforms: Uni
         break;
       default:
         throw new Error(`the uniform ${name} has a type the renderer does not set`);
+    }
+  }
+}
+
+const COMPONENTS: Record<number, number> = {
+  [WebGL2RenderingContext.FLOAT]: 1,
+  [WebGL2RenderingContext.FLOAT_VEC2]: 2,
+  [WebGL2RenderingContext.FLOAT_VEC3]: 3,
+  [WebGL2RenderingContext.FLOAT_VEC4]: 4,
+  [WebGL2RenderingContext.INT]: 1,
+  [WebGL2RenderingContext.BOOL]: 1,
+  [WebGL2RenderingContext.UNSIGNED_INT]: 1,
+};
+
+// WebGL leaves a uniform at 0 when a pass does not set it, and ignores a value of the wrong
+// length. So in development the first pass of each program checks every uniform that its
+// shader reads. A value that the shader lacks is not an error: the compiler drops each uniform
+// that a shader does not use, and the passes share their glaze values.
+const checkedPrograms = new Set<ProgramName>();
+
+function checkUniforms(name: ProgramName, program: Program, uniforms: Uniforms): void {
+  if (checkedPrograms.has(name)) return;
+  checkedPrograms.add(name);
+  for (const [uniform, { type, size, array }] of program.uniforms) {
+    const value = uniforms[uniform];
+    if (value === undefined) {
+      throw new Error(`the shader ${name} reads ${uniform}, but the pass does not set it`);
+    }
+    const components = COMPONENTS[type];
+    if (components === undefined) {
+      if (!(value instanceof WebGLTexture)) {
+        throw new Error(`the shader ${name} reads ${uniform} as a texture, but gets a number`);
+      }
+      continue;
+    }
+    const length = typeof value === "object" && !(value instanceof WebGLTexture) ? value.length : 1;
+    const fits = array
+      ? length % components === 0 && length >= size * components
+      : length === components;
+    if (!fits) {
+      throw new Error(
+        `the shader ${name} reads ${uniform} with ${size * components} values, got ${length}`,
+      );
     }
   }
 }
@@ -293,7 +339,9 @@ export function runPasses(passes: Pass[], inputs: Inputs): Uint8Array<ArrayBuffe
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
     gl.viewport(0, 0, pass.w, pass.h);
     gl.useProgram(program.program);
-    setUniforms(gl, program, { ...textures, ...pass.uniforms });
+    const uniforms = { ...textures, ...pass.uniforms };
+    if (import.meta.env.DEV) checkUniforms(pass.program, program, uniforms);
+    setUniforms(gl, program, uniforms);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     pass.outputs.forEach((output, i) => {
       const texture = target.textures[i];
