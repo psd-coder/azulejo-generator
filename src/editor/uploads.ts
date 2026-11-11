@@ -14,8 +14,8 @@ function dataUrlOf(blob: Blob): Promise<string> {
 }
 
 // A logo file that the image control picked. The control gives an image with a blob URL
-// that ends in `#<file name>`. The engine takes data URLs, which also keep working in an
-// export from file://.
+// that ends in `#<file name>`. The engine takes data URLs, which keep working after the blob
+// URL is revoked.
 export async function pickTileLogo(
   image: HTMLImageElement,
 ): Promise<{ id: string; upload: Upload }> {

@@ -1,9 +1,6 @@
 import { defineConfig } from "vite";
-import { viteSingleFile } from "vite-plugin-singlefile";
 
-// `pnpm build` makes one HTML file that works from file://, so every script, style and image
-// goes inline.
+// Relative asset URLs let the built app work from any path, such as a GitHub Pages project page.
 export default defineConfig({
-  plugins: [viteSingleFile()],
-  build: { assetsInlineLimit: Number.MAX_SAFE_INTEGER },
+  base: "./",
 });
