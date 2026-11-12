@@ -34,8 +34,9 @@ export type Tile =
 export type Layout = {
   width: number;
   height: number;
-  // The width of the text column of the site page.
+  // The width of the text column of the site page, and its left edge.
   column: number;
+  columnX: number;
   cell: number;
   // The height of a grid tile, `tileRatio` percent of its width.
   cellH: number;
@@ -68,14 +69,16 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // The sizes of the author hero in output pixels. The top strip of the frame is the top strip
 // of the source, scaled so its corner and its middle flower fit the grid width: the flower
 // sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
-// grows with the number of columns, as in the source. The wall shows `band` of a tile around
-// the panel. The image is OUT_W wide at scale 1, so with a tile of whole pixels the wall on
-// the left and right differs from `band` by a few pixels. `frameOut` moves the frame out of
+// grows with the number of columns, as in the source. The wall shows `band` of a tile on each
+// side of the panel that has `wallTop`, `wallRight`, `wallBottom` or `wallLeft` on, and the
+// image ends at the frame on the other sides. The image is OUT_W wide at scale 1, so with a
+// tile of whole pixels the wall on the left and right differs from `band` by a few pixels. `frameOut` moves the frame out of
 // the text column: at 0 the outer edge of the frame lies on the column edge, at 100 the tiles
 // fill the column.
 function heroSizes(settings: Settings, scale: number) {
   const { cols, rows } = settings.grid;
-  const { band, frameOut, tileRatio } = settings.hero;
+  const { band, frameOut, tileRatio, wallTop, wallRight, wallBottom, wallLeft } = settings.hero;
+  const sideWalls = Number(wallLeft) + Number(wallRight);
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
@@ -83,7 +86,7 @@ function heroSizes(settings: Settings, scale: number) {
   const width = Math.round(OUT_W * scale);
   const frameSideOf = (cell: number) => Math.round(FRAME.side * (scalePerCell * cell));
   const panelWOf = (cell: number) => cols * cell + 2 * frameSideOf(cell);
-  let cell = Math.round(width / (cols + 2 * sideCells + 2 * band));
+  let cell = Math.round(width / (cols + 2 * sideCells + sideWalls * band));
   // Without a wall the rounded tile can make the panel a pixel wider than the image.
   while (panelWOf(cell) > width) cell--;
   const cellH = Math.round((cell * tileRatio) / 100);
@@ -93,6 +96,12 @@ function heroSizes(settings: Settings, scale: number) {
   const bandWidth = Math.round(band * cell);
   const panelW = panelWOf(cell);
   const panelH = rows * cellH + 2 * frameTop;
+  // With one side wall the panel touches the other edge. Without side walls the rounded tile
+  // can leave a few pixels, and the panel stays centred.
+  const panelX =
+    wallLeft === wallRight ? Math.round((width - panelW) / 2) : wallLeft ? width - panelW : 0;
+  const panelY = wallTop ? bandWidth : 0;
+  const column = panelW - (2 * frameSide * frameOut) / 100;
   return {
     cell,
     cellH,
@@ -100,30 +109,37 @@ function heroSizes(settings: Settings, scale: number) {
     frameTop,
     frameSide,
     bandWidth,
-    panelX: Math.round((width - panelW) / 2),
+    panelX,
+    panelY,
     panelW,
     panelH,
     width,
-    height: panelH + 2 * bandWidth,
-    column: panelW - (2 * frameSide * frameOut) / 100,
+    height: panelH + (Number(wallTop) + Number(wallBottom)) * bandWidth,
+    column,
+    // The text column is centred on the panel.
+    columnX: panelX + (panelW - column) / 2,
   };
 }
 
 // Distances around the panel as percents of the text column width, the unit of `bg_offset`
-// on the site. `side` is the image beyond the column on each side, `gap` the wall between
-// the header and the frame, and `below` the wall under the frame. A negative gap means the
-// header covers the top of the frame.
-export function heroOffsets(settings: Settings): { side: number; gap: number; below: number } {
-  const { width, column, bandWidth } = heroSizes(settings, 1);
-  const band = (100 * bandWidth) / column;
-  return { side: (50 * (width - column)) / column, gap: band - settings.hero.top, below: band };
+// on the site. `left` and `right` are the image beyond the column on each side, and `gap` the
+// wall between the header and the frame. A negative gap means the header covers the top of
+// the frame.
+export function heroOffsets(settings: Settings): { left: number; right: number; gap: number } {
+  const { width, column, columnX, panelY } = heroSizes(settings, 1);
+  const share = (length: number) => (100 * length) / column;
+  return {
+    left: share(columnX),
+    right: share(width - columnX - column),
+    gap: share(panelY) - settings.hero.top,
+  };
 }
 
 export function layout(settings: Settings, scale: number): Layout {
   const { cols, rows } = settings.grid;
   const sizes = heroSizes(settings, scale);
   const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
-  const panel = { x: sizes.panelX, y: sizes.bandWidth, w: panelW, h: panelH };
+  const panel = { x: sizes.panelX, y: sizes.panelY, w: panelW, h: panelH };
   const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
 
   const sideSpan = FRAME.sideMid - FRAME.top;
@@ -181,6 +197,7 @@ export function layout(settings: Settings, scale: number): Layout {
     width,
     height,
     column: sizes.column,
+    columnX: sizes.columnX,
     cell,
     cellH,
     inkUnit: Math.min(cell, cellH),

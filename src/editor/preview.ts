@@ -181,7 +181,7 @@ function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
 const PAGE_HEADER = 400;
 
 // The site repeats the texture `texture.size` CSS pixels wide on a wide screen, centred on the
-// image and starting at the top of the hero, which lies above the image by the page header
+// text column and starting at the top of the hero, which lies above the image by the page header
 // minus the top offset.
 function backgroundOf({ shown, width, left, top, ratio }: View) {
   const { texture, settings, layout: lay } = shown;
@@ -192,7 +192,7 @@ function backgroundOf({ shown, width, left, top, ratio }: View) {
   return {
     image: `url("${texture}")`,
     size: `${tile}px`,
-    position: `${left + width / 2 - tile / 2}px ${top + heroTop}px`,
+    position: `${left + (lay.columnX + lay.column / 2) * ratio - tile / 2}px ${top + heroTop}px`,
   };
 }
 
@@ -201,10 +201,10 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
     details: [],
     warnings: savedSettingsProblem ? [savedSettingsProblem] : [],
   };
-  const { side, gap, below } = heroOffsets(settings);
+  const { left, right, gap } = heroOffsets(settings);
   const percent = (value: number) => `${value.toFixed(2)}%`;
   report.details.push(
-    `side ${percent(side)}, gap above frame ${percent(gap)}, below frame ${percent(below)} of the column`,
+    `left ${percent(left)}, right ${percent(right)}, gap above frame ${percent(gap)} of the column`,
   );
   if (gap < 0) {
     report.warnings.push(
@@ -229,7 +229,7 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
 // the line where the site cuts the image off when the bottom offset is set.
 function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, hero: HeroSettings) {
   const s = lay.width / OUT_W;
-  const left = (lay.width - lay.column) / 2;
+  const left = lay.columnX;
   const right = left + lay.column;
   const textBottom = (lay.column * hero.top) / 100;
   const heroBottom = lay.height - (lay.column * hero.bottom) / 100;

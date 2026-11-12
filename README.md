@@ -39,7 +39,7 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 The author page lives in `content/authors/<slug>/` of the evilmartians.com repo.
 
 1. Set "Page colour" in the Layout folder to the `theme.background` of the author. The field takes a hex colour, so convert an `oklch()` value first.
-2. Pick the logos and labels in the Tiles folder, and tune the layout. The status line shows the side offset, the gap above the frame and the space below it as percents of the text column, and it warns when the site header would cover the frame.
+2. Pick the logos and labels in the Tiles folder, and tune the layout. The status line shows the left and right offsets and the gap above the frame as percents of the text column, and it warns when the site header would cover the frame.
 3. Click "Export bg.png" in the Export pane and put the file in the author folder.
 4. With "Transparent around the panel" on, also click "Export bg-texture.jpg" and put that file next to it. The site repeats it under the image. Without it, the wall fades into the page colour and the export is `bg.png` alone.
 5. Click "Copy frontmatter" and paste the block into the `index.mdx` of the author. It sets `bg_offset` and, when the texture is on, `bg_texture_size`.

@@ -16,6 +16,10 @@ export type GridSettings = { cols: number; rows: number; seed: number };
 export type HeroSettings = {
   top: number;
   band: number;
+  wallTop: boolean;
+  wallRight: boolean;
+  wallBottom: boolean;
+  wallLeft: boolean;
   bottom: number;
   frameOut: number;
   tileRatio: number;
@@ -259,6 +263,10 @@ export const DEFAULTS: Settings = {
   hero: {
     top: 9.75,
     band: 0.9,
+    wallTop: true,
+    wallRight: true,
+    wallBottom: true,
+    wallLeft: true,
     bottom: 0,
     frameOut: 0,
     tileRatio: 100,
@@ -433,8 +441,12 @@ export const SCHEMA: Schema = {
       },
       band: {
         ...range("Wall around frame, tiles", 0, 1, 0.01),
-        hint: "How far the wall reaches beyond the frame on each side, as a share of a tile. The image ends there.",
+        hint: "How far the wall reaches beyond the frame on each side that has a wall, as a share of a tile. The image ends there.",
       },
+      wallTop: { label: "Wall above frame" },
+      wallRight: { label: "Wall right of frame" },
+      wallBottom: { label: "Wall below frame" },
+      wallLeft: { label: "Wall left of frame" },
       bottom: {
         ...range("Bottom offset, % of column", 0, 40, 0.25),
         hint: "The site ends the hero this much above the bottom of the image and cuts off the part below. The page below the hero starts higher by the same amount.",

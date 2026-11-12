@@ -81,6 +81,20 @@
     "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2 }, hero: { tileRatio: 130 } } },
     "4x3 narrow wall": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 0.3 } } },
     "4x3 wall of one tile": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 1 } } },
+    "wall above and left only": {
+      patch: { grid: { cols: 4, rows: 2 }, hero: { wallRight: false, wallBottom: false } },
+    },
+    "no wall, frame outside column": {
+      patch: {
+        hero: {
+          wallTop: false,
+          wallRight: false,
+          wallBottom: false,
+          wallLeft: false,
+          frameOut: 50,
+        },
+      },
+    },
     "fade from 0.6 to 0.9": { patch: { hero: { fadeStart: 0.6, fadeEnd: 0.9 } } },
     "hard fade edge": { patch: { hero: { fadeStart: 0.5, fadeEnd: 0.5 } } },
     "shadow, faint wall with sprigs": {
