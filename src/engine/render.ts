@@ -1,6 +1,6 @@
 import { context2d, createCanvas, RenderCache, workerFonts, type Picture } from "./canvas";
 import { BAND_SIZE, frameBand } from "./frame";
-import { layout, type Layout, type Tile } from "./geometry";
+import { fadeReach, layout, type Layout, type Tile } from "./geometry";
 import {
   finishInk,
   fontSpec,
@@ -244,14 +244,15 @@ function wallInk(
 }
 
 // Fades the wall out around the panel, into transparency or into the page colour. The fade
-// runs from `fadeStart` to `fadeEnd` of the way from the panel to the image edge. The wall
-// also shows at `outerOpacity`, while the panel stays opaque.
+// runs from `fadeStart` to `fadeEnd` of `band`, and the image edge lies at `fadeReach`. The
+// wall also shows at `outerOpacity`, while the panel stays opaque.
 function* fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): Steps<void> {
   const { width, height, panel } = lay;
   const page = rgb(hero.pageColor);
   const data = image.data;
+  const reach = fadeReach(hero);
   const fade = (distance: number, room: number) => {
-    const share = room > 0 ? distance / room : 1;
+    const share = room > 0 ? (reach * distance) / room : 1;
     if (hero.fadeEnd <= hero.fadeStart) return share < hero.fadeStart ? 1 : 0;
     return 1 - smoothstep(hero.fadeStart, hero.fadeEnd, share);
   };

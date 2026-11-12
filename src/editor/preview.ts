@@ -3,7 +3,7 @@ import { define } from "nanotags";
 import type { Assets } from "../assets";
 import { heroOffsets, layout, OUT_W, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
-import type { HeroSettings, Settings } from "../engine/settings";
+import type { Settings } from "../engine/settings";
 import { PAGE_COLUMN } from "../engine/texture";
 import { renderPreview } from "../worker/client";
 import type { PreviewTexture } from "../worker/protocol";
@@ -187,8 +187,9 @@ function backgroundOf({ shown, width, left, top, ratio }: View) {
   const { texture, settings, layout: lay } = shown;
   if (!texture) return { image: "none", size: "auto", position: "0 0" };
   const tile = ((settings.texture.size * lay.column) / PAGE_COLUMN) * ratio;
+  const offsetTop = heroOffsets(settings).top;
   const heroTop =
-    ((lay.column * settings.hero.top) / 100 - (lay.column * PAGE_HEADER) / PAGE_COLUMN) * ratio;
+    ((lay.column * offsetTop) / 100 - (lay.column * PAGE_HEADER) / PAGE_COLUMN) * ratio;
   return {
     image: `url("${texture}")`,
     size: `${tile}px`,
@@ -227,11 +228,12 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
 
 // Marks the text column, the lower edge of the name, avatar and links of the site page, and
 // the line where the site cuts the image off when the bottom offset is set.
-function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, hero: HeroSettings) {
+function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, settings: Settings) {
+  const { hero } = settings;
   const s = lay.width / OUT_W;
   const left = lay.columnX;
   const right = left + lay.column;
-  const textBottom = (lay.column * hero.top) / 100;
+  const textBottom = (lay.column * heroOffsets(settings).top) / 100;
   const heroBottom = lay.height - (lay.column * hero.bottom) / 100;
   ctx.save();
   ctx.lineWidth = 4 * s;
@@ -272,7 +274,7 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
   ctx.imageSmoothingQuality = "high";
   ctx.scale(target.width / image.width, target.height / image.height);
   ctx.drawImage(image, 0, 0);
-  if (guides) drawGuides(ctx, lay, settings.hero);
+  if (guides) drawGuides(ctx, lay, settings);
 }
 
 // The texture URL of each pass. A pass keeps its URL while its texture stays the same, so the

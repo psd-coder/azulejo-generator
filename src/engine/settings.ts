@@ -437,11 +437,11 @@ export const SCHEMA: Schema = {
     fields: {
       top: {
         ...range("Top offset, % of column", 0, 40, 0.25),
-        hint: "The header of the site ends this far below the top of the image, and the image moves up behind it.",
+        hint: "The header of the site ends this far below the outer edge of the top wall, and the image moves up behind it. When the fade cuts the wall short, the frontmatter offset is smaller by the cut part.",
       },
       band: {
         ...range("Wall around frame, tiles", 0, 1, 0.01),
-        hint: "How far the wall reaches beyond the frame on each side that has a wall, as a share of a tile. The image ends there.",
+        hint: "How far the wall reaches beyond the frame on each side that has a wall, as a share of a tile. The fade cuts the image shorter when it ends before this.",
       },
       wallTop: { label: "Wall above frame" },
       wallRight: { label: "Wall right of frame" },
@@ -457,11 +457,11 @@ export const SCHEMA: Schema = {
       transparent: { label: "Transparent around the panel" },
       fadeStart: {
         ...range("Fade start, share of wall", 0, 1, 0.01),
-        hint: "The wall starts to fade out at this share of its width, counted from the frame.",
+        hint: "The wall starts to fade out at this share of the wall around the frame, counted from the frame.",
       },
       fadeEnd: {
         ...range("Fade end, share of wall", 0, 1, 0.01),
-        hint: "The wall has faded out fully at this share of its width. At 1 this is the image edge.",
+        hint: "The wall has faded out fully at this share of the wall around the frame. The image ends there.",
       },
       outerOpacity: range("Wall opacity", 0, 1, 0.01),
       outerCorners: { label: "Sprigs on wall tiles" },

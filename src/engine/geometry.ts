@@ -1,4 +1,4 @@
-import type { Settings } from "./settings";
+import type { HeroSettings, Settings } from "./settings";
 
 export const OUT_W = 2880;
 
@@ -15,6 +15,11 @@ const SOURCE_CELL = 327;
 const MAX_SIDE_STRETCH = 0.25;
 
 export type Box = { x: number; y: number; w: number; h: number };
+
+// The share of `band` where the wall has faded out fully. With a hard edge the fade ends at
+// `fadeStart`. The image ends there, because the wall beyond it is transparent or the page
+// colour.
+export const fadeReach = (hero: HeroSettings) => Math.max(hero.fadeStart, hero.fadeEnd);
 
 // A tile on the wall. `i0..i1` and `j0..j1` are its seams as indices of the seam lattice,
 // where the top left logo tile starts at (0, 0).
@@ -69,15 +74,17 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // The sizes of the author hero in output pixels. The top strip of the frame is the top strip
 // of the source, scaled so its corner and its middle flower fit the grid width: the flower
 // sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
-// grows with the number of columns, as in the source. The wall shows `band` of a tile on each
-// side of the panel that has `wallTop`, `wallRight`, `wallBottom` or `wallLeft` on, and the
-// image ends at the frame on the other sides. The image is OUT_W wide at scale 1, so with a
+// grows with the number of columns, as in the source. The wall shows `band` of a tile, cut
+// where the fade ends, on each side of the panel that has `wallTop`, `wallRight`, `wallBottom`
+// or `wallLeft` on, and the image ends at the frame on the other sides. The image is OUT_W wide at scale 1, so with a
 // tile of whole pixels the wall on the left and right differs from `band` by a few pixels. `frameOut` moves the frame out of
 // the text column: at 0 the outer edge of the frame lies on the column edge, at 100 the tiles
 // fill the column.
 function heroSizes(settings: Settings, scale: number) {
   const { cols, rows } = settings.grid;
-  const { band, frameOut, tileRatio, wallTop, wallRight, wallBottom, wallLeft } = settings.hero;
+  const { hero } = settings;
+  const { frameOut, tileRatio, wallTop, wallRight, wallBottom, wallLeft } = hero;
+  const band = hero.band * fadeReach(hero);
   const sideWalls = Number(wallLeft) + Number(wallRight);
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
@@ -122,16 +129,20 @@ function heroSizes(settings: Settings, scale: number) {
 }
 
 // Distances around the panel as percents of the text column width, the unit of `bg_offset`
-// on the site. `left` and `right` are the image beyond the column on each side, and `gap` the
-// wall between the header and the frame. A negative gap means the header covers the top of
-// the frame.
-export function heroOffsets(settings: Settings): { left: number; right: number; gap: number } {
-  const { width, column, columnX, panelY } = heroSizes(settings, 1);
+// on the site. `top` is the header below the image top, `left` and `right` the image beyond
+// the column on each side, and `gap` the wall between the header and the frame. A negative gap
+// means the header covers the top of the frame. The `top` setting counts from the wall edge
+// before the fade cuts it, so the cut moves the image top down and keeps the frame in place.
+export function heroOffsets(settings: Settings) {
+  const { hero } = settings;
+  const { width, column, columnX, panelY, cell } = heroSizes(settings, 1);
   const share = (length: number) => (100 * length) / column;
+  const gap = share(hero.wallTop ? Math.round(hero.band * cell) : 0) - hero.top;
   return {
+    top: share(panelY) - gap,
     left: share(columnX),
     right: share(width - columnX - column),
-    gap: share(panelY) - settings.hero.top,
+    gap,
   };
 }
 

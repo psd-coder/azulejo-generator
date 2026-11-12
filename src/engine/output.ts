@@ -14,11 +14,11 @@ const decimals = (value: number) => Number(value.toFixed(2));
 // the text column width, and the texture size in CSS pixels.
 export function frontmatter(settings: Settings): string {
   const { hero } = settings;
-  const { left, right } = heroOffsets(settings);
+  const { top, left, right } = heroOffsets(settings);
   return [
     "is_bg_full_size: false",
     "bg_offset:",
-    `  top: ${decimals(hero.top)}%`,
+    `  top: ${decimals(top)}%`,
     `  right: ${decimals(right)}%`,
     `  left: ${decimals(left)}%`,
     `  bottom: ${decimals(hero.bottom)}%`,
