@@ -2,7 +2,7 @@
 // this file: agent-browser eval "$(cat scripts/probe.js)". It adds `window.probe`:
 //   await probe.hashAll()                 one hash for each case in CASES
 //   await probe.hash({ grid: { cols: 4 } }) the hash of one render
-//   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area at full size
+//   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area of the export
 // A patch is deep merged into a copy of BASE, and an array in the patch replaces the array of
 // BASE. BASE is DEFAULTS with a 6x1 grid of the fixture logos and labels below. A config file
 // from "Save config" works as a patch too, with its own logos, merged into DEFAULTS. Saved
@@ -144,8 +144,8 @@
       patch: { grid: { cols: 4, rows: 2 }, wall: { right: 0, bottom: 0 } },
     },
     "no wall": { patch: { wall: { top: 0, right: 0, bottom: 0, left: 0 } } },
-    "export ratio 1": { patch: { image: { ratio: 1 } } },
-    "export ratio 3": { patch: { image: { ratio: 3 } } },
+    "density 1x": { patch: { export: { density: 1 } } },
+    "density 3x": { patch: { export: { density: 3 } } },
     "side walls fill the width": {
       patch: { image: { width: 1200 }, wall: { left: 700, right: 700 } },
     },
@@ -155,14 +155,15 @@
       patch: { panel: { shadow: 0.4 }, wall: { opacity: 0.4, sprigs: true } },
     },
     texture: { patch: {}, texture: true },
-    "texture at export ratio 3": { patch: { image: { ratio: 3 } }, texture: true },
+    "texture at density 3x": { patch: { export: { density: 3 } }, texture: true },
   };
 
   async function draw(patch, texture) {
     const { settings, assets } = caseOf(patch);
+    const { density } = settings.export;
     const canvas = texture
-      ? await app().renderTexture(settings, 1)
-      : await app().render(settings, 1, assets);
+      ? await app().renderTexture(settings, density)
+      : await app().render(settings, density, assets);
     return { canvas, settings };
   }
 

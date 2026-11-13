@@ -78,7 +78,7 @@ channel.handle("renderPreview", async (request, { signal }) => {
 channel.handle("renderImage", async ({ settings, assets }, { signal }) => {
   await start(signal);
   const options = { signal, slot: "export", fontFaces };
-  const { canvas } = await render(settings, 1, assetsOf(assets), options);
+  const { canvas } = await render(settings, settings.export.density, assetsOf(assets), options);
   return encode(canvas, "image/png");
 });
 

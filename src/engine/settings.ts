@@ -11,8 +11,11 @@ export const FONTS = [
 ] as const;
 export type EdgeProfile = "facet" | "round";
 
-// `width` is in CSS pixels, and the export has `ratio` image pixels for each of them.
-export type ImageSettings = { width: number; ratio: number; background: Hex; transparent: boolean };
+// `width` is in CSS pixels.
+export type ImageSettings = { width: number; background: Hex; transparent: boolean };
+
+// The exports have `density` image pixels for each CSS pixel.
+export type ExportSettings = { density: number };
 
 export type GridSettings = { cols: number; rows: number; tileRatio: number; seed: number };
 
@@ -198,6 +201,7 @@ export type Settings = {
   grid: GridSettings;
   wall: WallSettings;
   panel: PanelSettings;
+  export: ExportSettings;
   texture: TextureSettings;
   glaze: GlazeSettings;
   shape: ShapeSettings;
@@ -259,7 +263,7 @@ export const blankTile = (settings: Settings): TileSettings =>
   tile("", "", settings.logo, settings.label);
 
 export const DEFAULTS: Settings = {
-  image: { width: 1200, ratio: 2, background: "#f2ecde", transparent: true },
+  image: { width: 1200, background: "#f2ecde", transparent: true },
   grid: { cols: 3, rows: 3, tileRatio: 100, seed: 1 },
   wall: {
     top: 120,
@@ -272,6 +276,7 @@ export const DEFAULTS: Settings = {
     sprigs: false,
   },
   panel: { shadow: 0 },
+  export: { density: 2 },
   texture: { size: 384, tone: 0, relief: 2, grain: 0.2, wrinkles: 0.3 },
   glaze: {
     color: "#f8ebd3",
@@ -426,7 +431,6 @@ export const SCHEMA: Schema = {
         ...range("Width, CSS px", 320, 4000, 1),
         hint: "The walls on the left and right stretch by a few pixels, so the image has this width exactly. Without side walls the image is as wide as the panel.",
       },
-      ratio: range("Export ratio", 1, 3, 1),
       background: { label: "Background colour" },
       transparent: { label: "Transparent around the panel" },
     },
@@ -466,6 +470,13 @@ export const SCHEMA: Schema = {
     expanded: true,
     fields: {
       shadow: range("Shadow", 0, 0.6, 0.01),
+    },
+  },
+  export: {
+    title: "Export",
+    expanded: true,
+    fields: {
+      density: { label: "Density", options: { "1x": 1, "2x": 2, "3x": 3 } },
     },
   },
   tiles: {

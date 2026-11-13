@@ -325,9 +325,10 @@ function tileKeys(
 
 export type Rendered = { canvas: OffscreenCanvas; labelSize: number };
 
-// Draws the image: a wall of tiles with the framed panel of logo tiles in it. `scale` is 1 for
-// the export, with `image.ratio` pixels for each CSS pixel. `labelSize` is the label size that
-// the tiles without their own style show.
+// Draws the image: a wall of tiles with the framed panel of logo tiles in it. `scale` is the
+// number of pixels for each CSS pixel: the density for an export and the sharp preview, and 0.3
+// for the fast preview. `labelSize` is the label size that the tiles without their own style
+// show.
 export async function render(
   settings: Settings,
   scale: number,

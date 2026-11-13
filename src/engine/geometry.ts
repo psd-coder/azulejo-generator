@@ -33,9 +33,8 @@ export type Tile =
   (TileBase & { kind: "wall" | "frame" }) | (TileBase & { kind: "grid"; index: number });
 
 export type Layout = {
+  // Layout pixels for one CSS pixel of the image: 1 for the preview, the density for an export.
   scale: number;
-  // Layout pixels for one CSS pixel of the image.
-  cssPx: number;
   width: number;
   height: number;
   cell: number;
@@ -76,15 +75,14 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 function imageSizes(settings: Settings, scale: number) {
   const { cols, rows, tileRatio } = settings.grid;
   const { wall } = settings;
-  const cssPx = settings.image.ratio * scale;
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = FRAME.side * scalePerCell;
-  const width = Math.round(settings.image.width * cssPx);
-  const sideWalls = (wall.left + wall.right) * cssPx;
+  const width = Math.round(settings.image.width * scale);
+  const sideWalls = (wall.left + wall.right) * scale;
   const cell = Math.max(
-    Math.round(MIN_TILE * cssPx),
+    Math.round(MIN_TILE * scale),
     Math.round((width - sideWalls) / (cols + 2 * sideCells)),
   );
   const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
@@ -96,10 +94,9 @@ function imageSizes(settings: Settings, scale: number) {
   const room = Math.max(0, width - panelW);
   const leftShare = sideWalls > 0 ? wall.left / (wall.left + wall.right) : 0;
   const panelX = sideWalls > 0 ? Math.round(room * leftShare) : 0;
-  const top = Math.round(wall.top * cssPx);
-  const bottom = Math.round(wall.bottom * cssPx);
+  const top = Math.round(wall.top * scale);
+  const bottom = Math.round(wall.bottom * scale);
   return {
-    cssPx,
     cell,
     cellH,
     frameScale,
@@ -174,7 +171,6 @@ export function layout(settings: Settings, scale: number): Layout {
 
   return {
     scale,
-    cssPx: sizes.cssPx,
     width,
     height,
     cell,

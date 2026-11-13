@@ -17,19 +17,8 @@ declare global {
 
 const FAST_SCALE = 0.3;
 
-// The fast pass only runs when the sharp render is at least this many times as wide. The
-// fitted view renders at about 0.35, where a fast pass would draw nearly the same image twice.
-const FAST_RATIO = 2;
-
-// The sharp scale goes up in steps of 1 / SCALE_STEPS, so a resize of the window does not
-// start a new render for each pixel.
-const SCALE_STEPS = 20;
-
-// A zoom renders a sharper image once the gesture has stopped for this long.
-const ZOOM_SETTLE_MS = 250;
-
-// The deepest zoom gives one export pixel this many device pixels.
-const MAX_DEVICE_ZOOM = 8;
+// The deepest zoom shows one CSS pixel of the image this many CSS pixels wide.
+const MAX_ZOOM = 8;
 
 // A zoom button or a key multiplies the zoom by this factor.
 const ZOOM_STEP = 1.5;
@@ -41,22 +30,22 @@ type Report = { details: string[]; warnings: string[] };
 
 // A finished render with the settings, assets, scale and layout it was made from. The settings
 // may have moved on while it rendered. `texture` is an object URL of the texture image, or null
-// when the page shows the background colour only. `target` is the scale of the sharp pass.
+// when the page shows the background colour only. The sharp pass renders at the export
+// density, and the stage shows the image at its CSS size or zoomed.
 type Shown = {
   image: ImageBitmap;
   texture: string | null;
   settings: Settings;
   assets: Assets;
   scale: number;
-  target: number;
   layout: Layout;
   pass: Pass;
 };
 
 type Size = { width: number; height: number };
 
-// A zoomed or panned view: CSS pixels per export pixel, and the point of the export, in export
-// pixels, that lies at the centre of the stage. The fitted view has no camera.
+// A zoomed or panned view: CSS pixels of the stage per CSS pixel of the image, and the point of
+// the image, in its CSS pixels, that lies at the centre of the stage. The fitted view has no camera.
 type Camera = { zoom: number; x: number; y: number };
 
 // Where the stage shows the image: its size and offset in CSS pixels, CSS pixels per image
@@ -102,43 +91,40 @@ const $border = storedFlag("azulejo-preview-border", true);
 // The space the fitted preview keeps free around the image, in CSS pixels.
 const FIT_MARGIN = 24;
 
-// The width of the image on a page in CSS pixels.
-const pageWidth = (lay: Layout) => lay.width / lay.cssPx;
+// The size of the image in its CSS pixels. The layout of any scale gives about the same aspect.
+const imageSize = (lay: Layout): Size => ({
+  width: lay.width / lay.scale,
+  height: lay.height / lay.scale,
+});
 
 // Rounds a CSS length down to whole device pixels.
 const devicePixels = (length: number) => Math.floor(length * devicePixelRatio) / devicePixelRatio;
 
-// The fitted preview is as large as the stage allows and never larger than on the page.
+// The fitted preview is as large as the stage allows and never larger than its CSS size.
 function fitWidth(lay: Layout, stage: Size): number {
   const aspect = lay.width / lay.height;
   return Math.min(
-    pageWidth(lay),
+    imageSize(lay).width,
     stage.width - 2 * FIT_MARGIN,
     (stage.height - 2 * FIT_MARGIN) * aspect,
   );
 }
 
-// The size of the export in export pixels. The layout of any scale gives about the same aspect.
-const exportSize = (lay: Layout): Size => ({
-  width: lay.width / lay.scale,
-  height: lay.height / lay.scale,
-});
-
-// The zoom at which one export pixel takes one device pixel.
-const actualZoom = () => 1 / devicePixelRatio;
+// The zoom at which the image shows at its CSS size.
+const ACTUAL_ZOOM = 1;
 
 const fitCamera = (lay: Layout, stage: Size): Camera => {
-  const size = exportSize(lay);
+  const size = imageSize(lay);
   const zoom = Math.max(1, devicePixels(fitWidth(lay, stage))) / size.width;
   return { zoom, x: size.width / 2, y: size.height / 2 };
 };
 
-// The zoom goes out to half of the fitted view and in to MAX_DEVICE_ZOOM device pixels for
-// each export pixel. The point at the centre of the stage stays on the image.
+// The zoom goes out to half of the fitted view and in to MAX_ZOOM. The point at the centre of
+// the stage stays on the image.
 function clampCamera(camera: Camera, lay: Layout, stage: Size): Camera {
-  const size = exportSize(lay);
-  const least = Math.min(fitCamera(lay, stage).zoom / 2, actualZoom());
-  const zoom = Math.min(MAX_DEVICE_ZOOM * actualZoom(), Math.max(least, camera.zoom));
+  const size = imageSize(lay);
+  const least = Math.min(fitCamera(lay, stage).zoom / 2, ACTUAL_ZOOM);
+  const zoom = Math.min(MAX_ZOOM, Math.max(least, camera.zoom));
   return {
     zoom,
     x: Math.min(size.width, Math.max(0, camera.x)),
@@ -146,19 +132,11 @@ function clampCamera(camera: Camera, lay: Layout, stage: Size): Camera {
   };
 }
 
-// The scale of the sharp pass: one image pixel for each device pixel of the view, up to the
-// export size.
-function scaleFor(zoom: number): number {
-  const steps = Math.ceil(zoom * devicePixelRatio * SCALE_STEPS);
-  return Math.min(SCALE_STEPS, Math.max(1, steps)) / SCALE_STEPS;
-}
-
-// The corner of the image sits on a device pixel, so the view at one device pixel for each
-// export pixel stays sharp.
+// The corner of the image sits on a device pixel, so the image stays sharp at its CSS size.
 function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
   const { image, layout: lay } = shown;
   const view = camera ? clampCamera(camera, lay, stage) : fitCamera(lay, stage);
-  const size = exportSize(lay);
+  const size = imageSize(lay);
   const width = size.width * view.zoom;
   const height = size.height * view.zoom;
   return {
@@ -176,7 +154,7 @@ function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
 function backgroundOf({ shown, width, left, top, ratio }: View) {
   const { texture, settings, layout: lay } = shown;
   if (!texture) return { image: "none", size: "auto", position: "0 0" };
-  const tile = settings.texture.size * lay.cssPx * ratio;
+  const tile = settings.texture.size * lay.scale * ratio;
   return {
     image: `url("${texture}")`,
     size: `${tile}px`,
@@ -190,26 +168,26 @@ function reportFor(settings: Settings, assets: Assets): Report {
     details: [],
     warnings: [...savedProblems],
   };
-  const lay = layout(settings, 1);
+  const { density } = settings.export;
+  const lay = layout(settings, density);
   const { panel } = lay;
-  const { ratio } = settings.image;
-  const css = (length: number) => Number((length / ratio).toFixed(1));
+  const css = (length: number) => Number((length / density).toFixed(1));
   report.details.push(
     `image ${css(lay.width)}×${css(lay.height)} CSS px, exported at ${lay.width}×${lay.height}`,
     `panel at ${css(panel.x)}, ${css(panel.y)}, ${css(panel.w)}×${css(panel.h)} CSS px`,
   );
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
-  const { wall, image } = settings;
+  const { wall } = settings;
   const sideWalls = lay.width - panel.w;
-  if (Math.abs(sideWalls - (wall.left + wall.right) * ratio) > 2 * ratio) {
+  if (Math.abs(sideWalls - (wall.left + wall.right) * density) > 2 * density) {
     report.warnings.push(
       `The side walls leave too little room for the panel, so the image is ${css(lay.width)} CSS px wide with ${css(sideWalls)} CSS px of side walls`,
     );
   }
   if (lay.frameScale > 1) {
     report.warnings.push(
-      `The frame is drawn ${lay.frameScale.toFixed(2)} times its source size at export ratio ${ratio}, so it looks soft`,
+      `The frame is drawn ${lay.frameScale.toFixed(2)} times its source size at density ${density}x, so it looks soft`,
     );
   }
   settings.tiles.slice(0, gridSize(settings)).forEach((tile, i) => {
@@ -222,8 +200,8 @@ function reportFor(settings: Settings, assets: Assets): Report {
 
 // The canvas has the pixels of the sharp pass, and a fast render is drawn scaled up to them.
 function compose(target: HTMLCanvasElement, shown: Shown) {
-  const { image, scale } = shown;
-  const zoom = shown.target / scale;
+  const { image, scale, settings } = shown;
+  const zoom = settings.export.density / scale;
   target.width = Math.round(image.width * zoom);
   target.height = Math.round(image.height * zoom);
   const ctx = target.getContext("2d");
@@ -250,8 +228,8 @@ function textureUrl(pass: Pass, texture: PreviewTexture | null): string | null {
 // The newest render. A result of an older one never shows.
 let generation = 0;
 
-// The zoom percent counts device pixels for each export pixel.
-const zoomPercent = (zoom: number) => `${Math.round(zoom * devicePixelRatio * 100)}%`;
+// The zoom percent counts CSS pixels of the stage for each CSS pixel of the image.
+const zoomPercent = (zoom: number) => `${Math.round(zoom * 100)}%`;
 
 const AzPreview = define("az-preview")
   .withRefs((r) => ({
@@ -276,32 +254,21 @@ const AzPreview = define("az-preview")
       [$shown, $stageSize, $camera],
       (shown, size, camera) => shown && viewOf(shown, size, camera),
     );
-    // The scale that gives the current settings one image pixel for each device pixel.
-    const $wanted = computed([$settings, $stageSize, $camera], (settings, size, camera) => {
-      const lay = layout(settings, 1);
-      return scaleFor((camera ? clampCamera(camera, lay, size) : fitCamera(lay, size)).zoom);
-    });
     // A drag that pans the view: where the pointer started and the camera it started from.
     const $drag = atom<{ x: number; y: number; camera: Camera } | null>(null);
 
-    // The render that runs, and the scale of its sharp pass.
-    let running = { controller: new AbortController(), target: 0 };
-    ctx.onCleanup(() => running.controller.abort());
+    // The render that runs.
+    let running = new AbortController();
+    ctx.onCleanup(() => running.abort());
 
-    // A change of a zoomed in view renders a fast preview first and a sharp render that replaces
-    // it. The fast pass is skipped when the image of these settings already shows and only the
-    // scale changes.
-    async function renderPasses(
-      settings: Settings,
-      assets: Assets,
-      target: number,
-      signal: AbortSignal,
-    ) {
+    // A change renders a fast preview first and a sharp render at the export density that
+    // replaces it.
+    async function renderPasses(settings: Settings, assets: Assets, signal: AbortSignal) {
       const current = ++generation;
-      const shownNow = $shown.get();
-      const same = shownNow?.settings === settings && shownNow.assets === assets;
-      const passes: [Pass, number][] = [["sharp", target]];
-      if (target >= FAST_SCALE * FAST_RATIO && !same) passes.unshift(["fast", FAST_SCALE]);
+      const passes: [Pass, number][] = [
+        ["fast", FAST_SCALE],
+        ["sharp", settings.export.density],
+      ];
       for (const [i, [pass, scale]] of passes.entries()) {
         const started = performance.now();
         const texture = usesTexture(settings);
@@ -313,7 +280,6 @@ const AzPreview = define("az-preview")
           settings,
           assets,
           scale,
-          target,
           layout: layout(settings, scale),
           pass,
         };
@@ -330,12 +296,12 @@ const AzPreview = define("az-preview")
     }
 
     // Aborts the render that runs and starts a new one.
-    function render(settings: Settings, assets: Assets, target: number) {
-      running.controller.abort();
+    function render(settings: Settings, assets: Assets) {
+      running.abort();
       const controller = new AbortController();
-      running = { controller, target };
+      running = controller;
       $state.set({ status: "rendering" });
-      renderPasses(settings, assets, target, controller.signal).catch((error: unknown) => {
+      renderPasses(settings, assets, controller.signal).catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const message = error instanceof Error ? error.message : String(error);
         $state.set({ status: "failed", message });
@@ -440,7 +406,7 @@ const AzPreview = define("az-preview")
         return;
       }
       const point = stagePoint(event);
-      zoomAt(actualZoom() / view.camera.zoom, point.x, point.y);
+      zoomAt(ACTUAL_ZOOM / view.camera.zoom, point.x, point.y);
     });
 
     ctx.on(zoomIn, "click", () => zoomAtCentre(ZOOM_STEP));
@@ -448,7 +414,7 @@ const AzPreview = define("az-preview")
     ctx.on(fit, "click", () => $camera.set(null));
     ctx.on(actual, "click", () => {
       const view = $view.get();
-      if (view) zoomAtCentre(actualZoom() / view.camera.zoom);
+      if (view) zoomAtCentre(ACTUAL_ZOOM / view.camera.zoom);
     });
 
     ctx.on(document, "keydown", (event) => {
@@ -465,23 +431,13 @@ const AzPreview = define("az-preview")
       else if (event.key === "0") $camera.set(null);
       else if (event.key === "1") {
         const view = $view.get();
-        if (view) zoomAtCentre(actualZoom() / view.camera.zoom);
+        if (view) zoomAtCentre(ACTUAL_ZOOM / view.camera.zoom);
       } else return;
       event.preventDefault();
     });
 
-    // A change of settings renders at the scale of the current view.
     ctx.effect([$settings, $assets], (settings, assets) => {
-      render(settings, assets, $wanted.get());
-    });
-
-    // A zoom renders a sharper image once it settles. A zoom out or a pan keeps the image.
-    ctx.effect($wanted, (wanted) => {
-      if (wanted <= running.target) return;
-      const timer = setTimeout(() => {
-        if (wanted > running.target) render($settings.get(), $assets.get(), wanted);
-      }, ZOOM_SETTLE_MS);
-      return () => clearTimeout(timer);
+      render(settings, assets);
     });
 
     ctx.bind($border, border);

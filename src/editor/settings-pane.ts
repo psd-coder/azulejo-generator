@@ -46,6 +46,8 @@ const AzSettings = define("az-settings")
     const schemas: Record<string, { title: string; expanded: boolean; fields: FolderFields }> =
       SCHEMA;
     for (const [key, schema] of Object.entries(schemas)) {
+      // The export settings sit in the export pane.
+      if (key === "export") continue;
       const folder = pane.addFolder({ title: schema.title, expanded: schema.expanded });
       const target = root[key];
       if (key === "tiles") tilesFolder = folder;

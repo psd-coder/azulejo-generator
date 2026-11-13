@@ -3,13 +3,13 @@
 A browser editor that paints logos and labels onto a wall of Portuguese azulejo tiles and exports the image as a PNG. Every tile is drawn from noise. Only the frame ornaments and the corner sprigs come from traced SVG files.
 
 - **Any grid**: 2 to 8 columns and 1 to 5 rows of logo tiles inside an ornamental frame. The top strip of the frame scales with the columns, and its side borders fit the height of the grid.
-- **Sizes in CSS pixels**: you set the image width and the wall on each side of the frame in CSS pixels. The export has 1, 2 or 3 image pixels for each CSS pixel, 2 by default for Retina screens. The panel fills the width between the side walls, and the image height follows from the grid.
+- **Sizes in CSS pixels**: you set the image width and the wall on each side of the frame in CSS pixels. "Density" in the Export pane gives the exports 1, 2 or 3 image pixels for each CSS pixel, 2x by default for Retina screens. The panel fills the width between the side walls, and the image height follows from the grid.
 - **Procedural tiles**: glaze, bevels, worn edges, chips, crackle, grime and grout come from noise. Each tile takes its seed from its place on the wall, so no two tiles repeat.
 - **Painted logos**: a tile takes an SVG, PNG, JPEG or WebP file. A logo is painted in one colour, in tonal blue, in blue and yellow, or keeps its original colours.
 - **Labels**: six Google Fonts, labels of several lines, and one shared size: the largest at which every label fits between the corner sprigs of its tile, and at least half of the label size setting.
 - **Exports**: `tiles.png`, which can be transparent around the panel, and a repeating `texture.jpg` that a page can show under a transparent image.
-- **Preview**: the image fits the editor and is never larger than its CSS size. Pinch or Ctrl+scroll zooms at the pointer, and drag or scroll pans. The bar has zoom buttons, "Fit" and "1:1", which gives each export pixel one screen pixel, and double-click switches between the fitted view and 1:1. The keys are `+`, `-`, `0` for Fit and `1` for 1:1. A zoom in renders a sharper image, up to the export size, once the gesture stops. The image shows over the background colour and the texture, with a dashed line along its edge. The status line gives the image size and the place of the panel in CSS pixels.
-- **Render on the GPU in a Web Worker**: WebGL2 shaders draw the tiles and the texture, so a full export takes well under a second. Sliders stay responsive, and only the tiles that a change affects are drawn again. When the sharp render is at least twice as large as a fast preview at 0.3 scale, as in a zoomed in view, each change shows the fast preview first, and the sharp render then replaces it. The editor needs a browser with WebGL2.
+- **Preview**: the image fits the editor and is never larger than its CSS size. Pinch or Ctrl+scroll zooms at the pointer, and drag or scroll pans. The bar has zoom buttons, "Fit" and "1:1", which shows the image at its CSS size, and double-click switches between the fitted view and 1:1. The keys are `+`, `-`, `0` for Fit and `1` for 1:1. The preview renders at the export density and shows the image at its CSS size, so at 2x or 3x it has 2 or 3 pixels for each CSS pixel, as the export does. The image shows over the background colour and the texture, with a dashed line along its edge. The status line gives the image size and the place of the panel in CSS pixels.
+- **Render on the GPU in a Web Worker**: WebGL2 shaders draw the tiles and the texture, so a full export takes well under a second. Sliders stay responsive, and only the tiles that a change affects are drawn again. Each change shows a fast preview at 0.3x first, and the sharp render at the export density then replaces it. The editor needs a browser with WebGL2.
 - **Config files**: every change goes to `localStorage`, logos included. "Save config" writes the settings and the logos of the tiles into one JSON file, and "Load config" restores the image from it.
 
 ## Getting started
@@ -19,7 +19,7 @@ pnpm install
 pnpm dev
 ```
 
-Vite prints the local URL, `http://localhost:5173/` by default. The preview fills the left side and the settings fill the sidebar. The status line in the floating bar shows `Sharp preview` with the image size and the render time, and `Fast preview` first in a zoomed in view. The label fonts load from Google Fonts, so without a network connection the labels use another font.
+Vite prints the local URL, `http://localhost:5173/` by default. The preview fills the left side and the settings fill the sidebar. The status line in the floating bar shows `Sharp preview` with the image size and the render time, and `Fast preview` before it. The label fonts load from Google Fonts, so without a network connection the labels use another font.
 
 ## Commands
 
@@ -37,7 +37,7 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 
 ## Making an image
 
-1. Set the width, the export ratio and the background colour in the Image folder, and the walls in the Wall folder. A wall of 0 leaves that side of the frame at the image edge.
+1. Set the width and the background colour in the Image folder, the walls in the Wall folder, and the density in the Export pane. A wall of 0 leaves that side of the frame at the image edge.
 2. Pick the logos and labels in the Tiles folder. A logo picked for one tile also shows in the "Logo of the config" list of every other tile.
 3. Click "Export tiles.png" in the Export pane.
 4. With "Transparent around the panel" on, the wall fades to transparency, and "Export texture.jpg" exports a texture to repeat under the image, "Repeat width" CSS pixels wide from the top of the image. With it off, the wall fades into the background colour.
@@ -59,4 +59,4 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 - **The wall continues the panel seams.** The columns above and below the panel continue the seams of the frame, and the side walls follow the frame and grid rows. No wall tile is smaller than a frame tile, except where the image edge cuts it.
 - **The texture has no grout.** The wall seams move with the grid, and a repeating texture cannot follow them. So the texture is the glaze of the wall without tile edges, and on the page the grout lines of the wall fade out into plain glaze. It looks like plaster: an even tone with fine grain and wrinkles, because the tone patches of the tiles look like clouds over a whole page.
 - **The frame comes from one traced quarter.** The engine reads the top left quarter of `frame.svg` and mirrors it. A side border within 25% of the source length stretches to fit. A longer or shorter side runs out from its flower at the source scale and folds back where the source strip ends.
-- **The worker asks the page for pixels.** A worker cannot decode an SVG, so the page draws the ornament layers and the logos for it. The page draws a sprig at its size on the tile and a logo at twice the size of the logo on the tile, so neither is scaled up. The frame is drawn at its source size. When the image shows it larger, at export ratio 3 or with few columns on a wide image, the status line warns that it looks soft.
+- **The worker asks the page for pixels.** A worker cannot decode an SVG, so the page draws the ornament layers and the logos for it. The page draws a sprig at its size on the tile and a logo at twice the size of the logo on the tile, so neither is scaled up. The frame is drawn at its source size. When the image shows it larger, at density 3x or with few columns on a wide image, the status line warns that it looks soft.

@@ -48,17 +48,16 @@ export const TEXTURE_FOLDERS = [
   "depth",
   "palette",
 ] as const;
-export const TEXTURE_LAYOUT = ["cell", "px", "cssPx"] as const;
+export const TEXTURE_LAYOUT = ["cell", "px", "scale"] as const;
 
 // The glaze of the wall without its tiles, with no grout, bevels or tile edges. It repeats
-// without a seam, `texture.size` CSS pixels wide, at the pixel density of the image. A layout at
-// scale 1 gives the export.
+// without a seam, `texture.size` CSS pixels wide, at the pixel density of the layout.
 export function renderTexture(
   settings: Pick<Settings, (typeof TEXTURE_FOLDERS)[number]>,
   lay: Pick<Layout, (typeof TEXTURE_LAYOUT)[number]>,
 ): OffscreenCanvas {
   const { cell, px } = lay;
-  const side = Math.round(settings.texture.size * lay.cssPx);
+  const side = Math.round(settings.texture.size * lay.scale);
   const seed = settings.grid.seed + TEXTURE_SEED;
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;

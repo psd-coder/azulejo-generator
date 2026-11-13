@@ -4,8 +4,9 @@ import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
 import { imageUrl, loadImage } from "../images";
 import { CONFIG_FILE, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
-import { DEFAULTS } from "../engine/settings";
+import { DEFAULTS, SCHEMA } from "../engine/settings";
 import { renderImage, renderTexture } from "../worker/client";
+import { addFields } from "./pane-fields";
 import { configText, parseConfig, type Logos } from "./settings-io";
 import { $assets, $logos, $settings } from "./state";
 
@@ -70,6 +71,10 @@ const AzExports = define("az-exports")
 
     const pane = new Pane({ container, title: "Export" });
     ctx.onCleanup(() => pane.dispose());
+    const exportModel = { ...$settings.get().export };
+    addFields(pane, exportModel, SCHEMA.export.fields, () => {
+      $settings.set({ ...$settings.get(), export: { ...exportModel } });
+    });
     const imageButton = pane.addButton({ title: `Export ${IMAGE_FILE}` });
     const textureButton = pane.addButton({ title: `Export ${TEXTURE_FILE}` });
     const exportMessage = addText(pane, fields, "exportMessage", 2);
@@ -94,7 +99,7 @@ const AzExports = define("az-exports")
         const { blob, width, height } =
           name === IMAGE_FILE
             ? await renderImage(settings, $assets.get())
-            : await renderTexture(settings, 1, "image/jpeg");
+            : await renderTexture(settings, settings.export.density, "image/jpeg");
         download(blob, name);
         const size = (blob.size / 1048576).toFixed(2);
         $exportMessage.set({
@@ -163,6 +168,11 @@ const AzExports = define("az-exports")
       imageButton.title = busy === IMAGE_FILE ? `Rendering ${IMAGE_FILE}…` : `Export ${IMAGE_FILE}`;
       textureButton.title =
         busy === TEXTURE_FILE ? `Rendering ${TEXTURE_FILE}…` : `Export ${TEXTURE_FILE}`;
+    });
+    ctx.effect($settings, (settings) => {
+      if (settings.export.density === exportModel.density) return;
+      Object.assign(exportModel, settings.export);
+      pane.refresh();
     });
     ctx.effect($usesTexture, (uses) => {
       textureButton.hidden = !uses;
