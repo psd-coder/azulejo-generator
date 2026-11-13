@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 450" width="1000" height="450">
+<g class="blue" fill="#3a66be">
+<path d="M 0 225 C 350 0 650 450 1000 225" fill="none" stroke="#3a66be" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="500" cy="225" rx="90" ry="30" transform="rotate(-40 500 225)"/>
+<ellipse cx="130" cy="290" rx="80" ry="26" transform="rotate(35 130 290)"/>
+<ellipse cx="880" cy="160" rx="70" ry="24" transform="rotate(35 880 160)"/>
+</g>
+<g class="light" fill="#86aaed">
+<ellipse cx="500" cy="225" rx="50" ry="12" transform="rotate(-40 500 225)"/>
+<ellipse cx="130" cy="290" rx="44" ry="10" transform="rotate(35 130 290)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="310" cy="135" r="72"/>
+<ellipse cx="735" cy="318" rx="30" ry="50" transform="rotate(30 735 318)"/>
+</g>
+<g class="navy" fill="#232f39">
+<rect x="0" y="16" width="1000" height="8"/>
+<rect x="0" y="426" width="1000" height="8"/>
+<circle cx="310" cy="135" r="72" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="310" cy="135" r="20"/>
+<ellipse cx="735" cy="318" rx="30" ry="50" transform="rotate(30 735 318)" fill="none" stroke="#232f39" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

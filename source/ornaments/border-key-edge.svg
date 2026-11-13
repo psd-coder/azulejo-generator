@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300">
+<g class="blue" fill="#3a66be">
+<path d="M 0 250 L 1000 250 M 25 250 L 25 50 L 225 50 L 225 190 L 90 190 L 90 115 L 160 115 M 275 250 L 275 50 L 475 50 L 475 190 L 340 190 L 340 115 L 410 115 M 525 250 L 525 50 L 725 50 L 725 190 L 590 190 L 590 115 L 660 115 M 775 250 L 775 50 L 975 50 L 975 190 L 840 190 L 840 115 L 910 115" fill="none" stroke="#3a66be" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+</g>
+</svg>

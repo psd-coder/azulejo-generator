@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="18" width="1000" height="16"/>
+<rect x="0" y="186" width="1000" height="16"/>
+<path d="M 125 60 L 165 102 L 125 144 L 85 102 Z"/>
+<path d="M 375 60 L 415 102 L 375 144 L 335 102 Z"/>
+<path d="M 625 60 L 665 102 L 625 144 L 585 102 Z"/>
+<path d="M 875 60 L 915 102 L 875 144 L 835 102 Z"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<rect x="0" y="0" width="1000" height="210"/>
+<path d="M 62.5 210 L 62.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="62.5" cy="305" r="20"/>
+<ellipse cx="62.5" cy="415" rx="36" ry="92"/>
+<path d="M 187.5 210 L 187.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="187.5" cy="305" r="20"/>
+<ellipse cx="187.5" cy="415" rx="36" ry="92"/>
+<path d="M 312.5 210 L 312.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="312.5" cy="305" r="20"/>
+<ellipse cx="312.5" cy="415" rx="36" ry="92"/>
+<path d="M 437.5 210 L 437.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="437.5" cy="305" r="20"/>
+<ellipse cx="437.5" cy="415" rx="36" ry="92"/>
+<path d="M 562.5 210 L 562.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="562.5" cy="305" r="20"/>
+<ellipse cx="562.5" cy="415" rx="36" ry="92"/>
+<path d="M 687.5 210 L 687.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="687.5" cy="305" r="20"/>
+<ellipse cx="687.5" cy="415" rx="36" ry="92"/>
+<path d="M 812.5 210 L 812.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="812.5" cy="305" r="20"/>
+<ellipse cx="812.5" cy="415" rx="36" ry="92"/>
+<path d="M 937.5 210 L 937.5 300" fill="none" stroke="#f4b50b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="937.5" cy="305" r="20"/>
+<ellipse cx="937.5" cy="415" rx="36" ry="92"/>
+</g>
+<g class="navy" fill="#232f39">
+<rect x="0" y="207" width="1000" height="6"/>
+<ellipse cx="62.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 48.5 360 L 48.5 480 M 76.5 360 L 76.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 210 A 62.5 55 0 0 0 125 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="187.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 173.5 360 L 173.5 480 M 201.5 360 L 201.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 125 210 A 62.5 55 0 0 0 250 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="312.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 298.5 360 L 298.5 480 M 326.5 360 L 326.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 250 210 A 62.5 55 0 0 0 375 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="437.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 423.5 360 L 423.5 480 M 451.5 360 L 451.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 375 210 A 62.5 55 0 0 0 500 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="562.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 548.5 360 L 548.5 480 M 576.5 360 L 576.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 500 210 A 62.5 55 0 0 0 625 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="687.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 673.5 360 L 673.5 480 M 701.5 360 L 701.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625 210 A 62.5 55 0 0 0 750 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="812.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 798.5 360 L 798.5 480 M 826.5 360 L 826.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 750 210 A 62.5 55 0 0 0 875 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="937.5" cy="415" rx="36" ry="92" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 923.5 360 L 923.5 480 M 951.5 360 L 951.5 480" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 875 210 A 62.5 55 0 0 0 1000 210" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

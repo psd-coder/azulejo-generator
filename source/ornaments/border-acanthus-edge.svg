@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="26" width="1000" height="20"/>
+<rect x="0" y="754" width="1000" height="20"/>
+<path d="M 0 400 C 300 150 700 650 1000 400" fill="none" stroke="#3a66be" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="-64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(270 330) scale(1 1) rotate(-42 -64.64 -71.79)"/>
+<ellipse cx="0" cy="-96.6" rx="34.5" ry="92" transform="translate(270 330) scale(1 1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(270 330) scale(1 1) rotate(42 64.64 -71.79)"/>
+<circle cx="0" cy="-18.4" r="39.1" transform="translate(270 330) scale(1 1)"/>
+<ellipse cx="-64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(730 470) scale(1 -1) rotate(-42 -64.64 -71.79)"/>
+<ellipse cx="0" cy="-96.6" rx="34.5" ry="92" transform="translate(730 470) scale(1 -1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(730 470) scale(1 -1) rotate(42 64.64 -71.79)"/>
+<circle cx="0" cy="-18.4" r="39.1" transform="translate(730 470) scale(1 -1)"/>
+</g>
+<g class="light" fill="#86aaed">
+<ellipse cx="-64.64" cy="-71.79" rx="13.8" ry="59.8" transform="translate(270 330) scale(1 1) rotate(-42 -64.64 -71.79)"/>
+<ellipse cx="0" cy="-96.6" rx="13.8" ry="59.8" transform="translate(270 330) scale(1 1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="13.8" ry="59.8" transform="translate(270 330) scale(1 1) rotate(42 64.64 -71.79)"/>
+<ellipse cx="-64.64" cy="-71.79" rx="13.8" ry="59.8" transform="translate(730 470) scale(1 -1) rotate(-42 -64.64 -71.79)"/>
+<ellipse cx="0" cy="-96.6" rx="13.8" ry="59.8" transform="translate(730 470) scale(1 -1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="13.8" ry="59.8" transform="translate(730 470) scale(1 -1) rotate(42 64.64 -71.79)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="0" cy="-18.4" r="18.4" transform="translate(270 330) scale(1 1)"/>
+<circle cx="0" cy="-18.4" r="18.4" transform="translate(730 470) scale(1 -1)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="0" cy="-207" r="16.1" transform="translate(270 330) scale(1 1)"/>
+<circle cx="0" cy="-207" r="16.1" transform="translate(730 470) scale(1 -1)"/>
+<circle cx="500" cy="400" r="22"/>
+<circle cx="0" cy="400" r="16"/>
+<circle cx="1000" cy="400" r="16"/>
+</g>
+<g class="navy" fill="#232f39">
+<ellipse cx="-64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(270 330) scale(1 1) rotate(-42 -64.64 -71.79)" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="0" cy="-96.6" rx="34.5" ry="92" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round" transform="translate(270 330) scale(1 1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(270 330) scale(1 1) rotate(42 64.64 -71.79)" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="-64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(730 470) scale(1 -1) rotate(-42 -64.64 -71.79)" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="0" cy="-96.6" rx="34.5" ry="92" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round" transform="translate(730 470) scale(1 -1)"/>
+<ellipse cx="64.64" cy="-71.79" rx="34.5" ry="92" transform="translate(730 470) scale(1 -1) rotate(42 64.64 -71.79)" fill="none" stroke="#232f39" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

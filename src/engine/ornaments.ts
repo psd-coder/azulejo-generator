@@ -7,6 +7,12 @@ export const BORDERS = {
   lilies: { label: "Fleur-de-lis band", width: 0.5 },
   wanli: { label: "Wan-Li panels", width: 0.55 },
   checker: { label: "Checker band", width: 0.25 },
+  acanthus: { label: "Acanthus scroll", width: 0.8 },
+  fringe: { label: "Altar-cloth fringe", width: 0.6 },
+  nouveau: { label: "Art Nouveau floral", width: 0.45 },
+  rope: { label: "Twisted rope", width: 0.25 },
+  strap: { label: "Strapwork", width: 0.55 },
+  key: { label: "Greek key", width: 0.3 },
 } as const;
 
 export type BorderId = keyof typeof BORDERS;
@@ -22,6 +28,12 @@ export const MOTIFS = {
   ox: { label: "Ox-head", joined: true },
   spider: { label: "Spider", joined: true },
   lily: { label: "Fleur-de-lis", joined: true },
+  carnation: { label: "Carnation", joined: true },
+  fret: { label: "Mock fret", joined: true },
+  leaf: { label: "Leaf", joined: false },
+  star: { label: "Little star", joined: true },
+  halfstar: { label: "Half star", joined: true },
+  dot: { label: "Dot", joined: true },
 } as const;
 
 export type MotifId = keyof typeof MOTIFS;

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 60 60 Q 170 140 300 300" fill="none" stroke="#3a66be" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="499.73" cy="289.53" rx="120" ry="200" transform="rotate(87 499.73 289.53)"/>
+<ellipse cx="490.92" cy="490.92" rx="150" ry="270" transform="rotate(135 490.92 490.92)"/>
+<ellipse cx="289.53" cy="499.73" rx="120" ry="200" transform="rotate(183 289.53 499.73)"/>
+</g>
+<g class="light" fill="#86aaed">
+<ellipse cx="499.73" cy="289.53" rx="54" ry="140" transform="rotate(87 499.73 289.53)"/>
+<ellipse cx="490.92" cy="490.92" rx="67.5" ry="189" transform="rotate(135 490.92 490.92)"/>
+<ellipse cx="289.53" cy="499.73" rx="54" ry="140" transform="rotate(183 289.53 499.73)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 300 300 L 639.53 282.21" fill="none" stroke="#0c3589" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 300 300 L 624.56 624.56" fill="none" stroke="#0c3589" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 300 300 L 282.21 639.53" fill="none" stroke="#0c3589" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

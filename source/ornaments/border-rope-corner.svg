@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 250" width="250" height="250">
+<g class="blue" fill="#3a66be">
+<circle cx="125" cy="125" r="80"/>
+</g>
+<g class="light" fill="#86aaed">
+<circle cx="125" cy="125" r="46"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="125" cy="125" r="18"/>
+</g>
+<g class="navy" fill="#232f39">
+<circle cx="125" cy="125" r="80" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

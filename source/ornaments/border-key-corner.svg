@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+<g class="blue" fill="#3a66be">
+<rect x="50" y="50" width="200" height="200" fill="none" stroke="#3a66be" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+<rect x="110" y="110" width="80" height="80" fill="none" stroke="#3a66be" stroke-width="20" stroke-linecap="square" stroke-linejoin="miter"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="150" cy="150" r="14"/>
+</g>
+</svg>

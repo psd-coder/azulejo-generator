@@ -174,6 +174,36 @@
     "fleur-de-lis corners and border": {
       patch: { grid: { cols: 4, rows: 2 }, sprigs: { motif: "lily" }, panel: { border: "lilies" } },
     },
+    "acanthus border, carnation corners": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "acanthus" },
+        sprigs: { motif: "carnation" },
+      },
+    },
+    "altar-cloth fringe, fret corners": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "fringe" }, sprigs: { motif: "fret" } },
+    },
+    "Art Nouveau border, inset leaves": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "nouveau" },
+        sprigs: { motif: "leaf" },
+      },
+    },
+    "rope border, little stars": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "rope" }, sprigs: { motif: "star" } },
+    },
+    "strapwork border, half stars": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "strap" },
+        sprigs: { motif: "halfstar" },
+      },
+    },
+    "Greek key border, dots": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "key" }, sprigs: { motif: "dot" } },
+    },
     "density 1x": { patch: { export: { density: 1 } } },
     "density 3x": { patch: { export: { density: 3 } } },
     "side walls fill the width": {
