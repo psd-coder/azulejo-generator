@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { blankTile, DEFAULTS, SCHEMA, type Settings } from "../engine/settings";
 
 export type Field = {
@@ -10,9 +11,30 @@ export type Field = {
 };
 export type FolderFields = Record<string, Field>;
 
-// `rejected` lists the values that kept their default because their type or range was wrong.
-export type Parsed =
-  { ok: true; settings: Settings; rejected: string[] } | { ok: false; error: string };
+// A logo image: SVG text, or a data URL of a raster image.
+const LogoFileSchema = v.object({
+  name: v.string(),
+  source: v.pipe(
+    v.string(),
+    v.check(
+      (source) => source.startsWith("data:image/") || /^\s*(<\?xml|<svg)/.test(source),
+      "must be SVG text or a data:image/ URL",
+    ),
+  ),
+});
+export type LogoFile = v.InferOutput<typeof LogoFileSchema>;
+
+// Logos by the id that the tiles refer to them by.
+export const LogosSchema = v.record(v.string(), LogoFileSchema);
+export type Logos = v.InferOutput<typeof LogosSchema>;
+
+const ConfigSchema = v.object({
+  version: v.literal(1),
+  settings: v.unknown(),
+  logos: LogosSchema,
+});
+
+export type Parsed<TValue> = { ok: true; value: TValue } | { ok: false; error: string };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -33,85 +55,99 @@ export function growTiles(settings: Settings): void {
   }
 }
 
-function fieldError(path: string, value: unknown, fallback: unknown, field: Field | undefined) {
-  if (typeof value !== typeof fallback) return `${path} must be a ${typeof fallback}`;
-  if (typeof fallback === "string" && HEX.test(fallback) && !HEX.test(String(value))) {
-    return `${path} must be a colour like #1a2b3c`;
+// The value schema of one setting. The type comes from its default, and the range or options
+// from its field.
+function valueSchema(fallback: unknown, field: Field | undefined): v.GenericSchema {
+  const options = field?.options;
+  if (options) {
+    const values = Object.values(options);
+    return v.custom((value) => values.includes(value), `must be one of ${values.join(", ")}`);
   }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) return `${path} must be a finite number`;
-    if (field?.min !== undefined && value < field.min)
-      return `${path} must be ${field.min} or more`;
-    if (field?.max !== undefined && value > field.max)
-      return `${path} must be ${field.max} or less`;
+  if (typeof fallback === "number") {
+    const checks: v.GenericPipeItem<number>[] = [v.finite("must be a finite number")];
+    if (field?.min !== undefined)
+      checks.push(v.minValue(field.min, `must be ${field.min} or more`));
+    if (field?.max !== undefined)
+      checks.push(v.maxValue(field.max, `must be ${field.max} or less`));
+    return v.pipe(v.number("must be a number"), ...checks);
   }
-  if (field?.options && !Object.values(field.options).includes(value)) {
-    return `${path} must be one of ${Object.values(field.options).join(", ")}`;
+  if (typeof fallback === "boolean") return v.boolean("must be true or false");
+  if (typeof fallback === "string" && HEX.test(fallback)) {
+    return v.pipe(v.string("must be a colour"), v.regex(HEX, "must be a colour like #1a2b3c"));
   }
-  return null;
+  return v.string("must be a string");
 }
 
-// Copies the values of `input` that `target` has a key for into `target`, and lists the
-// values whose type or range does not fit.
-function mergeFields(
-  target: Record<string, unknown>,
-  input: unknown,
-  fields: FolderFields,
-  path: string,
-  errors: string[],
-): void {
-  if (input === undefined) return;
-  if (!isRecord(input)) {
-    errors.push(`${path} must be an object`);
-    return;
-  }
-  for (const [key, fallback] of Object.entries(target)) {
-    if (!(key in input) || isRecord(fallback)) continue;
-    const error = fieldError(`${path}.${key}`, input[key], fallback, fields[key]);
-    if (error) errors.push(error);
-    else target[key] = input[key];
-  }
-}
-
-function mergeTiles(settings: Settings, input: unknown, errors: string[]): void {
-  if (input === undefined) return;
-  if (!Array.isArray(input)) {
-    errors.push("tiles must be an array");
-    return;
-  }
-  const { style: styleSchema, fields } = SCHEMA.tiles;
-  settings.tiles = input.map((entry: unknown, i) => {
-    const tile = blankTile(settings);
-    mergeFields(tile, entry, fields, `tiles[${i}]`, errors);
-    if (isRecord(entry)) {
-      mergeFields(tile.style, entry["style"], styleSchema.fields, `tiles[${i}].style`, errors);
-    }
-    return tile;
+// The values of a folder of settings. A missing value takes its default. In a lenient folder, a
+// wrong value takes its default too, and in a strict one it is an issue.
+function folderEntries(defaults: object, fields: FolderFields, lenient: boolean) {
+  const entries = Object.entries(defaults).map(([key, fallback]: [string, unknown]) => {
+    const value = v.optional(valueSchema(fallback, fields[key]), fallback);
+    return [key, lenient ? v.fallback(value, fallback) : value] as const;
   });
+  return Object.fromEntries(entries);
 }
 
-// Settings from any parsed JSON value: every key of DEFAULTS that the value lacks or gets
-// wrong keeps its default, and keys that DEFAULTS lacks are dropped.
-export function mergeSettings(input: unknown): Parsed {
-  if (!isRecord(input)) return { ok: false, error: "The config must be a JSON object." };
-  const settings = structuredClone(DEFAULTS);
-  const errors: string[] = [];
-  const root: Record<string, unknown> = settings;
-  const schema: Record<string, { fields: FolderFields }> = SCHEMA;
-  for (const [key, folder] of Object.entries(root)) {
-    const fields = schema[key]?.fields;
-    if (key !== "tiles" && isRecord(folder) && fields) {
-      mergeFields(folder, input[key], fields, key, errors);
-    }
-  }
-  mergeTiles(settings, input["tiles"], errors);
+const folderSchema = (defaults: object, fields: FolderFields, lenient: boolean) =>
+  v.object(folderEntries(defaults, fields, lenient), "must be an object");
+
+function tilesSchema(lenient: boolean): v.GenericSchema {
+  const { style, ...tile } = blankTile(DEFAULTS);
+  const tileSchema = v.object(
+    {
+      ...folderEntries(tile, SCHEMA.tiles.fields, lenient),
+      style: v.optional(folderSchema(style, SCHEMA.tiles.style.fields, lenient), {}),
+    },
+    "must be an object",
+  );
+  return v.array(lenient ? v.fallback(tileSchema, () => blankTile(DEFAULTS)) : tileSchema);
+}
+
+// The settings schema. It is built from DEFAULTS and SCHEMA, which the schema check of the
+// development build keeps in step, so its output has the shape of Settings.
+function settingsSchema(lenient: boolean): v.GenericSchema<unknown, Settings> {
+  const schemas: Record<string, { fields: FolderFields }> = SCHEMA;
+  const entries = Object.entries(DEFAULTS).map(([key, defaults]: [string, unknown]) => {
+    if (key === "tiles") return [key, v.optional(tilesSchema(lenient), DEFAULTS.tiles)] as const;
+    const fields = schemas[key]?.fields;
+    if (!isRecord(defaults) || !fields) throw new Error(`SCHEMA lacks the ${key} folder`);
+    const folder = v.optional(folderSchema(defaults, fields, lenient), {});
+    return [key, lenient ? v.fallback(folder, () => structuredClone(defaults)) : folder] as const;
+  });
+  // The schema is built at runtime from the two objects, so the compiler cannot follow its type.
+  return v.object(Object.fromEntries(entries)) as unknown as v.GenericSchema<unknown, Settings>;
+}
+
+const strictSettings = settingsSchema(false);
+const lenientSettings = settingsSchema(true);
+
+const issueText = (issues: v.BaseIssue<unknown>[]) =>
+  issues.map((issue) => `${v.getDotPath(issue) ?? "config"} ${issue.message}`).join("; ");
+
+function finish(settings: Settings): Settings {
   settings.grid.cols = Math.round(settings.grid.cols);
   settings.grid.rows = Math.round(settings.grid.rows);
   growTiles(settings);
-  return { ok: true, settings, rejected: errors };
+  return settings;
 }
 
-export function parseSettings(text: string): Parsed {
+// Settings that any wrong value rejects, with every issue in the error.
+export function parseSettings(input: unknown): Parsed<Settings> {
+  const result = v.safeParse(strictSettings, input);
+  if (!result.success) return { ok: false, error: issueText(result.issues) };
+  return { ok: true, value: finish(result.output) };
+}
+
+// Settings in which every wrong value keeps its default. `rejected` lists those values.
+export function repairSettings(input: unknown): { settings: Settings; rejected: string } {
+  const strict = v.safeParse(strictSettings, input);
+  const rejected = strict.success ? "" : issueText(strict.issues);
+  return { settings: finish(v.parse(lenientSettings, input)), rejected };
+}
+
+export type Config = { settings: Settings; logos: Logos };
+
+export function parseConfig(text: string): Parsed<Config> {
   let input: unknown;
   try {
     input = JSON.parse(text);
@@ -119,5 +155,20 @@ export function parseSettings(text: string): Parsed {
     if (!(error instanceof SyntaxError)) throw error;
     return { ok: false, error: `The config is not valid JSON: ${error.message}` };
   }
-  return mergeSettings(input);
+  const config = v.safeParse(ConfigSchema, input);
+  if (!config.success) return { ok: false, error: issueText(config.issues) };
+  const settings = parseSettings(config.output.settings);
+  if (!settings.ok) return settings;
+  return { ok: true, value: { settings: settings.value, logos: config.output.logos } };
+}
+
+// The config file keeps only the logos that a tile uses.
+export function configText(settings: Settings, logos: Logos): string {
+  const used = Object.entries(logos).filter(([id]) => settings.tiles.some((t) => t.logo === id));
+  const config: v.InferInput<typeof ConfigSchema> = {
+    version: 1,
+    settings,
+    logos: Object.fromEntries(used),
+  };
+  return `${JSON.stringify(config, null, 2)}\n`;
 }

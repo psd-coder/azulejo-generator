@@ -1,11 +1,5 @@
-import { loadImage } from "../images";
-import type { Upload } from "./state";
-
-const UPLOAD_ID = "upload-";
-
-export function isUploadId(id: string): boolean {
-  return id.startsWith(UPLOAD_ID);
-}
+import { imageUrl, loadImage } from "../images";
+import type { LogoFile } from "./settings-io";
 
 function dataUrlOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -20,17 +14,17 @@ function dataUrlOf(blob: Blob): Promise<string> {
 }
 
 // A logo file that the image control picked. The control gives an image with a blob URL
-// that ends in `#<file name>`. The engine takes data URLs, which keep working after the blob
-// URL is revoked.
+// that ends in `#<file name>`. An SVG is kept as its text, and other images as data URLs.
 export async function pickTileLogo(
   image: HTMLImageElement,
-): Promise<{ id: string; upload: Upload }> {
+): Promise<{ id: string; logo: LogoFile }> {
   const hash = image.src.indexOf("#");
   const url = hash < 0 ? image.src : image.src.slice(0, hash);
   const name = hash < 0 ? "logo" : decodeURIComponent(image.src.slice(hash + 1));
   const response = await fetch(url);
-  const source = await dataUrlOf(await response.blob());
+  const blob = await response.blob();
   URL.revokeObjectURL(url);
-  await loadImage(source);
-  return { id: `${UPLOAD_ID}${Date.now().toString(36)}`, upload: { name, source } };
+  const source = blob.type === "image/svg+xml" ? await blob.text() : await dataUrlOf(blob);
+  await loadImage(imageUrl(source));
+  return { id: `logo-${Date.now().toString(36)}`, logo: { name, source } };
 }

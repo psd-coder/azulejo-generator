@@ -6,7 +6,7 @@ import { Pane, type FolderApi } from "tweakpane";
 import { SCHEMA, type Settings } from "../engine/settings";
 import { addFields } from "./pane-fields";
 import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
-import { $settings, $uploads } from "./state";
+import { $logos, $saveProblem, $settings } from "./state";
 import { buildTileFolders, showGridTiles, type TileFolders } from "./tile-folders";
 import { pickTileLogo } from "./uploads";
 
@@ -58,16 +58,16 @@ const AzSettings = define("az-settings")
     const tileFolders: TileFolders = {
       folder: tilesFolder,
       model,
-      uploads: $uploads.get(),
+      logos: $logos.get(),
       commit,
       pick: (index, image) => {
         $notice.set("");
         pickTileLogo(image).then(
-          ({ id, upload }) => {
+          ({ id, logo }) => {
             const tile = model.tiles[index];
             if (!tile) return;
             tile.logo = id;
-            $uploads.set({ ...$uploads.get(), [id]: upload });
+            $logos.set({ ...$logos.get(), [id]: logo });
             commit();
           },
           (error: unknown) => {
@@ -79,11 +79,11 @@ const AzSettings = define("az-settings")
     };
 
     function rebuildTiles() {
-      tileFolders.uploads = $uploads.get();
+      tileFolders.logos = $logos.get();
       buildTileFolders(tileFolders);
     }
 
-    // Settings that another component replaced, such as Apply JSON or Reset.
+    // Settings that another component replaced, such as Load config or Reset.
     function importSettings(settings: Settings) {
       const next: Record<string, unknown> = structuredClone(settings);
       for (const [key, folder] of Object.entries(root)) {
@@ -95,12 +95,12 @@ const AzSettings = define("az-settings")
       pane.refresh();
     }
 
-    ctx.effect($uploads, rebuildTiles);
+    ctx.effect($logos, rebuildTiles);
     ctx.effect($settings, (settings) => {
       if (!sameSettings(model, settings)) importSettings(settings);
     });
-    ctx.effect($notice, (text) => {
-      notice.textContent = text;
-      notice.hidden = !text;
+    ctx.effect([$notice, $saveProblem], (...texts) => {
+      notice.textContent = texts.filter(Boolean).join(" ");
+      notice.hidden = !notice.textContent;
     });
   });

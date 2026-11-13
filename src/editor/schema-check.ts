@@ -1,5 +1,5 @@
 import { blankTile, DEFAULTS, SCHEMA } from "../engine/settings";
-import { mergeSettings } from "./settings-io";
+import { parseSettings } from "./settings-io";
 
 function compareKeys(path: string, settings: object, schema: object, problems: string[]): void {
   const settingKeys = Object.keys(settings);
@@ -26,9 +26,8 @@ function checkSchema(): void {
   const { style, ...tile } = blankTile(DEFAULTS);
   compareKeys("tiles[].", tile, tileSchema.fields, problems);
   compareKeys("tiles[].style.", style, tileSchema.style.fields, problems);
-  const parsed = mergeSettings(structuredClone(DEFAULTS));
-  const rejected = parsed.ok ? parsed.rejected : [parsed.error];
-  if (rejected.length) problems.push(`DEFAULTS do not pass SCHEMA: ${rejected.join("; ")}`);
+  const parsed = parseSettings(structuredClone(DEFAULTS));
+  if (!parsed.ok) problems.push(`DEFAULTS do not pass SCHEMA: ${parsed.error}`);
   if (problems.length) throw new Error(`DEFAULTS and SCHEMA disagree:\n${problems.join("\n")}`);
 }
 

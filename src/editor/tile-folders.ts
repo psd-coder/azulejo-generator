@@ -1,19 +1,17 @@
 import { FolderApi } from "tweakpane";
-import { assets } from "../assets";
 import { clamp } from "../engine/math";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
-import { svgUrl } from "../images";
+import { imageUrl } from "../images";
 import { addFields } from "./pane-fields";
-import { gridSize } from "./settings-io";
-import { $sharedLabelSize, type Upload } from "./state";
-import { isUploadId } from "./uploads";
+import { gridSize, type Logos } from "./settings-io";
+import { $sharedLabelSize } from "./state";
 
 const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
 
 export type TileFolders = {
   folder: FolderApi;
   model: Settings;
-  uploads: Record<string, Upload>;
+  logos: Logos;
   commit: () => void;
   pick: (index: number, image: HTMLImageElement) => void;
 };
@@ -21,32 +19,31 @@ export type TileFolders = {
 export const tileTitle = (tile: TileSettings, index: number) =>
   tile.label.replace(/\s+/g, " ").trim() || `Tile ${index + 1}`;
 
-function imageOf(logo: string, uploads: Record<string, Upload>): string {
-  const builtIn = assets.logos[logo];
-  if (builtIn !== undefined) return builtIn.startsWith("data:") ? builtIn : svgUrl(builtIn);
-  return uploads[logo]?.source ?? "placeholder";
+function imageOf(logo: string, logos: Logos): string {
+  const file = logos[logo];
+  return file ? imageUrl(file.source) : "placeholder";
 }
 
-function logoOptions(logo: string, uploads: Record<string, Upload>): Record<string, string> {
+// The logos of the config by file name. A name that two logos share gets a number.
+function logoOptions(logo: string, logos: Logos): Record<string, string> {
   const options: Record<string, string> = { none: "" };
-  for (const id of Object.keys(assets.logos)) options[id] = id;
-  Object.entries(uploads).forEach(([id, upload], i) => {
-    options[`Upload ${i + 1}: ${upload.name}`] = id;
-  });
-  if (logo && !Object.values(options).includes(logo)) {
-    options[isUploadId(logo) ? "Missing upload" : `Missing: ${logo}`] = logo;
+  for (const [id, file] of Object.entries(logos)) {
+    let name = file.name;
+    for (let n = 2; name in options; n++) name = `${file.name} ${n}`;
+    options[name] = id;
   }
+  if (logo && !Object.values(options).includes(logo)) options["Missing logo"] = logo;
   return options;
 }
 
 function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, expanded: boolean) {
-  const { model, uploads, commit } = folders;
+  const { model, logos, commit } = folders;
   const { fields, style: styleSchema } = SCHEMA.tiles;
   const folder = folders.folder.addFolder({ title: tileTitle(tile, index), expanded });
 
   // The image control holds an image element after a pick, so it edits a copy of the logo
   // and `pick` turns the file into a logo id.
-  const proxy: { image: string | HTMLImageElement } = { image: imageOf(tile.logo, uploads) };
+  const proxy: { image: string | HTMLImageElement } = { image: imageOf(tile.logo, logos) };
   const image = folder.addBinding(proxy, "image", {
     label: fields.logo.label,
     view: "input-image",
@@ -60,9 +57,12 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
   });
 
   folder
-    .addBinding(tile, "logo", { label: "Built-in logo", options: logoOptions(tile.logo, uploads) })
+    .addBinding(tile, "logo", {
+      label: "Logo of the config",
+      options: logoOptions(tile.logo, logos),
+    })
     .on("change", () => {
-      proxy.image = imageOf(tile.logo, uploads);
+      proxy.image = imageOf(tile.logo, logos);
       image.refresh();
       commit();
     });

@@ -162,6 +162,9 @@
         position: absolute;
         display: block;
       }
+      .sheet canvas[data-border] {
+        outline: 1px dashed #d6336c;
+      }
       .sheet canvas[hidden] {
         display: none;
       }
@@ -191,7 +194,7 @@
             </div>
           </div>
           <div class="bar">
-            <label><input type="checkbox" data-ref="guides" checked /> Page guides</label>
+            <label><input type="checkbox" data-ref="border" checked /> Image border</label>
             <div
               class="zoom"
               title="Pinch or Ctrl+scroll to zoom, drag or scroll to pan, double-click to fit"

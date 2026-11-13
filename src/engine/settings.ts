@@ -11,26 +11,24 @@ export const FONTS = [
 ] as const;
 export type EdgeProfile = "facet" | "round";
 
-export type GridSettings = { cols: number; rows: number; seed: number };
+// `width` is in CSS pixels, and the export has `ratio` image pixels for each of them.
+export type ImageSettings = { width: number; ratio: number; background: Hex; transparent: boolean };
 
-export type HeroSettings = {
+export type GridSettings = { cols: number; rows: number; tileRatio: number; seed: number };
+
+// The wall sizes are in CSS pixels. The fade runs over a share of the wall on each side.
+export type WallSettings = {
   top: number;
-  band: number;
-  wallTop: boolean;
-  wallRight: boolean;
-  wallBottom: boolean;
-  wallLeft: boolean;
+  right: number;
   bottom: number;
-  frameOut: number;
-  tileRatio: number;
-  pageColor: Hex;
-  transparent: boolean;
+  left: number;
   fadeStart: number;
   fadeEnd: number;
-  outerOpacity: number;
-  outerCorners: boolean;
-  shadow: number;
+  opacity: number;
+  sprigs: boolean;
 };
+
+export type PanelSettings = { shadow: number };
 
 export type TextureSettings = {
   size: number;
@@ -196,8 +194,10 @@ export type TileSettings = {
 };
 
 export type Settings = {
+  image: ImageSettings;
   grid: GridSettings;
-  hero: HeroSettings;
+  wall: WallSettings;
+  panel: PanelSettings;
   texture: TextureSettings;
   glaze: GlazeSettings;
   shape: ShapeSettings;
@@ -259,25 +259,19 @@ export const blankTile = (settings: Settings): TileSettings =>
   tile("", "", settings.logo, settings.label);
 
 export const DEFAULTS: Settings = {
-  grid: { cols: 6, rows: 1, seed: 1 },
-  hero: {
-    top: 9.75,
-    band: 0.9,
-    wallTop: true,
-    wallRight: true,
-    wallBottom: true,
-    wallLeft: true,
-    bottom: 0,
-    frameOut: 0,
-    tileRatio: 100,
-    pageColor: "#f2ecde",
-    transparent: true,
+  image: { width: 1200, ratio: 2, background: "#f2ecde", transparent: true },
+  grid: { cols: 3, rows: 3, tileRatio: 100, seed: 1 },
+  wall: {
+    top: 120,
+    right: 120,
+    bottom: 120,
+    left: 120,
     fadeStart: 0,
     fadeEnd: 1,
-    outerOpacity: 1,
-    outerCorners: false,
-    shadow: 0,
+    opacity: 1,
+    sprigs: false,
   },
+  panel: { shadow: 0 },
   texture: { size: 384, tone: 0, relief: 2, grain: 0.2, wrinkles: 0.3 },
   glaze: {
     color: "#f8ebd3",
@@ -375,14 +369,7 @@ export const DEFAULTS: Settings = {
   sprigs: { size: 0.27, sizeJitter: 0.03, rotate: 0.04, inset: 0.035, insetJitter: 0.012 },
   logo: LOGO,
   label: LABEL,
-  tiles: [
-    tile("nanotags", "nanotags"),
-    tile("typed-channel", "typed-channel"),
-    tile("nanostores-devtools", "nanostores-devtools"),
-    tile("astro-pigment", "astro-pigment"),
-    tile("datavolve", "datavolve"),
-    tile("harmonizer", "Harmonizer"),
-  ],
+  tiles: Array.from({ length: 9 }, () => tile("", "")),
 };
 
 export type RangeField = { label: string; min: number; max: number; step: number; hint?: string };
@@ -431,41 +418,17 @@ const FONT_FIELD: OptionsField<string> = {
 };
 
 export const SCHEMA: Schema = {
-  hero: {
-    title: "Layout",
+  image: {
+    title: "Image",
     expanded: true,
     fields: {
-      top: {
-        ...range("Top offset, % of column", 0, 40, 0.25),
-        hint: "The header of the site ends this far below the outer edge of the top wall, and the image moves up behind it. When the fade cuts the wall short, the frontmatter offset is smaller by the cut part.",
+      width: {
+        ...range("Width, CSS px", 320, 4000, 1),
+        hint: "The walls on the left and right stretch by a few pixels, so the image has this width exactly. Without side walls the image is as wide as the panel.",
       },
-      band: {
-        ...range("Wall around frame, tiles", 0, 1, 0.01),
-        hint: "How far the wall reaches beyond the frame on each side that has a wall, as a share of a tile. The fade cuts the image shorter when it ends before this.",
-      },
-      wallTop: { label: "Wall above frame" },
-      wallRight: { label: "Wall right of frame" },
-      wallBottom: { label: "Wall below frame" },
-      wallLeft: { label: "Wall left of frame" },
-      bottom: {
-        ...range("Bottom offset, % of column", 0, 40, 0.25),
-        hint: "The site ends the hero this much above the bottom of the image and cuts off the part below. The page below the hero starts higher by the same amount.",
-      },
-      frameOut: range("Frame outside column, %", 0, 100, 1),
-      tileRatio: range("Tile height, %", 60, 140, 1),
-      pageColor: { label: "Page colour" },
+      ratio: range("Export ratio", 1, 3, 1),
+      background: { label: "Background colour" },
       transparent: { label: "Transparent around the panel" },
-      fadeStart: {
-        ...range("Fade start, share of wall", 0, 1, 0.01),
-        hint: "The wall starts to fade out at this share of the wall around the frame, counted from the frame.",
-      },
-      fadeEnd: {
-        ...range("Fade end, share of wall", 0, 1, 0.01),
-        hint: "The wall has faded out fully at this share of the wall around the frame. The image ends there.",
-      },
-      outerOpacity: range("Wall opacity", 0, 1, 0.01),
-      outerCorners: { label: "Sprigs on wall tiles" },
-      shadow: range("Panel shadow", 0, 0.6, 0.01),
     },
   },
   grid: {
@@ -474,7 +437,35 @@ export const SCHEMA: Schema = {
     fields: {
       cols: range("Columns", 2, 8, 1),
       rows: range("Rows", 1, 5, 1),
+      tileRatio: range("Tile height, %", 60, 140, 1),
       seed: range("Seed", 1, 9999, 1),
+    },
+  },
+  wall: {
+    title: "Wall",
+    expanded: true,
+    fields: {
+      top: range("Top, CSS px", 0, 1000, 1),
+      right: range("Right, CSS px", 0, 1000, 1),
+      bottom: range("Bottom, CSS px", 0, 1000, 1),
+      left: range("Left, CSS px", 0, 1000, 1),
+      fadeStart: {
+        ...range("Fade start, share of wall", 0, 1, 0.01),
+        hint: "The wall starts to fade out at this share of the wall on each side, counted from the frame.",
+      },
+      fadeEnd: {
+        ...range("Fade end, share of wall", 0, 1, 0.01),
+        hint: "The wall has faded out fully at this share of the wall on each side.",
+      },
+      opacity: range("Opacity", 0, 1, 0.01),
+      sprigs: { label: "Sprigs on wall tiles" },
+    },
+  },
+  panel: {
+    title: "Panel",
+    expanded: true,
+    fields: {
+      shadow: range("Shadow", 0, 0.6, 0.01),
     },
   },
   tiles: {

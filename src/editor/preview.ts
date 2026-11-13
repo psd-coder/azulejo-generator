@@ -1,22 +1,19 @@
 import { atom, computed, onSet } from "nanostores";
 import { define } from "nanotags";
 import type { Assets } from "../assets";
-import { heroOffsets, layout, PAGE_COLUMN, type Layout } from "../engine/geometry";
+import { layout, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
 import type { Settings } from "../engine/settings";
 import { renderPreview } from "../worker/client";
 import type { PreviewTexture } from "../worker/protocol";
 import { gridSize } from "./settings-io";
-import { $assets, $settings, $sharedLabelSize, savedSettingsProblem } from "./state";
-import { isUploadId } from "./uploads";
+import { $assets, $settings, $sharedLabelSize, savedProblems } from "./state";
 
 declare global {
   interface HTMLElementTagNameMap {
     "az-preview": InstanceType<typeof AzPreview>;
   }
 }
-
-const GUIDE_COLOR = "#d6336c";
 
 const FAST_SCALE = 0.3;
 
@@ -44,7 +41,7 @@ type Report = { details: string[]; warnings: string[] };
 
 // A finished render with the settings, assets, scale and layout it was made from. The settings
 // may have moved on while it rendered. `texture` is an object URL of the texture image, or null
-// when the page shows the page colour only. `target` is the scale of the sharp pass.
+// when the page shows the background colour only. `target` is the scale of the sharp pass.
 type Shown = {
   image: ImageBitmap;
   texture: string | null;
@@ -100,13 +97,13 @@ function storedFlag(key: string, fallback: boolean) {
   return $option;
 }
 
-const $guides = storedFlag("azulejo-preview-guides", true);
+const $border = storedFlag("azulejo-preview-border", true);
 
 // The space the fitted preview keeps free around the image, in CSS pixels.
 const FIT_MARGIN = 24;
 
-// The width of the image on the author page in CSS pixels, at the column width of a wide screen.
-const pageWidth = (lay: Layout) => (PAGE_COLUMN * lay.width) / lay.column;
+// The width of the image on a page in CSS pixels.
+const pageWidth = (lay: Layout) => lay.width / lay.cssPx;
 
 // Rounds a CSS length down to whole device pixels.
 const devicePixels = (length: number) => Math.floor(length * devicePixelRatio) / devicePixelRatio;
@@ -175,96 +172,56 @@ function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
   };
 }
 
-// The name, role, avatar and links above the image on the author page, in CSS pixels on a
-// wide screen. The image moves up under them by the top offset.
-const PAGE_HEADER = 400;
-
-// The site repeats the texture `texture.size` CSS pixels wide on a wide screen, centred on the
-// text column and starting at the top of the hero, which lies above the image by the page header
-// minus the top offset.
+// The texture repeats `texture.size` CSS pixels wide from the top of the image, centred on it.
 function backgroundOf({ shown, width, left, top, ratio }: View) {
   const { texture, settings, layout: lay } = shown;
   if (!texture) return { image: "none", size: "auto", position: "0 0" };
-  const tile = ((settings.texture.size * lay.column) / PAGE_COLUMN) * ratio;
-  const offsetTop = heroOffsets(settings).top;
-  const heroTop =
-    ((lay.column * offsetTop) / 100 - (lay.column * PAGE_HEADER) / PAGE_COLUMN) * ratio;
+  const tile = settings.texture.size * lay.cssPx * ratio;
   return {
     image: `url("${texture}")`,
     size: `${tile}px`,
-    position: `${left + (lay.columnX + lay.column / 2) * ratio - tile / 2}px ${top + heroTop}px`,
+    position: `${left + width / 2 - tile / 2}px ${top}px`,
   };
 }
 
-function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
+// The sizes come from the layout of the export, so they are exact.
+function reportFor(settings: Settings, assets: Assets): Report {
   const report: Report = {
     details: [],
-    warnings: savedSettingsProblem ? [savedSettingsProblem] : [],
+    warnings: [...savedProblems],
   };
-  const { left, right, gap } = heroOffsets(settings);
-  const percent = (value: number) => `${value.toFixed(2)}%`;
+  const lay = layout(settings, 1);
+  const { panel } = lay;
+  const { ratio } = settings.image;
+  const css = (length: number) => Number((length / ratio).toFixed(1));
   report.details.push(
-    `left ${percent(left)}, right ${percent(right)}, gap above frame ${percent(gap)} of the column`,
+    `image ${css(lay.width)}×${css(lay.height)} CSS px, exported at ${lay.width}×${lay.height}`,
+    `panel at ${css(panel.x)}, ${css(panel.y)}, ${css(panel.w)}×${css(panel.h)} CSS px`,
   );
-  if (gap < 0) {
-    report.warnings.push(
-      `The header covers the top of the frame by ${percent(-gap)} of the column: lower the top offset or widen the wall`,
-    );
-  }
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
+  const { wall, image } = settings;
+  if (wall.left + wall.right > 0 && Math.abs(lay.width - image.width * ratio) > 1) {
+    report.warnings.push(
+      `The side walls leave no room for the panel, so the image is ${css(lay.width)} CSS px wide`,
+    );
+  }
+  if (lay.frameScale > 1) {
+    report.warnings.push(
+      `The frame is drawn ${lay.frameScale.toFixed(2)} times its source size at export ratio ${ratio}, so it looks soft`,
+    );
+  }
   settings.tiles.slice(0, gridSize(settings)).forEach((tile, i) => {
     if (tile.logo && assets.logos[tile.logo] === undefined) {
-      report.warnings.push(
-        isUploadId(tile.logo)
-          ? `Tile ${i + 1} is blank: its uploaded logo only lasted until the reload`
-          : `Tile ${i + 1} is blank: the built-in logo "${tile.logo}" is gone`,
-      );
+      report.warnings.push(`Tile ${i + 1} is blank: its logo is missing from the config`);
     }
   });
   return report;
 }
 
-// Marks the text column, the lower edge of the name, avatar and links of the site page, and
-// the line where the site cuts the image off when the bottom offset is set.
-function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, settings: Settings) {
-  const { hero } = settings;
-  const s = lay.scale;
-  const left = lay.columnX;
-  const right = left + lay.column;
-  const textBottom = (lay.column * heroOffsets(settings).top) / 100;
-  const heroBottom = lay.height - (lay.column * hero.bottom) / 100;
-  ctx.save();
-  ctx.lineWidth = 4 * s;
-  ctx.strokeStyle = GUIDE_COLOR;
-  ctx.fillStyle = GUIDE_COLOR;
-  ctx.setLineDash([20 * s, 16 * s]);
-  ctx.beginPath();
-  for (const x of [left, right]) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, lay.height);
-  }
-  ctx.moveTo(left, textBottom);
-  ctx.lineTo(right, textBottom);
-  if (hero.bottom > 0) {
-    ctx.moveTo(0, heroBottom);
-    ctx.lineTo(lay.width, heroBottom);
-  }
-  ctx.stroke();
-  ctx.font = `${28 * s}px system-ui, sans-serif`;
-  ctx.textBaseline = "top";
-  ctx.fillText("Text column", left + 16 * s, 16 * s);
-  ctx.textBaseline = "bottom";
-  ctx.fillText("Name, avatar and links end here", left + 16 * s, textBottom - 10 * s);
-  if (hero.bottom > 0)
-    ctx.fillText("The site cuts the image here", left + 16 * s, heroBottom - 10 * s);
-  ctx.restore();
-}
-
-// The canvas has the pixels of the sharp pass, and a fast render is drawn scaled up to them,
-// so the guides stay sharp over it.
-function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
-  const { image, settings, scale, layout: lay } = shown;
+// The canvas has the pixels of the sharp pass, and a fast render is drawn scaled up to them.
+function compose(target: HTMLCanvasElement, shown: Shown) {
+  const { image, scale } = shown;
   const zoom = shown.target / scale;
   target.width = Math.round(image.width * zoom);
   target.height = Math.round(image.height * zoom);
@@ -273,7 +230,6 @@ function compose(target: HTMLCanvasElement, shown: Shown, guides: boolean) {
   ctx.imageSmoothingQuality = "high";
   ctx.scale(target.width / image.width, target.height / image.height);
   ctx.drawImage(image, 0, 0);
-  if (guides) drawGuides(ctx, lay, settings);
 }
 
 // The texture URL of each pass. A pass keeps its URL while its texture stays the same, so the
@@ -301,7 +257,7 @@ const AzPreview = define("az-preview")
     stage: r.one("div"),
     sheet: r.one("div"),
     canvas: r.one("canvas"),
-    guides: r.one("input"),
+    border: r.one("input"),
     zoomOut: r.one("button"),
     zoom: r.one("output"),
     zoomIn: r.one("button"),
@@ -310,7 +266,7 @@ const AzPreview = define("az-preview")
     status: r.one("p"),
   }))
   .setup((ctx) => {
-    const { stage, sheet, canvas, guides, zoomOut, zoom, zoomIn, fit, actual, status } = ctx.refs;
+    const { stage, sheet, canvas, border, zoomOut, zoom, zoomIn, fit, actual, status } = ctx.refs;
     const $state = atom<PreviewState>({ status: "rendering" });
     const $shown = atom<Shown | null>(null);
     const $stageSize = atom<Size>({ width: stage.clientWidth, height: stage.clientHeight });
@@ -365,7 +321,7 @@ const AzPreview = define("az-preview")
           return;
         }
         const ms = Math.round(performance.now() - started);
-        const report = reportFor(settings, assets, shown.layout);
+        const report = reportFor(settings, assets);
         $shown.set(shown);
         $sharedLabelSize.set(preview.labelSize);
         $state.set({ status: "done", shown, ms, report, follows: i < passes.length - 1 });
@@ -527,10 +483,10 @@ const AzPreview = define("az-preview")
       return () => clearTimeout(timer);
     });
 
-    ctx.bind($guides, guides);
+    ctx.bind($border, border);
 
     ctx.effect($settings, (settings) => {
-      stage.style.backgroundColor = settings.hero.pageColor;
+      stage.style.backgroundColor = settings.image.background;
     });
 
     ctx.effect($drag, (drag) => {
@@ -541,10 +497,14 @@ const AzPreview = define("az-preview")
       if (shown) return () => shown.image.close();
     });
 
-    ctx.effect([$shown, $guides], (shown, showGuides) => {
+    ctx.effect($shown, (shown) => {
       if (!shown) return;
-      compose(canvas, shown, showGuides);
+      compose(canvas, shown);
       canvas.hidden = false;
+    });
+
+    ctx.effect($border, (show) => {
+      canvas.toggleAttribute("data-border", show);
     });
 
     // Past one device pixel for each pixel of the canvas, the pixels show as squares.
@@ -557,7 +517,7 @@ const AzPreview = define("az-preview")
       canvas.style.imageRendering =
         view.width * devicePixelRatio > canvas.width + 0.5 ? "pixelated" : "auto";
       const background = backgroundOf(view);
-      sheet.style.backgroundColor = view.shown.settings.hero.pageColor;
+      sheet.style.backgroundColor = view.shown.settings.image.background;
       sheet.style.backgroundImage = background.image;
       sheet.style.backgroundSize = background.size;
       sheet.style.backgroundPosition = background.position;

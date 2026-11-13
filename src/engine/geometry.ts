@@ -1,10 +1,4 @@
-import type { HeroSettings, Settings } from "./settings";
-
-// The width of the text column of the author page on wide screens, in CSS pixels.
-export const PAGE_COLUMN = 1216;
-
-// Export pixels for one CSS pixel at scale 1, so the image stays sharp on Retina screens.
-export const PIXEL_RATIO = 2;
+import type { Settings } from "./settings";
 
 // The traced frame in source pixels: the top strip is 354 high and mirror symmetric around
 // x = 1440, a side strip is 161 wide and mirror symmetric around y = 960. The side flower sits
@@ -19,11 +13,6 @@ const SOURCE_CELL = 327;
 const MAX_SIDE_STRETCH = 0.25;
 
 export type Box = { x: number; y: number; w: number; h: number };
-
-// The share of `band` where the wall has faded out fully. With a hard edge the fade ends at
-// `fadeStart`. The image ends there, because the wall beyond it is transparent or the page
-// colour.
-export const fadeReach = (hero: HeroSettings) => Math.max(hero.fadeStart, hero.fadeEnd);
 
 // A tile on the wall. `i0..i1` and `j0..j1` are its seams as indices of the seam lattice,
 // where the top left logo tile starts at (0, 0).
@@ -42,11 +31,10 @@ export type Tile =
 
 export type Layout = {
   scale: number;
+  // Layout pixels for one CSS pixel of the image.
+  cssPx: number;
   width: number;
   height: number;
-  // The width of the text column of the site page, and its left edge.
-  column: number;
-  columnX: number;
   cell: number;
   // The height of a grid tile, `tileRatio` percent of its width.
   cellH: number;
@@ -76,78 +64,53 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
   return [...before, ...panelSeams, ...after];
 }
 
-// The sizes of the author hero in output pixels. The top strip of the frame is the top strip
-// of the source, scaled so its corner and its middle flower fit the grid width: the flower
-// sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
-// grows with the number of columns, as in the source. The wall shows `band` of a tile, cut
-// where the fade ends, on each side of the panel that has `wallTop`, `wallRight`, `wallBottom`
-// or `wallLeft` on, and the image ends at the frame on the other sides. At scale 1 the text
-// column is PIXEL_RATIO export pixels for each CSS pixel of the page column, within the rounding
-// of a tile to whole pixels. `frameOut` moves the frame out of the text column: at 0 the outer
-// edge of the frame lies on the column edge, at 100 the tiles fill the column.
-function heroSizes(settings: Settings, scale: number) {
-  const { cols, rows } = settings.grid;
-  const { hero } = settings;
-  const { frameOut, tileRatio, wallTop, wallRight, wallBottom, wallLeft } = hero;
-  const band = hero.band * fadeReach(hero);
-  const sideWalls = Number(wallLeft) + Number(wallRight);
+// The sizes of the image in layout pixels. The top strip of the frame is the top strip of the
+// source, scaled so its corner and its middle flower fit the grid width: the flower sits on a
+// tile when the number of columns is odd and on a seam when it is even. So the frame grows
+// with the number of columns, as in the source. The panel fills the image width without the
+// side walls. The tile is whole pixels, so the side walls take up the few pixels left over, and
+// the image keeps its width. Without side walls the image is as wide as the panel.
+function imageSizes(settings: Settings, scale: number) {
+  const { cols, rows, tileRatio } = settings.grid;
+  const { wall } = settings;
+  const cssPx = settings.image.ratio * scale;
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = FRAME.side * scalePerCell;
-  const columnCells = cols + 2 * sideCells * (1 - frameOut / 100);
-  const cell = Math.round((PAGE_COLUMN * PIXEL_RATIO * scale) / columnCells);
-  const cellH = Math.round((cell * tileRatio) / 100);
+  const width = Math.round(settings.image.width * cssPx);
+  const sideWalls = (wall.left + wall.right) * cssPx;
+  const cell = Math.max(1, Math.round((width - sideWalls) / (cols + 2 * sideCells)));
+  const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);
   const frameSide = Math.round(FRAME.side * frameScale);
-  const bandWidth = Math.round(band * cell);
   const panelW = cols * cell + 2 * frameSide;
   const panelH = rows * cellH + 2 * frameTop;
-  const width = panelW + sideWalls * bandWidth;
-  const panelX = wallLeft ? bandWidth : 0;
-  const panelY = wallTop ? bandWidth : 0;
-  const column = panelW - (2 * frameSide * frameOut) / 100;
+  const room = Math.max(0, width - panelW);
+  const leftShare = sideWalls > 0 ? wall.left / (wall.left + wall.right) : 0;
+  const panelX = sideWalls > 0 ? Math.round(room * leftShare) : 0;
+  const top = Math.round(wall.top * cssPx);
+  const bottom = Math.round(wall.bottom * cssPx);
   return {
+    cssPx,
     cell,
     cellH,
     frameScale,
     frameTop,
     frameSide,
-    bandWidth,
     panelX,
-    panelY,
+    panelY: top,
     panelW,
     panelH,
-    width,
-    height: panelH + (Number(wallTop) + Number(wallBottom)) * bandWidth,
-    column,
-    // The text column is centred on the panel.
-    columnX: panelX + (panelW - column) / 2,
-  };
-}
-
-// Distances around the panel as percents of the text column width, the unit of `bg_offset`
-// on the site. `top` is the header below the image top, `left` and `right` the image beyond
-// the column on each side, and `gap` the wall between the header and the frame. A negative gap
-// means the header covers the top of the frame. The `top` setting counts from the wall edge
-// before the fade cuts it, so the cut moves the image top down and keeps the frame in place.
-export function heroOffsets(settings: Settings) {
-  const { hero } = settings;
-  const { width, column, columnX, panelY, cell } = heroSizes(settings, 1);
-  const share = (length: number) => (100 * length) / column;
-  const gap = share(hero.wallTop ? Math.round(hero.band * cell) : 0) - hero.top;
-  return {
-    top: share(panelY) - gap,
-    left: share(columnX),
-    right: share(width - columnX - column),
-    gap,
+    width: sideWalls > 0 ? panelW + room : panelW,
+    height: top + panelH + bottom,
   };
 }
 
 export function layout(settings: Settings, scale: number): Layout {
   const { cols, rows } = settings.grid;
-  const sizes = heroSizes(settings, scale);
+  const sizes = imageSizes(settings, scale);
   const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
   const panel = { x: sizes.panelX, y: sizes.panelY, w: panelW, h: panelH };
   const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
@@ -205,10 +168,9 @@ export function layout(settings: Settings, scale: number): Layout {
 
   return {
     scale,
+    cssPx: sizes.cssPx,
     width,
     height,
-    column: sizes.column,
-    columnX: sizes.columnX,
     cell,
     cellH,
     inkUnit: Math.min(cell, cellH),

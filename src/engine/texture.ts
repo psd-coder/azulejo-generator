@@ -1,12 +1,12 @@
 import { context2d, createCanvas } from "./canvas";
-import { PIXEL_RATIO, type Layout } from "./geometry";
+import type { Layout } from "./geometry";
 import { runPasses } from "./gpu";
 import { rgb, smoothstep } from "./math";
 import { fitLattice } from "./noise";
 import type { Settings } from "./settings";
 import { glazeField, glazeUniforms, worldLattices } from "./tile";
 
-// The texture gets a seed of its own, so its glaze does not repeat the glaze of the hero.
+// The texture gets a seed of its own, so its glaze does not repeat the glaze of the image.
 const TEXTURE_SEED = 7919;
 
 // The average amount of grime at a crossing of four tiles, `0.35 + 0.65 * hash` in a tile.
@@ -48,18 +48,17 @@ export const TEXTURE_FOLDERS = [
   "depth",
   "palette",
 ] as const;
-export const TEXTURE_LAYOUT = ["cell", "px", "scale"] as const;
+export const TEXTURE_LAYOUT = ["cell", "px", "cssPx"] as const;
 
 // The glaze of the wall without its tiles, with no grout, bevels or tile edges. It repeats
-// without a seam, and the site repeats it under the hero image `texture.size` CSS pixels wide.
-// A layout at scale 1 gives the export, PIXEL_RATIO pixels for each CSS pixel, the density of
-// the hero image.
+// without a seam, `texture.size` CSS pixels wide, at the pixel density of the image. A layout at
+// scale 1 gives the export.
 export function renderTexture(
   settings: Pick<Settings, (typeof TEXTURE_FOLDERS)[number]>,
   lay: Pick<Layout, (typeof TEXTURE_LAYOUT)[number]>,
 ): OffscreenCanvas {
   const { cell, px } = lay;
-  const side = Math.round(settings.texture.size * PIXEL_RATIO * lay.scale);
+  const side = Math.round(settings.texture.size * lay.cssPx);
   const seed = settings.grid.seed + TEXTURE_SEED;
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;

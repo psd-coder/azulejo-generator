@@ -3,11 +3,13 @@
 //   await probe.hashAll()                 one hash for each case in CASES
 //   await probe.hash({ grid: { cols: 4 } }) the hash of one render
 //   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area at full size
-// A patch is deep merged into a copy of DEFAULTS, and an array in the patch replaces the
-// array of DEFAULTS. A whole config works as a patch too. Saved settings stay as they are.
-// Renders run in the render worker of the page, as the preview does, so the page stays
-// responsive. hashAll takes about 15 seconds, so start it with setTimeout, keep the result on
-// `window`, wait for it with `agent-browser wait --fn` and read it afterwards:
+// A patch is deep merged into a copy of BASE, and an array in the patch replaces the array of
+// BASE. BASE is DEFAULTS with a 6x1 grid of the fixture logos and labels below. A config file
+// from "Save config" works as a patch too, with its own logos, merged into DEFAULTS. Saved
+// settings stay as they are. Renders run in the render worker of the page, as the preview
+// does, so the page stays responsive. hashAll takes about 15 seconds, so start it with
+// setTimeout, keep the result on `window`, wait for it with `agent-browser wait --fn` and read
+// it afterwards:
 //   setTimeout(async () => { window.hashes = await probe.hashAll(); }, 100)
 (() => {
   const app = () => {
@@ -25,43 +27,96 @@
     return target;
   }
 
-  const settingsFor = (patch = {}) => merge(structuredClone(app().DEFAULTS), patch);
+  const svg = (body) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
+
+  // Logos in blue, yellow and navy, so every colour mode has paint to change.
+  const LOGOS = {
+    ring: svg(
+      '<circle cx="50" cy="50" r="38" fill="none" stroke="#1d3f9a" stroke-width="14"/><circle cx="50" cy="50" r="14" fill="#f2b632"/>',
+    ),
+    bars: svg(
+      '<rect x="10" y="20" width="80" height="14" rx="7" fill="#1d3f9a"/><rect x="10" y="43" width="60" height="14" rx="7" fill="#f2b632"/><rect x="10" y="66" width="80" height="14" rx="7" fill="#1c2642"/>',
+    ),
+    leaf: svg(
+      '<path d="M50 6 C86 26 86 74 50 94 C14 74 14 26 50 6 Z" fill="#7fa4e6"/><path d="M50 14 V88" stroke="#1c2642" stroke-width="6"/>',
+    ),
+  };
+  const LABELS = ["ring", "bar-chart", "leaf-and-stem-tools", "ring two", "bars", "Leaf"];
+  const LOGO_IDS = ["ring", "bars", "leaf", "ring", "bars", "leaf"];
+
+  let fixtureAssets;
+  const assetsWith = (logos) => ({ ...app().assets, logos });
+  const fixture = () => (fixtureAssets ??= assetsWith(LOGOS));
+
+  const baseTiles = () =>
+    LABELS.map((label, i) => ({
+      ...structuredClone(app().DEFAULTS.tiles[0]),
+      label,
+      logo: LOGO_IDS[i],
+    }));
+
+  const base = () =>
+    merge(structuredClone(app().DEFAULTS), {
+      image: { width: 1540 },
+      grid: { cols: 6, rows: 1 },
+      wall: { top: 162, right: 162, bottom: 162, left: 162 },
+      tiles: baseTiles(),
+    });
+
+  // The settings and assets of a patch, or of a config file.
+  function caseOf(patch = {}) {
+    if (patch.version === 1) {
+      const logos = Object.fromEntries(
+        Object.entries(patch.logos).map(([id, logo]) => [id, logo.source]),
+      );
+      return {
+        settings: merge(structuredClone(app().DEFAULTS), patch.settings),
+        assets: assetsWith(logos),
+      };
+    }
+    return { settings: merge(base(), patch), assets: fixture() };
+  }
+
+  const tilesWith = (change) => baseTiles().map((tile, i) => ({ ...tile, ...change(i) }));
 
   const overriddenTiles = () =>
-    app().DEFAULTS.tiles.map((tile, i) =>
+    tilesWith((i) =>
       i === 0
         ? {
-            ...tile,
             override: true,
-            style: { ...tile.style, logoSize: 0.6, logoX: 0.1, labelSize: 0.09, labelY: 0.85 },
+            style: {
+              ...baseTiles()[0].style,
+              logoSize: 0.6,
+              logoX: 0.1,
+              labelSize: 0.09,
+              labelY: 0.85,
+            },
           }
-        : tile,
+        : {},
     );
 
   // One label too long for its tile. The other labels keep the floor size.
   const longLabelTiles = () =>
-    app().DEFAULTS.tiles.map((tile, i) =>
-      i === 1 ? { ...tile, label: "typed-channel-with-a-name-far-too-long-for-its-tile" } : tile,
-    );
-
-  const tilesWith = (change) => app().DEFAULTS.tiles.map((tile, i) => ({ ...tile, ...change(i) }));
+    tilesWith((i) => (i === 1 ? { label: "bar-chart-with-a-name-far-too-long-for-its-tile" } : {}));
 
   // One case for each path through the engine. `texture: true` renders the texture square.
   const CASES = {
-    "6x1 defaults": { patch: {} },
+    "6x1 base": { patch: {} },
+    "3x3 defaults, blank tiles": { patch: { grid: { cols: 3, rows: 3 } } },
     "4x1 large tiles": { patch: { grid: { cols: 4 } } },
     "8x1 small tiles": { patch: { grid: { cols: 8 } } },
     "5x2 squeezed sides": { patch: { grid: { cols: 5, rows: 2 } } },
     "6x3 stretched sides": { patch: { grid: { cols: 6, rows: 3 } } },
     "4x3 folded sides": { patch: { grid: { cols: 4, rows: 3 } } },
-    "7x2 opaque fade": { patch: { grid: { cols: 7, rows: 2 }, hero: { transparent: false } } },
+    "7x2 opaque fade": { patch: { grid: { cols: 7, rows: 2 }, image: { transparent: false } } },
     "one colour": { patch: { tiles: tilesWith(() => ({ colorMode: "mono" })) } },
     "tonal colours": { patch: { tiles: tilesWith(() => ({ colorMode: "tonal" })) } },
     "original colours": { patch: { tiles: tilesWith(() => ({ colorMode: "original" })) } },
     "multiline label, italic serif": {
       patch: {
         label: { font: "Playfair Display", italic: true, lineHeight: 1.3 },
-        tiles: tilesWith((i) => (i === 0 ? { label: "nano\ntags" } : {})),
+        tiles: tilesWith((i) => (i === 0 ? { label: "two\nlines" } : {})),
       },
     },
     "no hyphen wrap": { patch: { label: { wrapHyphen: false } } },
@@ -77,37 +132,33 @@
         depth: { joint: 0.5, dome: 0.5, slant: 0.5, sheen: 0.5 },
       },
     },
-    "texture, frame outside column": { patch: { hero: { frameOut: 100 } }, texture: true },
-    "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2 }, hero: { tileRatio: 130 } } },
-    "4x3 narrow wall": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 0.3 } } },
-    "4x3 wall of one tile": { patch: { grid: { cols: 4, rows: 3 }, hero: { band: 1 } } },
+    "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2, tileRatio: 130 } } },
+    "4x3 narrow wall": {
+      patch: { grid: { cols: 4, rows: 3 }, wall: { top: 50, right: 50, bottom: 50, left: 50 } },
+    },
+    "4x3 wide wall": {
+      patch: { grid: { cols: 4, rows: 3 }, wall: { top: 400, right: 400, bottom: 400, left: 400 } },
+    },
+    "uneven walls": { patch: { wall: { top: 40, right: 60, bottom: 260, left: 300 } } },
     "wall above and left only": {
-      patch: { grid: { cols: 4, rows: 2 }, hero: { wallRight: false, wallBottom: false } },
+      patch: { grid: { cols: 4, rows: 2 }, wall: { right: 0, bottom: 0 } },
     },
-    "no wall, frame outside column": {
-      patch: {
-        hero: {
-          wallTop: false,
-          wallRight: false,
-          wallBottom: false,
-          wallLeft: false,
-          frameOut: 50,
-        },
-      },
-    },
-    "fade from 0.6 to 0.9": { patch: { hero: { fadeStart: 0.6, fadeEnd: 0.9 } } },
-    "hard fade edge": { patch: { hero: { fadeStart: 0.5, fadeEnd: 0.5 } } },
+    "no wall": { patch: { wall: { top: 0, right: 0, bottom: 0, left: 0 } } },
+    "export ratio 1": { patch: { image: { ratio: 1 } } },
+    "fade from 0.6 to 0.9": { patch: { wall: { fadeStart: 0.6, fadeEnd: 0.9 } } },
+    "hard fade edge": { patch: { wall: { fadeStart: 0.5, fadeEnd: 0.5 } } },
     "shadow, faint wall with sprigs": {
-      patch: { hero: { shadow: 0.4, outerOpacity: 0.4, outerCorners: true } },
+      patch: { panel: { shadow: 0.4 }, wall: { opacity: 0.4, sprigs: true } },
     },
     texture: { patch: {}, texture: true },
+    "texture at export ratio 3": { patch: { image: { ratio: 3 } }, texture: true },
   };
 
   async function draw(patch, texture) {
-    const settings = settingsFor(patch);
+    const { settings, assets } = caseOf(patch);
     const canvas = texture
       ? await app().renderTexture(settings, 1)
-      : await app().render(settings, 1, app().assets);
+      : await app().render(settings, 1, assets);
     return { canvas, settings };
   }
 
@@ -133,7 +184,7 @@
     return hashes;
   }
 
-  // A JPEG data URL of the render on the page colour. `area` is [x, y, width, height] in
+  // A JPEG data URL of the render on the background colour. `area` is [x, y, width, height] in
   // pixels of the full-size image. Without it the whole image comes back 1600 px wide.
   async function shot(patch, area, texture = false) {
     const { canvas, settings } = await draw(patch, texture);
@@ -143,7 +194,7 @@
     out.height = Math.round((out.width * h) / w);
     const ctx = out.getContext("2d");
     ctx.imageSmoothingQuality = "high";
-    ctx.fillStyle = settings.hero.pageColor;
+    ctx.fillStyle = settings.image.background;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(canvas, x, y, w, h, 0, 0, out.width, out.height);
     return out.toDataURL("image/jpeg", 0.92);

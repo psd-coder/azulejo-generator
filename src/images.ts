@@ -20,7 +20,7 @@ export async function loadImage(url: string): Promise<HTMLImageElement> {
 export const svgUrl = (svg: string) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-const imageUrl = (source: string) => (source.startsWith("data:") ? source : svgUrl(source));
+export const imageUrl = (source: string) => (source.startsWith("data:") ? source : svgUrl(source));
 
 function createCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");

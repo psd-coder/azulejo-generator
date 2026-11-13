@@ -1,7 +1,6 @@
 // The schema check comes first, so a mismatch stops the page before the editor builds.
 import "./editor/schema-check";
 import { assets, type Assets } from "./assets";
-import { frontmatter } from "./engine/output";
 import { DEFAULTS, type Settings } from "./engine/settings";
 import { renderPreview, renderTexture } from "./worker/client";
 // Side-effect imports register the custom elements of index.html.
@@ -15,7 +14,6 @@ declare global {
       DEFAULTS: Settings;
       render: (settings: Settings, scale: number, assets: Assets) => Promise<HTMLCanvasElement>;
       renderTexture: (settings: Settings, scale: number) => Promise<HTMLCanvasElement>;
-      frontmatter: typeof frontmatter;
       assets: typeof assets;
     };
   }
@@ -46,6 +44,5 @@ window.azulejo = {
     const { blob } = await renderTexture(settings, scale, "image/png");
     return canvasOf(await createImageBitmap(blob));
   },
-  frontmatter,
   assets,
 };

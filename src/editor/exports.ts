@@ -1,14 +1,13 @@
-import * as TextareaPlugin from "@kitschpatrol/tweakpane-plugin-textarea";
 import { atom, computed, type ReadableAtom } from "nanostores";
 import { define } from "nanotags";
 import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
-import { frontmatter, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
+import { imageUrl, loadImage } from "../images";
+import { CONFIG_FILE, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
 import { DEFAULTS } from "../engine/settings";
 import { renderImage, renderTexture } from "../worker/client";
-import type { ExportedImage } from "../worker/protocol";
-import { parseSettings } from "./settings-io";
-import { $assets, $settings } from "./state";
+import { configText, parseConfig, type Logos } from "./settings-io";
+import { $assets, $logos, $settings } from "./state";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -23,18 +22,16 @@ type Message = { kind: "info" | "error"; text: string };
 const NO_MESSAGE: Message = { kind: "info", text: "" };
 
 // The values the pane shows. Tweakpane reads them from an object.
-type Fields = { frontmatter: string; exportMessage: string; json: string; configMessage: string };
+type Fields = { exportMessage: string; configMessage: string };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-function download({ blob, width, height }: ExportedImage, name: ExportName): string {
+function download(blob: Blob, name: string): void {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 20000);
-  const size = (blob.size / 1048576).toFixed(2);
-  return `Exported ${name}: ${width}×${height}, ${size} MB.`;
 }
 
 // A read-only text field as wide as the pane. It shows a new value when it is refreshed.
@@ -50,6 +47,17 @@ function addText(folder: FolderApi, fields: Fields, key: keyof Fields, rows: num
   return binding;
 }
 
+// Decodes every logo of a config, so a config with a broken image changes nothing.
+async function checkLogos(logos: Logos): Promise<void> {
+  await Promise.all(
+    Object.values(logos).map((logo) =>
+      loadImage(imageUrl(logo.source)).catch((error: unknown) => {
+        throw new Error(`The logo ${logo.name} cannot be decoded`, { cause: error });
+      }),
+    ),
+  );
+}
+
 const AzExports = define("az-exports")
   .withRefs((r) => ({ container: r.one("div") }))
   .setup((ctx) => {
@@ -57,32 +65,25 @@ const AzExports = define("az-exports")
     const $busy = atom<ExportName | null>(null);
     const $exportMessage = atom<Message>(NO_MESSAGE);
     const $configMessage = atom<Message>(NO_MESSAGE);
-    const $frontmatter = computed($settings, frontmatter);
     const $usesTexture = computed($settings, usesTexture);
-    const fields: Fields = { frontmatter: "", exportMessage: "", json: "", configMessage: "" };
+    const fields: Fields = { exportMessage: "", configMessage: "" };
 
     const pane = new Pane({ container, title: "Export" });
     ctx.onCleanup(() => pane.dispose());
-    pane.registerPlugin(TextareaPlugin);
     const imageButton = pane.addButton({ title: `Export ${IMAGE_FILE}` });
     const textureButton = pane.addButton({ title: `Export ${TEXTURE_FILE}` });
     const exportMessage = addText(pane, fields, "exportMessage", 2);
-    const frontmatterField = addText(pane, fields, "frontmatter", 7);
-    const copyFrontmatter = pane.addButton({ title: "Copy frontmatter" });
     const config = pane.addFolder({ title: "Config" });
-    const jsonField = config.addBinding(fields, "json", {
-      view: "textarea",
-      rows: 8,
-      placeholder: "Paste a config JSON",
-    });
-    jsonField.label = null;
-    // The plugin reads the text on keyup only, so a paste with the mouse would not reach it.
-    const jsonInput = jsonField.element.querySelector("textarea");
-    if (!jsonInput) throw new Error("the config field has no textarea");
-    const copyJson = config.addButton({ title: "Copy JSON" });
-    const applyJson = config.addButton({ title: "Apply JSON" });
+    const saveConfig = config.addButton({ title: "Save config" });
+    const loadConfig = config.addButton({ title: "Load config" });
     const reset = config.addButton({ title: "Reset to defaults" });
     const configMessage = addText(config, fields, "configMessage", 3);
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = ".json,application/json";
+    fileInput.hidden = true;
+    container.append(fileInput);
 
     // The export renders in the worker, so the page and the preview stay responsive meanwhile.
     async function exportFile(name: ExportName) {
@@ -90,11 +91,16 @@ const AzExports = define("az-exports")
       $exportMessage.set({ kind: "info", text: `Rendering ${name}…` });
       try {
         const settings = $settings.get();
-        const image =
+        const { blob, width, height } =
           name === IMAGE_FILE
             ? await renderImage(settings, $assets.get())
             : await renderTexture(settings, 1, "image/jpeg");
-        $exportMessage.set({ kind: "info", text: download(image, name) });
+        download(blob, name);
+        const size = (blob.size / 1048576).toFixed(2);
+        $exportMessage.set({
+          kind: "info",
+          text: `Exported ${name}: ${width}×${height}, ${size} MB.`,
+        });
       } catch (error) {
         $exportMessage.set({
           kind: "error",
@@ -105,20 +111,24 @@ const AzExports = define("az-exports")
       }
     }
 
-    function copy(text: string, done: string, $message: typeof $exportMessage) {
-      navigator.clipboard.writeText(text).then(
-        () => $message.set({ kind: "info", text: done }),
-        (error: unknown) =>
-          $message.set({ kind: "error", text: `Copy failed: ${errorText(error)}` }),
-      );
+    async function load(file: File) {
+      try {
+        const parsed = parseConfig(await file.text());
+        if (!parsed.ok) {
+          $configMessage.set({ kind: "error", text: parsed.error });
+          return;
+        }
+        await checkLogos(parsed.value.logos);
+        $logos.set(parsed.value.logos);
+        $settings.set(parsed.value.settings);
+        $configMessage.set({ kind: "info", text: `Loaded ${file.name}.` });
+      } catch (error) {
+        $configMessage.set({ kind: "error", text: `${file.name}: ${errorText(error)}` });
+      }
     }
 
     // A message field shows only while it has a message, in red for an error.
-    function showMessage(
-      binding: BindingApi,
-      key: "exportMessage" | "configMessage",
-      $message: ReadableAtom<Message>,
-    ) {
+    function showMessage(binding: BindingApi, key: keyof Fields, $message: ReadableAtom<Message>) {
       ctx.effect($message, ({ kind, text }) => {
         fields[key] = text;
         binding.refresh();
@@ -129,27 +139,20 @@ const AzExports = define("az-exports")
 
     imageButton.on("click", () => void exportFile(IMAGE_FILE));
     textureButton.on("click", () => void exportFile(TEXTURE_FILE));
-    copyFrontmatter.on("click", () =>
-      copy($frontmatter.get(), "Frontmatter copied.", $exportMessage),
-    );
-    copyJson.on("click", () =>
-      copy(JSON.stringify($settings.get(), null, 2), "Config copied.", $configMessage),
-    );
-    ctx.on(jsonInput, "input", () => {
-      fields.json = jsonInput.value;
+    saveConfig.on("click", () => {
+      const text = configText($settings.get(), $logos.get());
+      download(new Blob([text], { type: "application/json" }), CONFIG_FILE);
+      $configMessage.set({ kind: "info", text: `Saved ${CONFIG_FILE}.` });
     });
-    applyJson.on("click", () => {
-      const parsed = parseSettings(fields.json);
-      if (!parsed.ok || parsed.rejected.length) {
-        const text = parsed.ok ? parsed.rejected.join("; ") : parsed.error;
-        $configMessage.set({ kind: "error", text });
-        return;
-      }
-      $settings.set(parsed.settings);
-      $configMessage.set({ kind: "info", text: "Config applied." });
+    loadConfig.on("click", () => fileInput.click());
+    ctx.on(fileInput, "change", () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (file) void load(file);
     });
     reset.on("click", () => {
-      if (!confirm("Reset every setting to its default?")) return;
+      if (!confirm("Reset every setting to its default and remove the logos?")) return;
+      $logos.set({});
       $settings.set(structuredClone(DEFAULTS));
       $configMessage.set({ kind: "info", text: "Settings reset to defaults." });
     });
@@ -163,10 +166,6 @@ const AzExports = define("az-exports")
     });
     ctx.effect($usesTexture, (uses) => {
       textureButton.hidden = !uses;
-    });
-    ctx.effect($frontmatter, (text) => {
-      fields.frontmatter = text;
-      frontmatterField.refresh();
     });
     showMessage(exportMessage, "exportMessage", $exportMessage);
     showMessage(configMessage, "configMessage", $configMessage);

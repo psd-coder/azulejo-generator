@@ -1,26 +1,8 @@
-import { heroOffsets } from "./geometry";
 import type { Settings } from "./settings";
 
-export const IMAGE_FILE = "bg.png";
-export const TEXTURE_FILE = "bg-texture.jpg";
+export const IMAGE_FILE = "tiles.png";
+export const TEXTURE_FILE = "texture.jpg";
+export const CONFIG_FILE = "azulejo-config.json";
 
-// The site draws the texture below the image only when the wall around the panel fades to
-// transparency.
-export const usesTexture = (settings: Settings) => settings.hero.transparent;
-
-const decimals = (value: number) => Number(value.toFixed(2));
-
-// The frontmatter of the author page for this hero. The site reads the offsets as shares of
-// the text column width.
-export function frontmatter(settings: Settings): string {
-  const { hero } = settings;
-  const { top, left, right } = heroOffsets(settings);
-  return [
-    "is_bg_full_size: false",
-    "bg_offset:",
-    `  top: ${decimals(top)}%`,
-    `  right: ${decimals(right)}%`,
-    `  left: ${decimals(left)}%`,
-    `  bottom: ${decimals(hero.bottom)}%`,
-  ].join("\n");
-}
+// The texture goes under an image whose wall fades to transparency.
+export const usesTexture = (settings: Settings) => settings.image.transparent;

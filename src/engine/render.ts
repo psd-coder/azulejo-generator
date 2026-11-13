@@ -1,6 +1,6 @@
 import { context2d, createCanvas, RenderCache, workerFonts, type Picture } from "./canvas";
 import { BAND_SIZE, frameBand } from "./frame";
-import { fadeReach, layout, type Layout, type Tile } from "./geometry";
+import { layout, type Layout, type Tile } from "./geometry";
 import {
   finishInk,
   fontSpec,
@@ -17,7 +17,6 @@ import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } 
 import {
   blankTile,
   globalTileStyle,
-  type HeroSettings,
   type LabelStyle,
   type Settings,
   type TileSettings,
@@ -243,18 +242,19 @@ function wallInk(
   return ctx.getImageData(0, 0, tile.w, tile.h).data;
 }
 
-// Fades the wall out around the panel, into transparency or into the page colour. The fade
-// runs from `fadeStart` to `fadeEnd` of `band`, and the image edge lies at `fadeReach`. The
-// wall also shows at `outerOpacity`, while the panel stays opaque.
-function* fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): Steps<void> {
+// Fades the wall out around the panel, into transparency or into the background colour. On
+// each side the fade runs from `fadeStart` to `fadeEnd` of the wall on that side. The wall also
+// shows at its opacity, while the panel stays opaque.
+function* fadeWall(image: ImageData, lay: Layout, settings: Settings): Steps<void> {
   const { width, height, panel } = lay;
-  const page = rgb(hero.pageColor);
+  const { wall } = settings;
+  const { transparent } = settings.image;
+  const background = rgb(settings.image.background);
   const data = image.data;
-  const reach = fadeReach(hero);
   const fade = (distance: number, room: number) => {
-    const share = room > 0 ? (reach * distance) / room : 1;
-    if (hero.fadeEnd <= hero.fadeStart) return share < hero.fadeStart ? 1 : 0;
-    return 1 - smoothstep(hero.fadeStart, hero.fadeEnd, share);
+    const share = room > 0 ? distance / room : 1;
+    if (wall.fadeEnd <= wall.fadeStart) return share < wall.fadeStart ? 1 : 0;
+    return 1 - smoothstep(wall.fadeStart, wall.fadeEnd, share);
   };
   const panelR = panel.x + panel.w;
   const panelB = panel.y + panel.h;
@@ -272,14 +272,14 @@ function* fadeWall(image: ImageData, lay: Layout, hero: HeroSettings): Steps<voi
     const panelRow = y >= panel.y && y < panelB;
     for (let x = 0; x < width; x++) {
       const inPanel = panelRow && x >= panel.x && x < panelR;
-      const a = fadeXs[x]! * fy * (inPanel ? 1 : hero.outerOpacity);
+      const a = fadeXs[x]! * fy * (inPanel ? 1 : wall.opacity);
       if (a >= 1) continue;
       const o = (y * width + x) * 4;
-      if (hero.transparent) {
+      if (transparent) {
         data[o + 3] = 255 * a;
         continue;
       }
-      for (let c = 0; c < 3; c++) data[o + c] = mix(page[c]!, data[o + c]!, a);
+      for (let c = 0; c < 3; c++) data[o + c] = mix(background[c]!, data[o + c]!, a);
     }
   }
 }
@@ -293,8 +293,8 @@ function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
   const ctx = context2d(out);
   ctx.save();
   ctx.shadowColor = `rgba(70, 45, 10, ${strength})`;
-  ctx.shadowBlur = lay.column * 0.03;
-  ctx.shadowOffsetY = lay.column * 0.01;
+  ctx.shadowBlur = w * 0.03;
+  ctx.shadowOffsetY = w * 0.01;
   ctx.fillRect(x, y, w, h);
   ctx.restore();
   ctx.drawImage(panel, x, y);
@@ -325,9 +325,9 @@ function tileKeys(
 
 export type Rendered = { canvas: OffscreenCanvas; labelSize: number };
 
-// Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
-// is 1 for the export, PIXEL_RATIO pixels for each CSS pixel of the page. `labelSize` is the
-// label size that the tiles without their own style show.
+// Draws the image: a wall of tiles with the framed panel of logo tiles in it. `scale` is 1 for
+// the export, with `image.ratio` pixels for each CSS pixel. `labelSize` is the label size that
+// the tiles without their own style show.
 export async function render(
   settings: Settings,
   scale: number,
@@ -370,7 +370,7 @@ export async function render(
   const gridInk = gridInks(lay, settings, tiles, sprigs, logos);
   const inks = lay.tiles.map((tile) => {
     if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
-    if (tile.kind === "wall" && settings.hero.outerCorners) {
+    if (tile.kind === "wall" && settings.wall.sprigs) {
       return wallInk(tile, lay, settings, sprigs);
     }
     return null;
@@ -394,8 +394,8 @@ export async function render(
   const out = createCanvas(lay.width, lay.height);
   const ctx = context2d(out);
   const image = new ImageData(pixels, lay.width, lay.height);
-  await run(fadeWall(image, lay, settings.hero), signal);
+  await run(fadeWall(image, lay, settings), signal);
   ctx.putImageData(image, 0, 0);
-  if (settings.hero.shadow > 0) dropShadow(out, lay, settings.hero.shadow);
+  if (settings.panel.shadow > 0) dropShadow(out, lay, settings.panel.shadow);
   return { canvas: out, labelSize: gridInk.labelSize };
 }
