@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="0" width="125" height="125"/>
+<rect x="125" y="125" width="125" height="125"/>
+<rect x="250" y="0" width="125" height="125"/>
+<rect x="375" y="125" width="125" height="125"/>
+<rect x="500" y="0" width="125" height="125"/>
+<rect x="625" y="125" width="125" height="125"/>
+<rect x="750" y="0" width="125" height="125"/>
+<rect x="875" y="125" width="125" height="125"/>
+</g>
+</svg>

@@ -162,6 +162,18 @@
       patch: { grid: { cols: 4, rows: 2 }, wall: { right: 0, bottom: 0 } },
     },
     "no wall": { patch: { wall: { top: 0, right: 0, bottom: 0, left: 0 } } },
+    "fleur-de-lis border": { patch: { panel: { border: "lilies" } } },
+    "Wan-Li border, 4x3": { patch: { grid: { cols: 4, rows: 3 }, panel: { border: "wanli" } } },
+    "checker border, tall tiles": {
+      patch: { grid: { cols: 6, rows: 2, tileRatio: 130 }, panel: { border: "checker" } },
+    },
+    "ox-head corners on the wall": {
+      patch: { grid: { cols: 4, rows: 2 }, sprigs: { motif: "ox" }, wall: { sprigs: true } },
+    },
+    "spider corners": { patch: { grid: { cols: 4, rows: 2 }, sprigs: { motif: "spider" } } },
+    "fleur-de-lis corners and border": {
+      patch: { grid: { cols: 4, rows: 2 }, sprigs: { motif: "lily" }, panel: { border: "lilies" } },
+    },
     "density 1x": { patch: { export: { density: 1 } } },
     "density 3x": { patch: { export: { density: 3 } } },
     "side walls fill the width": {

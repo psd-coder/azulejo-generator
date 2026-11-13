@@ -1,3 +1,5 @@
+import { BORDER_OPTIONS, MOTIF_OPTIONS, type BorderId, type MotifId } from "./ornaments";
+
 export type Hex = `#${string}`;
 export const COLOR_MODES = ["mono", "tonal", "accent", "original"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
@@ -31,8 +33,9 @@ export type WallSettings = {
   sprigs: boolean;
 };
 
-// `frameSize` is a percent of the frame size that fits the grid width.
-export type PanelSettings = { frameSize: number; shadow: number };
+// `frameSize` is a percent of the frame size that fits the grid width, or of the preset width
+// of a tiled border.
+export type PanelSettings = { border: BorderId; frameSize: number; shadow: number };
 
 export type TextureSettings = {
   size: number;
@@ -151,6 +154,7 @@ export type PaintingSettings = {
 };
 
 export type SprigSettings = {
+  motif: MotifId;
   size: number;
   sizeJitter: number;
   rotate: number;
@@ -276,7 +280,7 @@ export const DEFAULTS: Settings = {
     opacity: 1,
     sprigs: false,
   },
-  panel: { frameSize: 100, shadow: 0 },
+  panel: { border: "frame", frameSize: 100, shadow: 0 },
   export: { density: 2 },
   texture: { size: 384, tone: 0, relief: 2, grain: 0.2, wrinkles: 0.3 },
   glaze: {
@@ -372,7 +376,14 @@ export const DEFAULTS: Settings = {
     grain: 0,
     seed: 0,
   },
-  sprigs: { size: 0.27, sizeJitter: 0.03, rotate: 0.04, inset: 0.035, insetJitter: 0.012 },
+  sprigs: {
+    motif: "sprigs",
+    size: 0.27,
+    sizeJitter: 0.03,
+    rotate: 0.04,
+    inset: 0.035,
+    insetJitter: 0.012,
+  },
   logo: LOGO,
   label: LABEL,
   tiles: Array.from({ length: 9 }, () => tile("", "")),
@@ -463,13 +474,14 @@ export const SCHEMA: Schema = {
         hint: "The wall has faded out fully at this share of the wall on each side.",
       },
       opacity: range("Opacity", 0, 1, 0.01),
-      sprigs: { label: "Sprigs on wall tiles" },
+      sprigs: { label: "Corner motifs on wall tiles" },
     },
   },
   panel: {
     title: "Panel",
     expanded: true,
     fields: {
+      border: { label: "Border", options: BORDER_OPTIONS },
       frameSize: {
         ...range("Frame size, %", 50, 200, 1),
         hint: "At 100% the frame grows with the columns, as in the source. Within 25% of that the top and bottom strips stretch to fit, and further away they fold.",
@@ -685,10 +697,14 @@ export const SCHEMA: Schema = {
     },
   },
   sprigs: {
-    title: "Corner sprigs",
+    title: "Corner motifs",
     expanded: false,
     fields: {
-      size: range("Size, share of tile", 0, 0.5, 0.005),
+      motif: { label: "Motif", options: MOTIF_OPTIONS },
+      size: {
+        ...range("Size, share of tile", 0, 0.5, 0.005),
+        hint: "A joined motif reaches this far into each of the four tiles that meet at its corner. Jitter and inset only move mixed sprigs.",
+      },
       sizeJitter: range("Size jitter", 0, 0.1, 0.005),
       rotate: range("Rotation jitter, rad", 0, 0.3, 0.005),
       inset: range("Inset, share of tile", 0, 0.15, 0.001),

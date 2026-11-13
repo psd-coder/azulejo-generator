@@ -2,6 +2,7 @@ import { atom, computed, onSet } from "nanostores";
 import { define } from "nanotags";
 import type { Assets } from "../assets";
 import { layout, type Layout } from "../engine/geometry";
+import { isTiledBorder } from "../engine/ornaments";
 import { usesTexture } from "../engine/output";
 import type { Settings } from "../engine/settings";
 import { renderPreview } from "../worker/client";
@@ -176,11 +177,17 @@ function reportFor(settings: Settings, assets: Assets): Report {
     `image ${css(lay.width)}×${css(lay.height)} CSS px, exported at ${lay.width}×${lay.height}`,
     `panel at ${css(panel.x)}, ${css(panel.y)}, ${css(panel.w)}×${css(panel.h)} CSS px`,
   );
-  if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
-  else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
-  if (!lay.topStretch) report.details.push("top and bottom borders folded at the source scale");
-  else if (lay.topStretch !== 1) {
-    report.details.push(`top and bottom borders stretched to ${Math.round(100 / lay.topStretch)}%`);
+  if (isTiledBorder(lay.border)) {
+    report.details.push(`border ${css(lay.frameSide)} CSS px wide`);
+  } else {
+    if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
+    else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
+    if (!lay.topStretch) report.details.push("top and bottom borders folded at the source scale");
+    else if (lay.topStretch !== 1) {
+      report.details.push(
+        `top and bottom borders stretched to ${Math.round(100 / lay.topStretch)}%`,
+      );
+    }
   }
   const { wall } = settings;
   const sideWalls = lay.width - panel.w;

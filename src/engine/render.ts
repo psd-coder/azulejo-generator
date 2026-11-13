@@ -13,6 +13,7 @@ import {
 } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
+import { isTiledBorder, MOTIFS, type BorderId, type MotifId } from "./ornaments";
 import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
 import {
   blankTile,
@@ -40,7 +41,10 @@ export type RasterRequest =
 
 export type RenderAssets = {
   frame: Ornament;
-  sprigs: Ornament[];
+  // The edge tile and the corner tile of each tiled border.
+  borders: Partial<Record<BorderId, { edge: Ornament; corner: Ornament }>>;
+  // The pictures of each corner motif: one for a joined motif, the pool of mixed sprigs.
+  motifs: Partial<Record<MotifId, Ornament[]>>;
   // Logo by logo id. The aspect ratio is the one of the trimmed logo.
   logos: Record<string, Logo>;
   rasterize: (request: RasterRequest) => Promise<ImageBitmap>;
@@ -125,10 +129,15 @@ async function paintedSprigs(
   lookKey: string,
   { signal, slot }: RenderOptions,
 ): Promise<Picture[]> {
-  const { size, sizeJitter } = settings.sprigs;
-  const largest = lay.inkUnit * (size + sizeJitter / 2);
+  const { motif, size, sizeJitter } = settings.sprigs;
+  const pictures = assets.motifs[motif];
+  if (!pictures) throw new Error(`the corner motif ${motif} has no pictures`);
+  // A joined motif is drawn whole, `size` from its middle to each side.
+  const largest = MOTIFS[motif].joined
+    ? 2 * lay.inkUnit * size
+    : lay.inkUnit * (size + sizeJitter / 2);
   return Promise.all(
-    assets.sprigs.map((art) => {
+    pictures.map((art) => {
       // The largest size at which sprigInk draws the sprig, so the paint is never scaled up.
       const fit = largest / Math.sqrt(art.w * art.h);
       const w = Math.max(1, Math.ceil(art.w * fit));
@@ -169,6 +178,71 @@ async function paintedLogo(
     const logoLook = { ...look, painting };
     return run(paintLayers(art, unit, logoTone, logoLook), signal);
   });
+}
+
+// The paint of a tiled border: the edge tile of the top and bottom strips, the same tile at the
+// length of a side tile, and the corner tile. Each is painted at the size of its tile.
+type BorderPaint = { edge: Picture; side: Picture; corner: Picture };
+
+async function paintedBorder(
+  assets: RenderAssets,
+  lay: Layout,
+  look: PaintLook,
+  lookKey: string,
+  { signal, slot }: RenderOptions,
+): Promise<BorderPaint> {
+  const art = assets.borders[lay.border];
+  if (!art) throw new Error(`the border ${lay.border} has no tiles`);
+  const piece = (ornament: Ornament, w: number, h: number) =>
+    cache.get(
+      `border:${ornament.source}:${w}x${h}:${lay.px}:${lookKey}`,
+      slot,
+      signal,
+      async (s) => {
+        const layers = await ornamentLayers(assets, ornament, "layer", w, h);
+        return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), s);
+      },
+    );
+  const bw = lay.frameSide;
+  const [edge, side, corner] = await Promise.all([
+    piece(art.edge, lay.cell, bw),
+    piece(art.edge, lay.cellH, bw),
+    piece(art.corner, bw, bw),
+  ]);
+  return { edge, side, corner };
+}
+
+// The paint of one tile of a tiled border. The pieces are drawn for the top left corner and the
+// top strip, so each side turns them a quarter more, clockwise around the panel.
+function borderInk(tile: Tile, lay: Layout, paint: BorderPaint): Uint8ClampedArray {
+  const { panel } = lay;
+  const left = tile.x0 === panel.x;
+  const right = tile.x0 + tile.w === panel.x + panel.w;
+  const top = tile.y0 === panel.y;
+  const bottom = tile.y0 + tile.h === panel.y + panel.h;
+  const [turn, piece] =
+    top && left
+      ? [0, paint.corner]
+      : top && right
+        ? [1, paint.corner]
+        : bottom && right
+          ? [2, paint.corner]
+          : bottom && left
+            ? [3, paint.corner]
+            : top
+              ? [0, paint.edge]
+              : right
+                ? [1, paint.side]
+                : bottom
+                  ? [2, paint.edge]
+                  : [3, paint.side];
+  const ctx = context2d(createCanvas(tile.w, tile.h), { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, tile.w, tile.h);
+  ctx.translate(tile.w / 2, tile.h / 2);
+  ctx.rotate((turn * Math.PI) / 2);
+  ctx.drawImage(piece, -piece.width / 2, -piece.height / 2);
+  return ctx.getImageData(0, 0, tile.w, tile.h).data;
 }
 
 // The lines of a tile label and the largest size at which they fit. A one-line label that
@@ -364,7 +438,7 @@ function tileKeys(
     const place = [tile.kind, tile.x0, tile.y0, tile.w, tile.h, tile.i0, tile.i1, tile.j0, tile.j1];
     const ink = inks[i];
     let own = "";
-    if (tile.kind === "frame") own = `${paint}|${bandKey}`;
+    if (tile.kind === "frame" && !ink) own = `${paint}|${bandKey}`;
     else if (ink) own = `${paint}|${hashBytes(ink)}`;
     return `${place.join(",")}|${own}|${scene}`;
   });
@@ -394,14 +468,24 @@ export async function render(
     labels.set(spec, (labels.get(spec) ?? "") + tile.label);
   }
 
+  const tiled = isTiledBorder(lay.border);
   const unit = lay.px / lay.frameScale;
   const { frame } = assets;
   const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
-  const [band, sprigs, logos] = await Promise.all([
-    cache.get(bandKey, slot, signal, async (signal) => {
-      const quarter = await ornamentLayers(assets, frame, "layerPart", BAND_SIZE.w, BAND_SIZE.h);
-      return run(frameBand(quarter, unit, settings.painting.ornamentTone, look), signal);
-    }),
+  const [band, border, sprigs, logos] = await Promise.all([
+    tiled
+      ? null
+      : cache.get(bandKey, slot, signal, async (signal) => {
+          const quarter = await ornamentLayers(
+            assets,
+            frame,
+            "layerPart",
+            BAND_SIZE.w,
+            BAND_SIZE.h,
+          );
+          return run(frameBand(quarter, unit, settings.painting.ornamentTone, look), signal);
+        }),
+    tiled ? paintedBorder(assets, lay, look, lookKey, options) : null,
     paintedSprigs(assets, lay, settings, look, lookKey, options),
     Promise.all(
       tiles.map((tile) => {
@@ -418,6 +502,7 @@ export async function render(
   const gridInk = gridInks(lay, settings, tiles, sprigs, logos);
   const inks = lay.tiles.map((tile) => {
     if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
+    if (tile.kind === "frame" && border) return borderInk(tile, lay, border);
     if (tile.kind === "wall" && settings.wall.sprigs) {
       return wallInk(tile, lay, settings, sprigs);
     }

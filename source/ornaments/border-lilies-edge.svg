@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="28" width="1000" height="22"/>
+<rect x="0" y="450" width="1000" height="22"/>
+<path d="M 0 -330 C 66 -247.5 52.8 -138.6 23.1 -99 L -23.1 -99 C -52.8 -138.6 -66 -247.5 0 -330 Z M 23.1 -105.6 C 82.5 -181.5 165 -204.6 158.4 -138.6 C 151.8 -99 118.8 -99 112.2 -125.4 C 99 -99 59.4 -79.2 23.1 -79.2 Z M -23.1 -105.6 C -82.5 -181.5 -165 -204.6 -158.4 -138.6 C -151.8 -99 -118.8 -99 -112.2 -125.4 C -99 -99 -59.4 -79.2 -23.1 -79.2 Z M -19.8 -52.8 L 0 0 L 19.8 -52.8 Z" transform="translate(500 428)"/>
+</g>
+<g class="light" fill="#86aaed">
+<ellipse cx="0" cy="-211.2" rx="16.5" ry="56.1" transform="translate(500 428)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 0 -99 L 0 -297" fill="none" stroke="#0c3589" stroke-width="7.26" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 428)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<rect x="-66" y="-89.1" width="132" height="33" transform="translate(500 428)"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 0 -330 C 66 -247.5 52.8 -138.6 23.1 -99 L -23.1 -99 C -52.8 -138.6 -66 -247.5 0 -330 Z M 23.1 -105.6 C 82.5 -181.5 165 -204.6 158.4 -138.6 C 151.8 -99 118.8 -99 112.2 -125.4 C 99 -99 59.4 -79.2 23.1 -79.2 Z M -23.1 -105.6 C -82.5 -181.5 -165 -204.6 -158.4 -138.6 C -151.8 -99 -118.8 -99 -112.2 -125.4 C -99 -99 -59.4 -79.2 -23.1 -79.2 Z M -19.8 -52.8 L 0 0 L 19.8 -52.8 Z" fill="none" stroke="#232f39" stroke-width="5.94" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 428)"/>
+</g>
+</svg>

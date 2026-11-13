@@ -40,21 +40,35 @@ function context2d(
 
 const isLayerName = (name: string): name is LayerName => LAYER_NAMES.some((n) => n === name);
 
-// Splits a traced SVG into one black image for each colour layer.
+// Turns every fill and stroke of a layer group black. A style rule wins over the fill and stroke
+// attributes, so the shapes can keep their preview colours in the file.
+const BLACK_LAYER =
+  "<style>[fill]:not([fill=none]){fill:#000}[stroke]:not([stroke=none]){stroke:#000}</style>";
+
+// Splits an ornament SVG into one black image for each colour layer. A layer is a traced
+// `<path class="name" d="...">`, filled even-odd, or a drawn `<g class="name">` group whose
+// shapes keep their own fills, strokes and transforms.
 async function svgLayers(text: string): Promise<Decoded> {
   const head = text.match(/<svg[^>]*>/)?.[0];
   const size = head?.match(/width="([\d.]+)" height="([\d.]+)"/);
   if (!head || !size) throw new Error("an ornament SVG has no <svg> tag with width and height");
   const layers: Decoded["layers"] = {};
   const loads: Promise<void>[] = [];
-  for (const [, name = "", d = ""] of text.matchAll(/<path class="(\w+)"[^>]*? d="([^"]*)"/g)) {
-    if (!d.trim() || !isLayerName(name)) continue;
-    const svg = `${head}<path fill="#000" fill-rule="evenodd" d="${d}"/></svg>`;
+  const load = (name: string, svg: string) => {
+    if (!isLayerName(name)) return;
     loads.push(
       loadImage(svgUrl(svg)).then((img) => {
         layers[name] = img;
       }),
     );
+  };
+  for (const [, name = "", d = ""] of text.matchAll(/<path class="(\w+)"[^>]*? d="([^"]*)"/g)) {
+    if (d.trim()) load(name, `${head}<path fill="#000" fill-rule="evenodd" d="${d}"/></svg>`);
+  }
+  for (const [, name = "", shapes = ""] of text.matchAll(
+    /<g class="(\w+)"[^>]*>([\s\S]*?)<\/g>/g,
+  )) {
+    if (shapes.trim()) load(name, `${head}${BLACK_LAYER}<g fill="#000">${shapes}</g></svg>`);
   }
   await Promise.all(loads);
   return { layers, w: Number(size[1]), h: Number(size[2]) };
@@ -213,16 +227,31 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
   let manifest = manifests.get(assets);
   if (!manifest) {
     manifest = (async () => {
-      const [frame, sprigs, logoEntries] = await Promise.all([
+      const [frame, borders, motifs, logoEntries] = await Promise.all([
         ornamentEntry(assets.frame),
-        Promise.all(assets.sprigs.map(ornamentEntry)),
+        Promise.all(
+          Object.entries(assets.borders).map(async ([id, { edge, corner }]) => {
+            const [edgeEntry, cornerEntry] = await Promise.all([edge, corner].map(ornamentEntry));
+            return [id, { edge: edgeEntry, corner: cornerEntry }] as const;
+          }),
+        ),
+        Promise.all(
+          Object.entries(assets.motifs).map(async ([id, sources]) => {
+            return [id, await Promise.all(sources.map(ornamentEntry))] as const;
+          }),
+        ),
         Promise.all(
           Object.entries(assets.logos).map(async ([id, source]) => {
             return [id, await logoEntry(source)] as const;
           }),
         ),
       ]);
-      return { frame, sprigs, logos: Object.fromEntries(logoEntries) };
+      return {
+        frame,
+        borders: Object.fromEntries(borders),
+        motifs: Object.fromEntries(motifs),
+        logos: Object.fromEntries(logoEntries),
+      };
     })();
     manifest.catch(() => manifests.delete(assets));
     manifests.set(assets, manifest);

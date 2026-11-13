@@ -1,3 +1,4 @@
+import { BORDERS, isTiledBorder, type BorderId } from "./ornaments";
 import type { Settings } from "./settings";
 
 // The traced frame in source pixels: the top strip is 354 high and mirror symmetric around
@@ -43,13 +44,15 @@ export type Layout = {
   // Logo, label and sprig sizes are shares of the shorter side of a grid tile.
   inkUnit: number;
   px: number;
-  // Output pixels for one source pixel of the frame.
+  border: BorderId;
+  // Output pixels for one source pixel of the traced frame. 1 for a tiled border.
   frameScale: number;
   frameTop: number;
   frameSide: number;
   panel: Box;
   grid: Box;
-  // 0 when the side borders fold at the source scale, else the stretch of the side strip.
+  // 0 when the side borders fold at the source scale, else the stretch of the side strip. 1 for
+  // a tiled border.
   sideStretch: number;
   // The same for the top and bottom strips.
   topStretch: number;
@@ -74,15 +77,17 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // the frame grows with the number of columns, as in the source. Another frame size scales the
 // frame by that share, and the top strip stretches or folds to fit. The panel fills the image width without the
 // side walls. The tile is whole pixels, so the side walls take up the few pixels left over, and
-// the image keeps its width. Without side walls the image is as wide as the panel.
+// the image keeps its width. Without side walls the image is as wide as the panel. A tiled border
+// is its preset width in tiles, times the frame size, on every side.
 function imageSizes(settings: Settings, scale: number) {
   const { cols, rows, tileRatio } = settings.grid;
   const { wall } = settings;
+  const { border, frameSize } = settings.panel;
+  const tiled = isTiledBorder(border);
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
-  const scalePerCell =
-    ((settings.panel.frameSize / 100) * cols) / (2 * (FRAME.topMid - FRAME.side));
-  const sideCells = FRAME.side * scalePerCell;
+  const scalePerCell = ((frameSize / 100) * cols) / (2 * (FRAME.topMid - FRAME.side));
+  const sideCells = tiled ? (BORDERS[border].width * frameSize) / 100 : FRAME.side * scalePerCell;
   const width = Math.round(settings.image.width * scale);
   const sideWalls = (wall.left + wall.right) * scale;
   const cell = Math.max(
@@ -90,9 +95,9 @@ function imageSizes(settings: Settings, scale: number) {
     Math.round((width - sideWalls) / (cols + 2 * sideCells)),
   );
   const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
-  const frameScale = scalePerCell * cell;
-  const frameTop = Math.round(FRAME.top * frameScale);
-  const frameSide = Math.round(FRAME.side * frameScale);
+  const frameScale = tiled ? 1 : scalePerCell * cell;
+  const frameSide = Math.max(1, Math.round(tiled ? sideCells * cell : FRAME.side * frameScale));
+  const frameTop = tiled ? frameSide : Math.round(FRAME.top * frameScale);
   const panelW = cols * cell + 2 * frameSide;
   const panelH = rows * cellH + 2 * frameTop;
   const room = Math.max(0, width - panelW);
@@ -117,6 +122,8 @@ function imageSizes(settings: Settings, scale: number) {
 
 export function layout(settings: Settings, scale: number): Layout {
   const { cols, rows } = settings.grid;
+  const { border } = settings.panel;
+  const tiled = isTiledBorder(border);
   const sizes = imageSizes(settings, scale);
   const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
   const panel = { x: sizes.panelX, y: sizes.panelY, w: panelW, h: panelH };
@@ -124,12 +131,13 @@ export function layout(settings: Settings, scale: number): Layout {
 
   const sideSpan = FRAME.sideMid - FRAME.top;
   const sideHalf = (panelH / 2 - frameTop) / frameScale;
-  const sideStretch =
-    Math.abs(sideHalf / sideSpan - 1) <= MAX_SIDE_STRETCH ? sideSpan / sideHalf : 0;
+  const sideFits = Math.abs(sideHalf / sideSpan - 1) <= MAX_SIDE_STRETCH;
+  const sideStretch = tiled ? 1 : sideFits ? sideSpan / sideHalf : 0;
   // The top strip runs from the corner to the middle flower, and at a frame size of 100% it fits
   // exactly, so the stretch comes from the setting and is 1 there.
   const frameShare = settings.panel.frameSize / 100;
-  const topStretch = Math.abs(1 / frameShare - 1) <= MAX_SIDE_STRETCH ? frameShare : 0;
+  const topFits = Math.abs(1 / frameShare - 1) <= MAX_SIDE_STRETCH;
+  const topStretch = tiled ? 1 : topFits ? frameShare : 0;
 
   const colSeams = Array.from({ length: cols - 1 }, (_, c) => grid.x + (c + 1) * cell);
   const rowSeams = Array.from({ length: rows - 1 }, (_, r) => grid.y + (r + 1) * cellH);
@@ -137,8 +145,10 @@ export function layout(settings: Settings, scale: number): Layout {
   const gridB = grid.y + grid.h;
   const panelR = panel.x + panelW;
   const ys = seamList([panel.y, grid.y, ...rowSeams, gridB, panel.y + panelH], cell, height);
-  const outerXs = seamList([panel.x, ...colSeams, panelR], cell, width);
   const gridXs = seamList([panel.x, grid.x, ...colSeams, gridR, panelR], cell, width);
+  // A traced frame strip runs over the corner and the first column as one tile. A tiled border
+  // has its own corner tile, so its strips follow the grid seams.
+  const outerXs = tiled ? gridXs : seamList([panel.x, ...colSeams, panelR], cell, width);
   const xIndex = new Map(gridXs.map((x, i) => [x, i - gridXs.indexOf(grid.x)]));
   const yIndex = (y: number) => ys.indexOf(y) - ys.indexOf(grid.y);
   const indexOfX = (x: number) => {
@@ -185,6 +195,7 @@ export function layout(settings: Settings, scale: number): Layout {
     cellH,
     inkUnit: Math.min(cell, cellH),
     px: cell / SOURCE_CELL,
+    border,
     frameScale,
     frameTop,
     frameSide,

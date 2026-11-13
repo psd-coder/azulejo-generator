@@ -1,5 +1,6 @@
 import { context2d, createCanvas, type Picture } from "./canvas";
 import { hash } from "./noise";
+import { MOTIFS } from "./ornaments";
 import type { LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings";
 
 export type TileInk = {
@@ -72,6 +73,23 @@ export function sprigInk(
   ctx.globalCompositeOperation = "multiply";
   const r = (n: number, k: number) => hash(k, n, seed);
   if (!sprigs.length) return ctx;
+  // A joined motif is centred on each corner without jitter, so the tiles that meet there show
+  // the four quarters of one motif.
+  if (MOTIFS[sprig.motif].joined) {
+    const art = sprigs[0]!;
+    const size = 2 * unit * sprig.size;
+    const ratio = art.width / art.height;
+    const [dw, dh] = [size * Math.sqrt(ratio), size / Math.sqrt(ratio)];
+    for (const [x, y] of [
+      [0, 0],
+      [w, 0],
+      [0, h],
+      [w, h],
+    ] as const) {
+      ctx.drawImage(art, x - dw / 2, y - dh / 2, dw, dh);
+    }
+    return ctx;
+  }
   for (let k = 0; k < 4; k++) {
     const art = sprigs[Math.floor(r(41, k) * sprigs.length)];
     if (!art) continue;
