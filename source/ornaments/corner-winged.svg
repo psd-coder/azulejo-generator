@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 190 110 C 300 30 470 30 570 90 C 660 145 650 270 560 285 C 495 295 465 235 505 205" fill="none" stroke="#3a66be" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 190 110 C 300 30 470 30 570 90 C 660 145 650 270 560 285 C 495 295 465 235 505 205" fill="none" stroke="#3a66be" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" transform="matrix(0 1 1 0 0 0)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="505" cy="205" r="32"/>
+<circle cx="505" cy="205" r="32" transform="matrix(0 1 1 0 0 0)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<ellipse cx="360" cy="185" rx="105" ry="38" transform="rotate(14 360 185)"/>
+<ellipse cx="360" cy="185" rx="105" ry="38" transform="matrix(0 1 1 0 0 0) rotate(14 360 185)"/>
+<path d="M 140 55 L 225 140 L 140 225 L 55 140 Z"/>
+</g>
+<g class="navy" fill="#232f39">
+<ellipse cx="360" cy="185" rx="105" ry="38" transform="rotate(14 360 185)" fill="none" stroke="#232f39" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="360" cy="185" rx="105" ry="38" transform="matrix(0 1 1 0 0 0) rotate(14 360 185)" fill="none" stroke="#232f39" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 140 55 L 225 140 L 140 225 L 55 140 Z" fill="none" stroke="#232f39" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

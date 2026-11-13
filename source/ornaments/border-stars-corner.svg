@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 450" width="450" height="450">
+<g class="blue" fill="#3a66be">
+<path d="M 24 24 H 426 V 426 H 24 Z M 225 45 L 254.08 154.79 L 352.28 97.72 L 295.21 195.92 L 405 225 L 295.21 254.08 L 352.28 352.28 L 254.08 295.21 L 225 405 L 195.92 295.21 L 97.72 352.28 L 154.79 254.08 L 45 225 L 154.79 195.92 L 97.72 97.72 L 195.92 154.79 Z" fill-rule="evenodd"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 24 24 H 426 V 426 H 24 Z M 225 45 L 254.08 154.79 L 352.28 97.72 L 295.21 195.92 L 405 225 L 295.21 254.08 L 352.28 352.28 L 254.08 295.21 L 225 405 L 195.92 295.21 L 97.72 352.28 L 154.79 254.08 L 45 225 L 154.79 195.92 L 97.72 97.72 L 195.92 154.79 Z" fill-rule="evenodd"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="225" cy="225" r="36"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 225 45 L 254.08 154.79 L 352.28 97.72 L 295.21 195.92 L 405 225 L 295.21 254.08 L 352.28 352.28 L 254.08 295.21 L 225 405 L 195.92 295.21 L 97.72 352.28 L 154.79 254.08 L 45 225 L 154.79 195.92 L 97.72 97.72 L 195.92 154.79 Z" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="225" cy="225" r="36" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

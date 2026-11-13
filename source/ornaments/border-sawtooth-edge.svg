@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="32" width="1000" height="16"/>
+<rect x="0" y="202" width="1000" height="16"/>
+<path d="M 44 188 L 348 188 L 196 62 Z"/>
+<path d="M 348 188 L 652 188 L 500 62 Z"/>
+<path d="M 652 188 L 956 188 L 804 62 Z"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 196 62 L 500 62 L 348 188 Z"/>
+<path d="M 500 62 L 804 62 L 652 188 Z"/>
+</g>
+</svg>

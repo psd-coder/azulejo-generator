@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" width="1000" height="350">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="30" width="1000" height="50"/>
+<rect x="0" y="300" width="1000" height="14"/>
+<path d="M 25 78 A 100 100 0 0 0 225 78 Z"/>
+<path d="M 275 78 A 100 100 0 0 0 475 78 Z"/>
+<path d="M 525 78 A 100 100 0 0 0 725 78 Z"/>
+<path d="M 775 78 A 100 100 0 0 0 975 78 Z"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="125" cy="122" r="24"/>
+<circle cx="375" cy="122" r="24"/>
+<circle cx="625" cy="122" r="24"/>
+<circle cx="875" cy="122" r="24"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 11 80 A 114 114 0 0 0 239 80" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 261 80 A 114 114 0 0 0 489 80" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 511 80 A 114 114 0 0 0 739 80" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761 80 A 114 114 0 0 0 989 80" fill="none" stroke="#232f39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

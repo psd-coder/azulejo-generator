@@ -204,6 +204,98 @@
     "Greek key border, dots": {
       patch: { grid: { cols: 4, rows: 2 }, panel: { border: "key" }, sprigs: { motif: "dot" } },
     },
+    "wolf-tooth border, trellis": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "sawtooth" },
+        sprigs: { motif: "trellis" },
+      },
+    },
+    "diamond-point border, quarter rosettes": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "diamond" },
+        sprigs: { motif: "rosette" },
+      },
+    },
+    "arista star border, eight-point stars": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "stars" },
+        sprigs: { motif: "khatam" },
+      },
+    },
+    "chintamani border, camellia knots": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "chintamani" },
+        sprigs: { motif: "camelia" },
+      },
+    },
+    "guilloche border, sunbursts": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "guilloche" },
+        sprigs: { motif: "sunflower" },
+      },
+    },
+    "square kufic border, linked rings": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "kufic" }, sprigs: { motif: "rings" } },
+    },
+    "Art Deco border, Deco fans": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "deco" }, sprigs: { motif: "fan" } },
+    },
+    "Sicilian border, trefoils": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "sicily" },
+        sprigs: { motif: "trefoil" },
+      },
+    },
+    "merlon border, three berries": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "merlon" },
+        sprigs: { motif: "berries" },
+      },
+    },
+    "egg-and-dart border, winged leaves": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "eggdart" },
+        sprigs: { motif: "winged" },
+      },
+    },
+    "festoon border, lacería stars": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "festoon" },
+        sprigs: { motif: "laceria" },
+      },
+    },
+    "zellige border, lobed medallions": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "zellige" },
+        sprigs: { motif: "medallion" },
+      },
+    },
+    "Puebla border, pinwheels": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "talavera" },
+        sprigs: { motif: "pinwheel" },
+      },
+    },
+    "Timurid border": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "timurid" } },
+    },
+    "peacock-eye border": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "peacock" } },
+    },
+    "palmette border": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { border: "palmette" } },
+    },
     "density 1x": { patch: { export: { density: 1 } } },
     "density 3x": { patch: { export: { density: 3 } } },
     "side walls fill the width": {

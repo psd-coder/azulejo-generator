@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="18" width="1000" height="12"/>
+<rect x="0" y="370" width="1000" height="12"/>
+<path d="M 350 50 L 650 50 L 650 350 L 350 350 Z M 472.5 200 A 27.5 27.5 0 1 0 527.5 200 A 27.5 27.5 0 1 0 472.5 200 Z M 500 75 A 61.39 61.39 0 0 1 500 170 A 61.39 61.39 0 0 1 500 75 Z M 588.39 111.61 A 61.39 61.39 0 0 1 521.21 178.79 A 61.39 61.39 0 0 1 588.39 111.61 Z M 625 200 A 61.39 61.39 0 0 1 530 200 A 61.39 61.39 0 0 1 625 200 Z M 588.39 288.39 A 61.39 61.39 0 0 1 521.21 221.21 A 61.39 61.39 0 0 1 588.39 288.39 Z M 500 325 A 61.39 61.39 0 0 1 500 230 A 61.39 61.39 0 0 1 500 325 Z M 411.61 288.39 A 61.39 61.39 0 0 1 478.79 221.21 A 61.39 61.39 0 0 1 411.61 288.39 Z M 375 200 A 61.39 61.39 0 0 1 470 200 A 61.39 61.39 0 0 1 375 200 Z M 411.61 111.61 A 61.39 61.39 0 0 1 478.79 178.79 A 61.39 61.39 0 0 1 411.61 111.61 Z" fill-rule="evenodd"/>
+<ellipse cx="185" cy="152" rx="23.04" ry="42.24"/>
+<ellipse cx="233" cy="200" rx="23.04" ry="42.24" transform="rotate(90 233 200)"/>
+<ellipse cx="185" cy="248" rx="23.04" ry="42.24"/>
+<ellipse cx="137" cy="200" rx="23.04" ry="42.24" transform="rotate(90 137 200)"/>
+<ellipse cx="815" cy="152" rx="23.04" ry="42.24"/>
+<ellipse cx="863" cy="200" rx="23.04" ry="42.24" transform="rotate(90 863 200)"/>
+<ellipse cx="815" cy="248" rx="23.04" ry="42.24"/>
+<ellipse cx="767" cy="200" rx="23.04" ry="42.24" transform="rotate(90 767 200)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="185" cy="200" r="11.52"/>
+<circle cx="815" cy="200" r="11.52"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="500" cy="200" r="21.25"/>
+<circle cx="70" cy="90" r="16"/>
+<circle cx="70" cy="310" r="16"/>
+<circle cx="300" cy="90" r="16"/>
+<circle cx="300" cy="310" r="16"/>
+<circle cx="700" cy="90" r="16"/>
+<circle cx="700" cy="310" r="16"/>
+<circle cx="930" cy="90" r="16"/>
+<circle cx="930" cy="310" r="16"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 350 50 L 650 50 L 650 350 L 350 350 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+</svg>

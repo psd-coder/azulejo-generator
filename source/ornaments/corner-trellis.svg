@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 0 -80 L 0 -710" fill="none" stroke="#3a66be" stroke-width="76" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -80 L 0 -710" fill="none" stroke="#3a66be" stroke-width="76" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -80 L 0 -710" fill="none" stroke="#3a66be" stroke-width="76" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -80 L 0 -710" fill="none" stroke="#3a66be" stroke-width="76" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(315)"/>
+</g>
+<g class="light" fill="#86aaed">
+<path d="M 0 -200 L 0 -710" fill="none" stroke="#86aaed" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -200 L 0 -710" fill="none" stroke="#86aaed" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -200 L 0 -710" fill="none" stroke="#86aaed" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -200 L 0 -710" fill="none" stroke="#86aaed" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" transform="translate(500 500) rotate(315)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 500 300 L 700 500 L 500 700 L 300 500 Z"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 500 300 L 700 500 L 500 700 L 300 500 Z" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="500" r="40"/>
+</g>
+</svg>

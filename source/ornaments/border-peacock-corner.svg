@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" width="350" height="350">
+<g class="blue" fill="#3a66be">
+<rect x="16" y="16" width="334" height="14"/>
+<rect x="16" y="16" width="14" height="334"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(0) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(0) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(45) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(45) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(90) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(90) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(135) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(135) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(180) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(180) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(225) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(225) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(270) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(270) translate(0 -90)"/>
+<path d="M 0 -44.55 C 16.5 -33 33 -18.15 33 0 A 33 33 0 0 1 -33 0 C -33 -18.15 -16.5 -33 0 -44.55 Z" fill="none" stroke="#3a66be" stroke-width="5.61" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(315) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(315) translate(0 -90)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(0) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(45) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(90) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(135) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(180) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(225) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(270) translate(0 -90)"/>
+<circle cx="0" cy="6.6" r="13.2" transform="translate(180 180) rotate(315) translate(0 -90)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(0) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(45) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(90) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(135) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(180) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(225) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(270) translate(0 -90) translate(0 3.96)"/>
+<path d="M 0 -29.4 C 10.89 -21.78 21.78 -11.98 21.78 0 A 21.78 21.78 0 0 1 -21.78 0 C -21.78 -11.98 -10.89 -21.78 0 -29.4 Z M -13.2 2.64 A 13.2 13.2 0 1 0 13.2 2.64 A 13.2 13.2 0 1 0 -13.2 2.64 Z" fill-rule="evenodd" transform="translate(180 180) rotate(315) translate(0 -90) translate(0 3.96)"/>
+<circle cx="180" cy="180" r="40"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(0) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(45) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(90) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(135) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(180) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(225) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(270) translate(0 -90)"/>
+<path d="M 0 -49.9 C 18.48 -36.96 36.96 -20.33 36.96 0 A 36.96 36.96 0 0 1 -36.96 0 C -36.96 -20.33 -18.48 -36.96 0 -49.9 Z" fill="none" stroke="#232f39" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" transform="translate(180 180) rotate(315) translate(0 -90)"/>
+<circle cx="180" cy="180" r="14"/>
+</g>
+</svg>

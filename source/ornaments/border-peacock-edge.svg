@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" width="1000" height="350">
+<g class="blue" fill="#3a66be">
+<rect x="0" y="16" width="1000" height="14"/>
+<rect x="0" y="322" width="1000" height="12"/>
+<path d="M 0 -135 C 50 -100 100 -55 100 0 A 100 100 0 0 1 -100 0 C -100 -55 -50 -100 0 -135 Z" fill="none" stroke="#3a66be" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" transform="translate(167 188)"/>
+<circle cx="0" cy="20" r="40" transform="translate(167 188)"/>
+<path d="M 0 -135 C 50 -100 100 -55 100 0 A 100 100 0 0 1 -100 0 C -100 -55 -50 -100 0 -135 Z" fill="none" stroke="#3a66be" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 188)"/>
+<circle cx="0" cy="20" r="40" transform="translate(500 188)"/>
+<path d="M 0 -135 C 50 -100 100 -55 100 0 A 100 100 0 0 1 -100 0 C -100 -55 -50 -100 0 -135 Z" fill="none" stroke="#3a66be" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" transform="translate(833 188)"/>
+<circle cx="0" cy="20" r="40" transform="translate(833 188)"/>
+<circle cx="333" cy="70" r="16"/>
+<circle cx="667" cy="70" r="16"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="0" cy="20" r="40" transform="translate(167 188)"/>
+<circle cx="0" cy="20" r="40" transform="translate(500 188)"/>
+<circle cx="0" cy="20" r="40" transform="translate(833 188)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 0 -89.1 C 33 -66 66 -36.3 66 0 A 66 66 0 0 1 -66 0 C -66 -36.3 -33 -66 0 -89.1 Z M -40 8 A 40 40 0 1 0 40 8 A 40 40 0 1 0 -40 8 Z" fill-rule="evenodd" transform="translate(167 188) translate(0 12)"/>
+<path d="M 0 -89.1 C 33 -66 66 -36.3 66 0 A 66 66 0 0 1 -66 0 C -66 -36.3 -33 -66 0 -89.1 Z M -40 8 A 40 40 0 1 0 40 8 A 40 40 0 1 0 -40 8 Z" fill-rule="evenodd" transform="translate(500 188) translate(0 12)"/>
+<path d="M 0 -89.1 C 33 -66 66 -36.3 66 0 A 66 66 0 0 1 -66 0 C -66 -36.3 -33 -66 0 -89.1 Z M -40 8 A 40 40 0 1 0 40 8 A 40 40 0 1 0 -40 8 Z" fill-rule="evenodd" transform="translate(833 188) translate(0 12)"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 0 -151.2 C 56 -112 112 -61.6 112 0 A 112 112 0 0 1 -112 0 C -112 -61.6 -56 -112 0 -151.2 Z" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(167 188)"/>
+<path d="M 0 -151.2 C 56 -112 112 -61.6 112 0 A 112 112 0 0 1 -112 0 C -112 -61.6 -56 -112 0 -151.2 Z" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 188)"/>
+<path d="M 0 -151.2 C 56 -112 112 -61.6 112 0 A 112 112 0 0 1 -112 0 C -112 -61.6 -56 -112 0 -151.2 Z" fill="none" stroke="#232f39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(833 188)"/>
+</g>
+</svg>

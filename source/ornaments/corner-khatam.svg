@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<circle cx="500" cy="500" r="205" fill="none" stroke="#3a66be" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 500 380 L 526.79 435.33 L 584.85 415.15 L 564.67 473.21 L 620 500 L 564.67 526.79 L 584.85 584.85 L 526.79 564.67 L 500 620 L 473.21 564.67 L 415.15 584.85 L 435.33 526.79 L 380 500 L 435.33 473.21 L 415.15 415.15 L 473.21 435.33 Z"/>
+</g>
+<g class="light" fill="#86aaed">
+<circle cx="500" cy="500" r="205" fill="none" stroke="#86aaed" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="500" cy="500" r="40"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 500 30 L 637.67 167.65 L 832.34 167.66 L 832.35 362.33 L 970 500 L 832.35 637.67 L 832.34 832.34 L 637.67 832.35 L 500 970 L 362.33 832.35 L 167.66 832.34 L 167.65 637.67 L 30 500 L 167.65 362.33 L 167.66 167.66 L 362.33 167.65 Z M 255 500 A 245 245 0 1 0 745 500 A 245 245 0 1 0 255 500 Z" fill-rule="evenodd"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 500 30 L 637.67 167.65 L 832.34 167.66 L 832.35 362.33 L 970 500 L 832.35 637.67 L 832.34 832.34 L 637.67 832.35 L 500 970 L 362.33 832.35 L 167.66 832.34 L 167.65 637.67 L 30 500 L 167.65 362.33 L 167.66 167.66 L 362.33 167.65 Z" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 500 30 L 970 500 L 500 970 L 30 500 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 832.34 167.66 L 832.34 832.34 L 167.66 832.34 L 167.66 167.66 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="500" r="245" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

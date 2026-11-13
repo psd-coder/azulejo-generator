@@ -13,6 +13,22 @@ export const BORDERS = {
   rope: { label: "Twisted rope", width: 0.25 },
   strap: { label: "Strapwork", width: 0.55 },
   key: { label: "Greek key", width: 0.3 },
+  sawtooth: { label: "Wolf's-tooth band", width: 0.25 },
+  diamond: { label: "Diamond point", width: 0.5 },
+  stars: { label: "Arista star band", width: 0.45 },
+  chintamani: { label: "Chintamani", width: 0.5 },
+  guilloche: { label: "Guilloche", width: 0.3 },
+  kufic: { label: "Square kufic", width: 0.4 },
+  deco: { label: "Art Deco steps", width: 0.35 },
+  sicily: { label: "Sicilian quatrefoil", width: 0.55 },
+  merlon: { label: "Reciprocal merlons", width: 0.3 },
+  eggdart: { label: "Egg-and-dart", width: 0.3 },
+  festoon: { label: "Scalloped festoon", width: 0.35 },
+  zellige: { label: "Zellige star band", width: 0.5 },
+  talavera: { label: "Puebla rosette", width: 0.4 },
+  timurid: { label: "Timurid rosettes", width: 0.4 },
+  peacock: { label: "Peacock-feather eyes", width: 0.35 },
+  palmette: { label: "Antwerp palmettes", width: 0.5 },
 } as const;
 
 export type BorderId = keyof typeof BORDERS;
@@ -34,6 +50,19 @@ export const MOTIFS = {
   star: { label: "Little star", joined: true },
   halfstar: { label: "Half star", joined: true },
   dot: { label: "Dot", joined: true },
+  trellis: { label: "Trellis", joined: true },
+  rosette: { label: "Quarter rosette", joined: true },
+  khatam: { label: "Eight-point star", joined: true },
+  camelia: { label: "Camellia knot", joined: true },
+  sunflower: { label: "Lisbon sunburst", joined: true },
+  rings: { label: "Linked rings", joined: true },
+  trefoil: { label: "Gothic trefoil", joined: false },
+  fan: { label: "Deco fan", joined: false },
+  berries: { label: "Three berries", joined: false },
+  laceria: { label: "Lacería star", joined: true },
+  winged: { label: "Winged leaf", joined: false },
+  medallion: { label: "Lobed medallion", joined: true },
+  pinwheel: { label: "Pinwheel", joined: true },
 } as const;
 
 export type MotifId = keyof typeof MOTIFS;

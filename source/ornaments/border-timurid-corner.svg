@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<g class="blue" fill="#3a66be">
+<path d="M 0 0 L 400 0 L 400 400 L 0 400 Z M 40 40 L 400 40 L 400 48 L 48 48 L 48 400 L 40 400 Z M 82 224 A 142 142 0 1 0 366 224 A 142 142 0 1 0 82 224 Z" fill-rule="evenodd"/>
+<path d="M 0 -122 A 71.63 71.63 0 0 1 0 -12.2 A 71.63 71.63 0 0 1 0 -122 Z" transform="translate(224 224)"/>
+<path d="M 86.27 -86.27 A 71.63 71.63 0 0 1 8.63 -8.63 A 71.63 71.63 0 0 1 86.27 -86.27 Z" transform="translate(224 224)"/>
+<path d="M 122 0 A 71.63 71.63 0 0 1 12.2 0 A 71.63 71.63 0 0 1 122 0 Z" transform="translate(224 224)"/>
+<path d="M 86.27 86.27 A 71.63 71.63 0 0 1 8.63 8.63 A 71.63 71.63 0 0 1 86.27 86.27 Z" transform="translate(224 224)"/>
+<path d="M 0 122 A 71.63 71.63 0 0 1 0 12.2 A 71.63 71.63 0 0 1 0 122 Z" transform="translate(224 224)"/>
+<path d="M -86.27 86.27 A 71.63 71.63 0 0 1 -8.63 8.63 A 71.63 71.63 0 0 1 -86.27 86.27 Z" transform="translate(224 224)"/>
+<path d="M -122 0 A 71.63 71.63 0 0 1 -12.2 0 A 71.63 71.63 0 0 1 -122 0 Z" transform="translate(224 224)"/>
+<path d="M -86.27 -86.27 A 71.63 71.63 0 0 1 -8.63 -8.63 A 71.63 71.63 0 0 1 -86.27 -86.27 Z" transform="translate(224 224)"/>
+<circle cx="0" cy="0" r="54.9" transform="translate(224 224)"/>
+</g>
+<g class="light" fill="#86aaed">
+<path d="M 0 -103.7 A 79.3 79.3 0 0 1 0 -42.7 A 79.3 79.3 0 0 1 0 -103.7 Z" transform="translate(224 224)"/>
+<path d="M 73.33 -73.33 A 79.3 79.3 0 0 1 30.19 -30.19 A 79.3 79.3 0 0 1 73.33 -73.33 Z" transform="translate(224 224)"/>
+<path d="M 103.7 0 A 79.3 79.3 0 0 1 42.7 0 A 79.3 79.3 0 0 1 103.7 0 Z" transform="translate(224 224)"/>
+<path d="M 73.33 73.33 A 79.3 79.3 0 0 1 30.19 30.19 A 79.3 79.3 0 0 1 73.33 73.33 Z" transform="translate(224 224)"/>
+<path d="M 0 103.7 A 79.3 79.3 0 0 1 0 42.7 A 79.3 79.3 0 0 1 0 103.7 Z" transform="translate(224 224)"/>
+<path d="M -73.33 73.33 A 79.3 79.3 0 0 1 -30.19 30.19 A 79.3 79.3 0 0 1 -73.33 73.33 Z" transform="translate(224 224)"/>
+<path d="M -103.7 0 A 79.3 79.3 0 0 1 -42.7 0 A 79.3 79.3 0 0 1 -103.7 0 Z" transform="translate(224 224)"/>
+<path d="M -73.33 -73.33 A 79.3 79.3 0 0 1 -30.19 -30.19 A 79.3 79.3 0 0 1 -73.33 -73.33 Z" transform="translate(224 224)"/>
+</g>
+<g class="dark" fill="#0c3589">
+<rect x="0" y="0" width="400" height="40"/>
+<rect x="0" y="0" width="40" height="400"/>
+<path d="M 0 -122 A 71.63 71.63 0 0 1 0 -12.2 A 71.63 71.63 0 0 1 0 -122 Z" transform="translate(224 224)"/>
+<path d="M 86.27 -86.27 A 71.63 71.63 0 0 1 8.63 -8.63 A 71.63 71.63 0 0 1 86.27 -86.27 Z" transform="translate(224 224)"/>
+<path d="M 122 0 A 71.63 71.63 0 0 1 12.2 0 A 71.63 71.63 0 0 1 122 0 Z" transform="translate(224 224)"/>
+<path d="M 86.27 86.27 A 71.63 71.63 0 0 1 8.63 8.63 A 71.63 71.63 0 0 1 86.27 86.27 Z" transform="translate(224 224)"/>
+<path d="M 0 122 A 71.63 71.63 0 0 1 0 12.2 A 71.63 71.63 0 0 1 0 122 Z" transform="translate(224 224)"/>
+<path d="M -86.27 86.27 A 71.63 71.63 0 0 1 -8.63 8.63 A 71.63 71.63 0 0 1 -86.27 86.27 Z" transform="translate(224 224)"/>
+<path d="M -122 0 A 71.63 71.63 0 0 1 -12.2 0 A 71.63 71.63 0 0 1 -122 0 Z" transform="translate(224 224)"/>
+<path d="M -86.27 -86.27 A 71.63 71.63 0 0 1 -8.63 -8.63 A 71.63 71.63 0 0 1 -86.27 -86.27 Z" transform="translate(224 224)"/>
+<circle cx="0" cy="0" r="54.9" transform="translate(224 224)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="0" cy="0" r="24.4" transform="translate(224 224)"/>
+</g>
+</svg>

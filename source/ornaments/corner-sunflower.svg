@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(15)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(75)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(105)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(165)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(195)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(255)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(285)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(315)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(345)"/>
+<circle cx="500" cy="500" r="175" fill="none" stroke="#3a66be" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="light" fill="#86aaed">
+<circle cx="500" cy="500" r="175" fill="none" stroke="#86aaed" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(15)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(75)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(105)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(165)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(195)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(255)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(285)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(315)"/>
+<path d="M 0 -395 Q 26 -430 0 -472 Q -26 -430 0 -395 Z" transform="translate(500 500) rotate(345)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(15)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(75)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(105)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(165)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(195)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(255)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(285)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(315)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" transform="translate(500 500) rotate(345)"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(15)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(45)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(75)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(105)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(135)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(165)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(195)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(225)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(255)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(285)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(315)"/>
+<path d="M 0 -230 Q 58 -330 0 -430 Q -58 -330 0 -230 Z" fill="none" stroke="#232f39" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(345)"/>
+<circle cx="500" cy="500" r="225" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="500" r="125" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 445 282 L 445 718 M 282 445 L 718 445 M 555 282 L 555 718 M 282 555 L 718 555" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+</svg>

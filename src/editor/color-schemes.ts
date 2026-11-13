@@ -2,9 +2,11 @@ import type { Hex, PaletteSettings, Settings } from "../engine/settings";
 
 type SchemeColors = Omit<PaletteSettings, "cream" | "biscuit"> & { glaze: Hex };
 
-// Colour schemes after historical tile palettes: cobalt blue, copper green, manganese purple,
-// Naples yellow and iron orange. A scheme sets the paint and glaze colours, and leaves the
-// paint white point and the bare biscuit as they are.
+// Colour schemes after historical tile palettes, from Portugal, Spain, the Netherlands, Italy,
+// the Ottoman world, Persia, Central Asia, Morocco, Victorian Britain and Art Deco. A scheme
+// holds two paint hues and an outline, so a tradition with more hues keeps its two main ones.
+// A scheme sets the paint and glaze colours, and leaves the paint white point and the bare
+// biscuit as they are.
 export const COLOR_SCHEMES = {
   "Blue and yellow": {
     paintLight: "#96b6ec",
@@ -77,6 +79,123 @@ export const COLOR_SCHEMES = {
     outline: "#2a2a24",
     warm: "#e6d6b2",
     glaze: "#f4eedf",
+  },
+  Iznik: {
+    paintLight: "#a1bbde",
+    paintDark: "#1c3f8c",
+    accentLight: "#eba08a",
+    accentDark: "#c0412b",
+    outline: "#2a3a36",
+    warm: "#ebe0c8",
+    glaze: "#f4f2ea",
+  },
+  Kütahya: {
+    paintLight: "#9fd8c8",
+    paintDark: "#1f8f7c",
+    accentLight: "#e3a587",
+    accentDark: "#b0461e",
+    outline: "#2b1d10",
+    warm: "#efe0c2",
+    glaze: "#f6eddc",
+  },
+  Samarkand: {
+    paintLight: "#a8d8d8",
+    paintDark: "#2a9aa6",
+    accentLight: "#8f93cc",
+    accentDark: "#2b2e86",
+    outline: "#1f2160",
+    warm: "#eadfc8",
+    glaze: "#f2efe8",
+  },
+  Safavid: {
+    paintLight: "#a9d4dc",
+    paintDark: "#2f7f93",
+    accentLight: "#ecd98a",
+    accentDark: "#c2a02e",
+    outline: "#1c1c18",
+    warm: "#eadbb8",
+    glaze: "#f3ecdc",
+  },
+  "Hispano-Moresque": {
+    paintLight: "#ddb098",
+    paintDark: "#9a4f2e",
+    accentLight: "#9fb0cf",
+    accentDark: "#233a6e",
+    outline: "#3a2414",
+    warm: "#e9d3b0",
+    glaze: "#f2ead8",
+  },
+  Zellige: {
+    paintLight: "#8fcab4",
+    paintDark: "#1f7a5a",
+    accentLight: "#e2a0aa",
+    accentDark: "#8a2f3e",
+    outline: "#1c1a2c",
+    warm: "#e9dfc9",
+    glaze: "#f3f1ea",
+  },
+  Encaustic: {
+    paintLight: "#d6aa86",
+    paintDark: "#6a3618",
+    accentLight: "#e8c87e",
+    accentDark: "#b8862e",
+    outline: "#2a1d16",
+    warm: "#dcc39a",
+    glaze: "#eadcbc",
+  },
+  "De Morgan": {
+    paintLight: "#9fcbe6",
+    paintDark: "#2457b0",
+    accentLight: "#b8c98a",
+    accentDark: "#4f6a2a",
+    outline: "#2a3418",
+    warm: "#eedcb4",
+    glaze: "#f3ecdc",
+  },
+  "Art Deco": {
+    paintLight: "#a3c9b6",
+    paintDark: "#1f5a55",
+    accentLight: "#ecd394",
+    accentDark: "#b8913f",
+    outline: "#1e1f1f",
+    warm: "#ece0c6",
+    glaze: "#f3efe4",
+  },
+  "Lisbon 1960s": {
+    paintLight: "#bfdbe6",
+    paintDark: "#3f74a3",
+    accentLight: "#9fd3dc",
+    accentDark: "#0a6a86",
+    outline: "#2c3e5c",
+    warm: "#e6e2d0",
+    glaze: "#f0efe8",
+  },
+  Damascus: {
+    paintLight: "#a9b8dc",
+    paintDark: "#2e4a96",
+    accentLight: "#c3c8a8",
+    accentDark: "#5b6447",
+    outline: "#22282a",
+    warm: "#e8dcc0",
+    glaze: "#f2ecdc",
+  },
+  Deruta: {
+    paintLight: "#a6d0c4",
+    paintDark: "#2a6a62",
+    accentLight: "#f0e08a",
+    accentDark: "#c9a62a",
+    outline: "#1f3566",
+    warm: "#ead8b0",
+    glaze: "#f2ead6",
+  },
+  Paterna: {
+    paintLight: "#a9d2c2",
+    paintDark: "#2a7a68",
+    accentLight: "#c9b2ae",
+    accentDark: "#5a3c3c",
+    outline: "#2a1b1d",
+    warm: "#e8dabd",
+    glaze: "#efeadf",
   },
 } satisfies Record<string, SchemeColors>;
 

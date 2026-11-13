@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" width="1000" height="350">
+<g class="blue" fill="#3a66be">
+<path d="M 0 18 H 1000 V 66 H 0 Z M 62.5 28 L 106.5 42 L 62.5 56 L 18.5 42 Z M 187.5 28 L 231.5 42 L 187.5 56 L 143.5 42 Z M 312.5 28 L 356.5 42 L 312.5 56 L 268.5 42 Z M 437.5 28 L 481.5 42 L 437.5 56 L 393.5 42 Z M 562.5 28 L 606.5 42 L 562.5 56 L 518.5 42 Z M 687.5 28 L 731.5 42 L 687.5 56 L 643.5 42 Z M 812.5 28 L 856.5 42 L 812.5 56 L 768.5 42 Z M 937.5 28 L 981.5 42 L 937.5 56 L 893.5 42 Z" fill-rule="evenodd"/>
+<path d="M 0 284 H 1000 V 332 H 0 Z M 62.5 294 L 106.5 308 L 62.5 322 L 18.5 308 Z M 187.5 294 L 231.5 308 L 187.5 322 L 143.5 308 Z M 312.5 294 L 356.5 308 L 312.5 322 L 268.5 308 Z M 437.5 294 L 481.5 308 L 437.5 322 L 393.5 308 Z M 562.5 294 L 606.5 308 L 562.5 322 L 518.5 308 Z M 687.5 294 L 731.5 308 L 687.5 322 L 643.5 308 Z M 812.5 294 L 856.5 308 L 812.5 322 L 768.5 308 Z M 937.5 294 L 981.5 308 L 937.5 322 L 893.5 308 Z" fill-rule="evenodd"/>
+<rect x="390" y="85" width="60" height="180"/>
+<rect x="550" y="85" width="60" height="180"/>
+<rect x="310" y="105" width="60" height="140"/>
+<rect x="630" y="105" width="60" height="140"/>
+<rect x="230" y="125" width="60" height="100"/>
+<rect x="710" y="125" width="60" height="100"/>
+<rect x="150" y="145" width="60" height="60"/>
+<rect x="790" y="145" width="60" height="60"/>
+<rect x="40" y="165" width="110" height="20"/>
+<rect x="850" y="165" width="110" height="20"/>
+</g>
+<g class="dark" fill="#0c3589">
+<rect x="390" y="85" width="60" height="180"/>
+<rect x="550" y="85" width="60" height="180"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<rect x="470" y="80" width="60" height="190"/>
+</g>
+</svg>

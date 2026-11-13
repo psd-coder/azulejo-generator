@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" transform="translate(500 500) rotate(0)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" transform="translate(500 500) rotate(90)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" transform="translate(500 500) rotate(180)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" transform="translate(500 500) rotate(270)"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" transform="translate(500 500) rotate(0)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" transform="translate(500 500) rotate(90)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" transform="translate(500 500) rotate(180)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" transform="translate(500 500) rotate(270)"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(0)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(0)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(90)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(90)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(180)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(180)"/>
+<path d="M 48 -30 L 450 -30 L 450 -432 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(270)"/>
+<path d="M 30 -48 L 30 -450 L 432 -450 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(500 500) rotate(270)"/>
+</g>
+</svg>
