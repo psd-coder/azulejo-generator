@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<path d="M 200 640 L 190 360 L 267.5 520 L 345 300 L 422.5 520 L 500 240 L 577.5 520 L 655 300 L 732.5 520 L 810 360 L 800 640 Z"/>
+<rect x="180" y="630" width="640" height="130"/>
+</g>
+<g class="light" fill="#86aaed">
+<path d="M 345 320 A 505.56 505.56 0 0 1 345 580 A 505.56 505.56 0 0 1 345 320 Z"/>
+<path d="M 500 260 A 761.44 761.44 0 0 1 500 580 A 761.44 761.44 0 0 1 500 260 Z"/>
+<path d="M 655 320 A 505.56 505.56 0 0 1 655 580 A 505.56 505.56 0 0 1 655 320 Z"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 180 650 L 820 650 M 180 742 L 820 742" fill="none" stroke="#0c3589" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 345 649 L 379 695 L 345 741 L 311 695 Z"/>
+<path d="M 500 649 L 544 695 L 500 741 L 456 695 Z"/>
+<path d="M 655 649 L 689 695 L 655 741 L 621 695 Z"/>
+<circle cx="262" cy="695" r="22"/>
+<circle cx="738" cy="695" r="22"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 200 640 L 190 360 L 267.5 520 L 345 300 L 422.5 520 L 500 240 L 577.5 520 L 655 300 L 732.5 520 L 810 360 L 800 640 Z" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="180" y="630" width="640" height="130" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 345 649 L 379 695 L 345 741 L 311 695 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 500 649 L 544 695 L 500 741 L 456 695 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 655 649 L 689 695 L 655 741 L 621 695 Z" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="190" cy="318" r="38" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="345" cy="258" r="38" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="198" r="38" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="655" cy="258" r="38" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="810" cy="318" r="38" fill="none" stroke="#232f39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

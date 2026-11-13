@@ -1,7 +1,7 @@
-// Draws the tiled borders and the corner motifs into source/ornaments/. Run it with
-// `node scripts/ornaments.mjs` after a change, and it writes every file again. Each ornament is
-// one block below, built from the shape helpers. AGENTS.md lists the rules that the drawings
-// follow.
+// Draws the tiled borders, the corner motifs and the centre figures into source/ornaments/.
+// Run it with `node scripts/ornaments.mjs` after a change, and it writes every file again. Each
+// ornament is one block below, built from the shape helpers. AGENTS.md lists the rules that the
+// drawings follow.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -2315,6 +2315,873 @@ svg(
           ],
         };
       }),
+    ),
+  );
+}
+
+// ---------- Centre figures: 1000 x 1000, drawn upright in the middle of a tile.
+
+// A tulip head with its foot at (cx, by), s tall: two paint side petals behind an accent middle
+// petal.
+function tulipHead(cx, by, s) {
+  const sides = [-1, 1].map((k) =>
+    lensPath(cx + k * 0.2 * s, by - 0.46 * s, 0.92 * s, 0.4 * s, k * 24),
+  );
+  const lights = [-1, 1].map((k) =>
+    lensPath(cx + k * 0.25 * s, by - 0.5 * s, 0.6 * s, 0.13 * s, k * 24),
+  );
+  const middle = (extra) => ellipse(cx, by - 0.5 * s, 0.22 * s, 0.5 * s, 0, extra);
+  return {
+    blue: sides.map((d) => path(d)),
+    light: lights.map((d) => path(d)),
+    dark: sides.map((d) => path(d, stroke("dark", n(0.03 * s)))),
+    yellow: [middle()],
+    navy: [
+      middle(stroke("navy", n(0.03 * s))),
+      path(`M ${cx} ${n(by - 0.15 * s)} L ${cx} ${n(by - 0.7 * s)}`, stroke("navy", n(0.02 * s))),
+    ],
+  };
+}
+
+// A leaf: a pointed lens with a light vein and an outline.
+const leaf = (cx, cy, length, width, rot) => ({
+  blue: [path(lensPath(cx, cy, length, width, rot))],
+  light: [path(lensPath(cx, cy, length * 0.7, width * 0.3, rot))],
+  navy: [path(lensPath(cx, cy, length, width, rot), stroke("navy", 10))],
+});
+
+// Dutch tulip: a tulip on a straight stem with two curved leaves, standing on a small mound.
+svg(
+  "centre-tulip",
+  1000,
+  1000,
+  merge(
+    {
+      blue: [
+        path("M 500 880 L 500 420", stroke("blue", 30)),
+        path("M 290 920 C 330 830 420 810 500 810 C 580 810 670 830 710 920 Z"),
+      ],
+      dark: [
+        path("M 390 890 L 405 855 M 500 895 L 500 850 M 610 890 L 595 855", stroke("dark", 14)),
+      ],
+      navy: [path("M 250 922 L 750 922", stroke("navy", 16))],
+    },
+    leaf(385, 650, 380, 130, -38),
+    leaf(615, 650, 380, 130, 38),
+    tulipHead(500, 450, 380),
+  ),
+);
+
+// Pomegranate: a round fruit with a crown of points and two leaves, and seeds shown through an
+// opening in its side.
+{
+  const [cx, cy, r] = [500, 595, 300];
+  // A burst opening: a ragged oval with its edge in small teeth.
+  const opening = polygon(
+    Array.from({ length: 28 }, (_, k) => {
+      const a = (k * 2 * Math.PI) / 28;
+      const f = k % 2 ? 0.86 : 1;
+      return [cx + Math.sin(a) * 215 * f, cy + 40 - Math.cos(a) * 125 * f];
+    }),
+  );
+  const seeds = [];
+  for (const [dy, count] of [
+    [-52, 3],
+    [0, 4],
+    [52, 3],
+  ]) {
+    for (let k = 0; k < count; k++) {
+      seeds.push([cx + (k - (count - 1) / 2) * 64, cy + 40 + dy]);
+    }
+  }
+  const crown = polygon([
+    [405, 330],
+    [390, 160],
+    [448, 235],
+    [500, 125],
+    [552, 235],
+    [610, 160],
+    [595, 330],
+  ]);
+  svg(
+    "centre-pomegranate",
+    1000,
+    1000,
+    merge(leaf(290, 245, 290, 110, -60), leaf(710, 245, 290, 110, 60), {
+      blue: [path(crown), path(`${circlePath(cx, cy, r)} ${opening}`, holes)],
+      light: [
+        path(lensPath(cx - 212, cy - 30, 320, 70, 18)),
+        path(lensPath(cx + 212, cy - 30, 320, 70, -18)),
+      ],
+      dark: [path("M 415 305 L 585 305", stroke("dark", 18))],
+      yellow: seeds.map(([x, y]) => ellipse(x, y, 24, 20)),
+      navy: [
+        circle(cx, cy, r, stroke("navy", 12)),
+        path(crown, stroke("navy", 10)),
+        path(opening, stroke("navy", 12)),
+        ...seeds.map(([x, y]) => ellipse(x, y, 24, 20, 0, stroke("navy", 6))),
+      ],
+    }),
+  );
+}
+
+// Flower vase: a two-handled vase holding a tulip and two rosettes on curved stems.
+{
+  const body =
+    "M 405 520 L 595 520 L 595 548 L 565 548 C 565 590 590 610 640 640 C 720 690 720 800 610 850 L 590 870 L 625 900 L 375 900 L 410 870 L 390 850 C 280 800 280 690 360 640 C 410 610 435 590 435 548 L 405 548 Z";
+  const handles = ["M 440 575 C 330 545 290 610 330 690", "M 560 575 C 670 545 710 610 670 690"];
+  svg(
+    "centre-vase",
+    1000,
+    1000,
+    merge(
+      {
+        blue: [
+          path("M 500 520 L 500 300", stroke("blue", 22)),
+          path("M 470 520 C 450 420 360 380 300 330", stroke("blue", 22)),
+          path("M 530 520 C 550 420 640 380 700 330", stroke("blue", 22)),
+        ],
+      },
+      leaf(430, 430, 150, 60, -60),
+      leaf(570, 430, 150, 60, 60),
+      rosette(290, 300, 135),
+      rosette(710, 300, 135),
+      tulipHead(500, 320, 260),
+      {
+        blue: [path(body), ...handles.map((d) => path(d, stroke("blue", 26)))],
+        light: [path(lensPath(420, 745, 190, 48, 0)), path(lensPath(580, 745, 190, 48, 0))],
+        dark: [
+          path("M 365 650 L 635 650", stroke("dark", 16)),
+          path("M 330 780 C 420 805 580 805 670 780", stroke("dark", 16)),
+        ],
+        yellow: [path(polygon(lozenge(500, 720, 38, 52)))],
+        navy: [
+          path(body, stroke("navy", 10)),
+          path(polygon(lozenge(500, 720, 38, 52)), stroke("navy", 8)),
+        ],
+      },
+    ),
+  );
+}
+
+// Star roundel: two paint rings around an eight-point star with accent dots between its points.
+{
+  const star = polygon(starPoints(C, C, 8, 330, 160));
+  const dots = Array.from({ length: 8 }, (_, k) => {
+    const a = ((22.5 + k * 45) * Math.PI) / 180;
+    return circle(C + Math.sin(a) * 290, C - Math.cos(a) * 290, 26);
+  });
+  svg("centre-roundel", 1000, 1000, {
+    blue: [
+      circle(C, C, 432, stroke("blue", 34)),
+      circle(C, C, 375, stroke("blue", 16)),
+      path(star),
+    ],
+    light: [path(polygon(starPoints(C, C, 8, 230, 110)))],
+    dark: [circle(C, C, 90)],
+    yellow: [circle(C, C, 58), ...dots],
+    navy: [path(star, stroke("navy", 10)), circle(C, C, 58, stroke("navy", 8))],
+  });
+}
+
+// Compass rose: four long main points split light and dark along their axis, four diagonal
+// points and eight small ones inside a ring, with an accent centre.
+{
+  const point = (a, length, half) => {
+    const t = `translate(${C} ${C}) rotate(${a})`;
+    return {
+      left: path(
+        polygon([
+          [0, 0],
+          [0, -length],
+          [-half, -half],
+        ]),
+        moved(t),
+      ),
+      right: path(
+        polygon([
+          [0, 0],
+          [0, -length],
+          [half, -half],
+        ]),
+        moved(t),
+      ),
+      whole: path(
+        polygon([
+          [0, -length],
+          [half, -half],
+          [0, 0],
+          [-half, -half],
+        ]),
+        moved(t),
+      ),
+      outline: path(
+        line([
+          [-half * 0.6, -half * 0.6],
+          [-half, -half],
+          [0, -length],
+          [half, -half],
+          [half * 0.6, -half * 0.6],
+        ]),
+        `${stroke("navy", 8)}${moved(t)}`,
+      ),
+    };
+  };
+  const small = Array.from({ length: 8 }, (_, k) => point(22.5 + k * 45, 260, 34));
+  const diagonal = [45, 135, 225, 315].map((a) => point(a, 340, 58));
+  const main = [0, 90, 180, 270].map((a) => point(a, 450, 72));
+  svg("centre-compass", 1000, 1000, {
+    blue: [
+      circle(C, C, 300, stroke("blue", 18)),
+      ...small.map((p) => p.whole),
+      ...diagonal.map((p) => p.whole),
+      ...main.map((p) => p.whole),
+    ],
+    light: main.map((p) => p.left),
+    dark: [...diagonal.map((p) => p.right), ...main.map((p) => p.right)],
+    yellow: [circle(C, C, 55)],
+    navy: [...main.map((p) => p.outline), circle(C, C, 55, stroke("navy", 10))],
+  });
+}
+
+// Bird on a sprig: a dove facing left, standing on a short sprig with leaves and berries.
+{
+  const bodyShape =
+    "M 215 355 C 215 290 270 250 330 262 C 385 272 405 330 400 380 C 470 380 590 400 690 460 L 905 600 L 870 665 L 690 590 C 620 640 500 660 420 630 C 330 595 290 520 300 450 C 255 440 215 405 215 355 Z";
+  const wing =
+    "M 420 430 C 520 400 640 430 720 520 C 640 560 520 580 440 540 C 400 510 395 460 420 430 Z";
+  const sprig = "M 170 770 C 330 735 600 735 840 760";
+  svg(
+    "centre-bird",
+    1000,
+    1000,
+    merge(
+      { blue: [path(sprig, stroke("blue", 22))] },
+      leaf(260, 815, 150, 60, -120),
+      leaf(420, 700, 150, 60, 30),
+      leaf(650, 805, 150, 60, 120),
+      leaf(780, 705, 150, 60, 50),
+      {
+        blue: [path(bodyShape)],
+        light: [path(wing)],
+        dark: [
+          path("M 480 470 C 560 470 630 500 690 530", stroke("dark", 12)),
+          path("M 470 515 C 550 530 610 540 660 548", stroke("dark", 12)),
+          path("M 760 560 L 890 630", stroke("dark", 12)),
+        ],
+        yellow: [
+          path(
+            polygon([
+              [220, 330],
+              [150, 360],
+              [222, 380],
+            ]),
+          ),
+          circle(330, 750, 22),
+          circle(540, 735, 22),
+          circle(870, 760, 22),
+        ],
+        navy: [
+          path(bodyShape, stroke("navy", 10)),
+          path(wing, stroke("navy", 8)),
+          circle(290, 330, 16),
+          path("M 470 640 L 455 745 M 560 650 L 570 742", stroke("navy", 14)),
+        ],
+      },
+    ),
+  );
+}
+
+// Sailing ship: a three-mast ship with a high stern on two wave lines, its sails bare glaze with
+// paint outlines and accent flags on the masts.
+{
+  const hull = "M 130 600 L 640 610 L 650 540 L 870 520 L 840 610 L 770 720 L 240 720 Z";
+  const sail = (x, y0, y1, w) =>
+    `M ${x - w} ${y0} Q ${x} ${y0 + 25} ${x + w} ${y0} L ${x + w + 10} ${y1} Q ${x} ${y1 + 40} ${x - w - 10} ${y1} Z`;
+  const masts = [
+    [300, 220, 62],
+    [480, 130, 80],
+    [670, 200, 66],
+  ];
+  const sails = masts.flatMap(([x, top, w]) => [
+    sail(x, top + 70, top + 200, w),
+    sail(x, top + 215, 545, w + 15),
+  ]);
+  const jib = polygon([
+    [110, 560],
+    [280, 260],
+    [280, 545],
+  ]);
+  svg("centre-ship", 1000, 1000, {
+    blue: [
+      path(hull),
+      ...sails.map((d) => path(d, stroke("blue", 22))),
+      path(jib, stroke("blue", 20)),
+      path(line(wave(80, 920, 775, 16, 140)), stroke("blue", 20)),
+      path(line(wave(120, 880, 845, 16, 140, Math.PI)), stroke("blue", 20)),
+    ],
+    light: [190, 290, 390, 490, 590].map((x) => rect(x + 50, 640, 40, 30)),
+    dark: [
+      path("M 170 615 L 845 615", stroke("dark", 14)),
+      path("M 250 700 L 765 700", stroke("dark", 18)),
+      rect(690, 560, 140, 34),
+    ],
+    yellow: masts.map(([x, top]) =>
+      path(
+        polygon([
+          [x, top],
+          [x - 110, top + 28],
+          [x, top + 56],
+        ]),
+      ),
+    ),
+    navy: [
+      ...masts.map(([x, top]) => path(`M ${x} ${top} L ${x} 610`, stroke("navy", 14))),
+      path("M 135 598 L 60 535", stroke("navy", 12)),
+      path(hull, stroke("navy", 10)),
+      ...masts.map(([x, top]) =>
+        path(
+          polygon([
+            [x, top],
+            [x - 110, top + 28],
+            [x, top + 56],
+          ]),
+          stroke("navy", 6),
+        ),
+      ),
+    ],
+  });
+}
+
+// Mirrors a shape about the vertical middle line of a 1000-wide figure.
+const mirror = (shape) => at("translate(1000 0) scale(-1 1)", shape);
+// A heart with its top notch near (cx, cy - 0.25 w) and its point at (cx, cy + 0.5 w), w wide.
+function heartPath(cx, cy, w) {
+  const p = (x, y) => `${n(cx + x * w)} ${n(cy + y * w)}`;
+  return `M ${p(0, -0.25)} C ${p(0.05, -0.45)} ${p(0.5, -0.5)} ${p(0.5, -0.15)} C ${p(0.5, 0.1)} ${p(0.2, 0.3)} ${p(0, 0.5)} C ${p(-0.2, 0.3)} ${p(-0.5, 0.1)} ${p(-0.5, -0.15)} C ${p(-0.5, -0.5)} ${p(-0.05, -0.45)} ${p(0, -0.25)} Z`;
+}
+
+// Swallow: a swallow seen from below in flight, with long sickle wings, a forked tail, a light
+// belly and an accent throat.
+{
+  const wing = "M 475 350 C 380 260 200 230 50 320 C 190 350 320 470 465 530 Z";
+  const tail = polygon([
+    [440, 590],
+    [560, 590],
+    [670, 900],
+    [565, 740],
+    [500, 720],
+    [435, 740],
+    [330, 900],
+  ]);
+  const body = ellipse(500, 470, 75, 175);
+  const head = circle(500, 290, 70);
+  svg("centre-swallow", 1000, 1000, {
+    blue: [path(wing), mirror(path(wing)), path(tail), body, head],
+    light: [ellipse(500, 520, 45, 110)],
+    dark: [
+      path(lensPath(260, 345, 330, 70, -70)),
+      mirror(path(lensPath(260, 345, 330, 70, -70))),
+      path("M 500 640 L 500 720", stroke("dark", 18)),
+    ],
+    yellow: [ellipse(500, 345, 42, 30)],
+    navy: [
+      path(wing, stroke("navy", 10)),
+      mirror(path(wing, stroke("navy", 10))),
+      path(tail, stroke("navy", 10)),
+      ellipse(500, 470, 75, 175, 0, stroke("navy", 10)),
+      circle(500, 290, 70, stroke("navy", 10)),
+      circle(470, 270, 13),
+      circle(530, 270, 13),
+    ],
+  });
+}
+
+// Barcelos rooster: a rooster facing left on a small mound, with an accent comb, beak and wattle,
+// a light wing and accent hearts on its body.
+{
+  const body =
+    "M 250 270 C 250 210 320 190 355 240 L 380 330 C 420 420 520 430 600 400 C 640 300 700 210 800 190 C 905 180 930 320 890 430 C 860 520 800 590 720 620 C 640 690 500 700 420 660 C 320 610 280 520 300 420 C 300 380 260 330 250 300 Z";
+  const comb = `${circlePath(255, 205, 36)} ${circlePath(300, 170, 42)} ${circlePath(350, 185, 38)}`;
+  const beak = polygon([
+    [255, 245],
+    [195, 270],
+    [255, 290],
+  ]);
+  const wing = ellipse(530, 520, 125, 78, -12);
+  const hearts = [heartPath(530, 515, 80), heartPath(370, 500, 70), heartPath(800, 330, 70)];
+  const mound = "M 300 900 C 340 830 420 815 500 815 C 580 815 660 830 700 900 Z";
+  svg("centre-rooster", 1000, 1000, {
+    blue: [path(body), path(mound)],
+    light: [wing],
+    dark: [
+      path("M 640 410 C 680 310 740 250 820 240", stroke("dark", 24)),
+      path("M 680 480 C 730 390 790 350 870 360", stroke("dark", 24)),
+      path("M 720 560 C 770 490 820 470 870 470", stroke("dark", 24)),
+      path("M 400 880 L 410 850 M 500 885 L 500 845 M 600 880 L 590 850", stroke("dark", 14)),
+    ],
+    yellow: [path(comb), path(beak), ellipse(262, 320, 22, 36), ...hearts.map((d) => path(d))],
+    navy: [
+      path("M 470 680 L 455 830 M 560 675 L 570 830", stroke("navy", 16)),
+      path("M 405 835 L 470 835 M 545 835 L 615 835", stroke("navy", 14)),
+      path(body, stroke("navy", 10)),
+      path(comb, stroke("navy", 8)),
+      path(beak, stroke("navy", 8)),
+      ellipse(530, 520, 125, 78, -12, stroke("navy", 8)),
+      ...hearts.map((d) => path(d, stroke("navy", 6))),
+      circle(300, 250, 14),
+      path("M 270 922 L 730 922", stroke("navy", 16)),
+    ],
+  });
+}
+
+// Sardine: a slightly arched sardine facing left, with a dark back, a light belly, two rows of
+// scales and an accent eye and fin.
+{
+  const body =
+    "M 80 520 C 190 400 450 350 630 385 C 710 400 770 430 815 460 L 815 540 C 770 560 710 585 630 600 C 450 635 210 640 80 520 Z";
+  const tail = polygon([
+    [800, 465],
+    [930, 360],
+    [890, 500],
+    [930, 640],
+    [800, 535],
+  ]);
+  const fin = polygon([
+    [430, 392],
+    [520, 300],
+    [580, 382],
+  ]);
+  const scales = [];
+  for (const [y0, dy] of [
+    [480, 0],
+    [535, 30],
+  ]) {
+    for (let x = 340 + dy; x <= 720; x += 60) {
+      const y = y0 + (x - 340) * -0.03;
+      scales.push(`M ${n(x - 28)} ${n(y)} A 28 28 0 0 0 ${n(x + 28)} ${n(y)}`);
+    }
+  }
+  svg("centre-sardine", 1000, 1000, {
+    blue: [path(body), path(tail), path(fin)],
+    light: [path("M 250 585 C 420 605 600 585 790 530", stroke("light", 30))],
+    dark: [path("M 270 435 C 420 395 600 395 795 470", stroke("dark", 34))],
+    yellow: [circle(175, 490, 30), path(lensPath(320, 575, 100, 38, 60))],
+    navy: [
+      path(body, stroke("navy", 10)),
+      path(tail, stroke("navy", 10)),
+      path(fin, stroke("navy", 8)),
+      ...scales.map((d) => path(d, stroke("navy", 7))),
+      path("M 255 435 C 295 490 295 560 250 610", stroke("navy", 12)),
+      path("M 82 522 L 140 530", stroke("navy", 10)),
+      circle(175, 490, 15),
+    ],
+  });
+}
+
+// Windmill: a post mill with a gabled body on a mound, four lattice sails in an X and an accent
+// hub.
+{
+  const [hx, hy] = [500, 420];
+  const house = polygon([
+    [430, 470],
+    [430, 370],
+    [500, 300],
+    [570, 370],
+    [570, 470],
+    [570, 690],
+    [430, 690],
+  ]);
+  const sails = [45, 135, 225, 315].map((a) => {
+    const t = `translate(${hx} ${hy}) rotate(${a})`;
+    const bars = [-150, -220, -290, -360].map((y) => `M 0 ${y} L 78 ${y}`).join(" ");
+    return {
+      frame: at(t, rect(0, -400, 78, 310, stroke("blue", 16))),
+      bars: at(t, path(`${bars} M 39 -90 L 39 -400`, stroke("blue", 12))),
+      arm: at(t, path("M 0 -40 L 0 -410", stroke("navy", 18))),
+    };
+  });
+  const mound = "M 220 900 C 290 800 400 770 500 770 C 600 770 710 800 780 900 Z";
+  svg("centre-windmill", 1000, 1000, {
+    blue: [path(house), path(mound), ...sails.flatMap((s) => [s.frame, s.bars])],
+    light: [rect(470, 520, 60, 50)],
+    dark: [rect(470, 610, 60, 80), path("M 300 870 C 400 840 600 840 700 870", stroke("dark", 16))],
+    yellow: [circle(hx, hy, 40)],
+    navy: [
+      path(house, stroke("navy", 10)),
+      path("M 470 690 L 420 790 M 530 690 L 580 790 M 500 690 L 500 790", stroke("navy", 14)),
+      ...sails.map((s) => s.arm),
+      circle(hx, hy, 40, stroke("navy", 10)),
+      path("M 200 902 L 800 902", stroke("navy", 16)),
+    ],
+  });
+}
+
+// Anchor: a ring, a stock with round ends, a shank and curved arms with flukes, and an accent
+// rope looped around the shank.
+{
+  const arms = "M 210 600 C 230 760 360 860 500 860 C 640 860 770 760 790 600";
+  const fluke = polygon([
+    [150, 650],
+    [205, 520],
+    [275, 640],
+    [210, 610],
+  ]);
+  const rope = "M 470 190 C 320 240 330 430 500 460 C 400 490 400 620 500 650";
+  const shank = rect(472, 200, 56, 640);
+  const stock = rect(330, 230, 340, 46);
+  svg("centre-anchor", 1000, 1000, {
+    blue: [
+      circle(500, 140, 58, stroke("blue", 32)),
+      shank,
+      stock,
+      circle(330, 253, 33),
+      circle(670, 253, 33),
+      path(arms, stroke("blue", 50, "butt")),
+      path(fluke),
+      mirror(path(fluke)),
+      circle(500, 860, 46),
+    ],
+    light: [rect(360, 243, 280, 14)],
+    dark: [path("M 500 300 L 500 820", stroke("dark", 16))],
+    yellow: [path(rope, stroke("yellow", 30)), mirror(path(rope, stroke("yellow", 30)))],
+    navy: [
+      circle(500, 140, 74, stroke("navy", 8)),
+      circle(500, 140, 42, stroke("navy", 8)),
+      path(fluke, stroke("navy", 10)),
+      mirror(path(fluke, stroke("navy", 10))),
+      rect(472, 200, 56, 640, stroke("navy", 10)),
+      rect(330, 230, 340, 46, stroke("navy", 10)),
+    ],
+  });
+}
+
+// A point at radius r and angle a degrees clockwise from up, around (cx, cy).
+const polar = (cx, cy, r, a) => {
+  const rad = (a * Math.PI) / 180;
+  return [cx + Math.sin(rad) * r, cy - Math.cos(rad) * r];
+};
+
+// Scallop shell: seven ribs fanning up from a hinge with two ears, each rib ending in a round
+// lobe, alternate ribs light, with an accent hinge.
+{
+  const [hx, hy, r] = [500, 820, 440];
+  const angles = [-54, -36, -18, 0, 18, 36, 54];
+  const lobe = n(r * Math.sin((9 * Math.PI) / 180));
+  let fan = `M ${hx} ${hy}`;
+  for (const a of angles) {
+    const [x0, y0] = polar(hx, hy, r, a - 9);
+    const [x1, y1] = polar(hx, hy, r, a + 9);
+    fan += ` L ${n(x0)} ${n(y0)} A ${lobe} ${lobe} 0 0 1 ${n(x1)} ${n(y1)}`;
+  }
+  fan += " Z";
+  const ribs = angles
+    .filter((_, k) => k % 2)
+    .map((a) => polygon([polar(hx, hy, 90, a), polar(hx, hy, r, a - 5), polar(hx, hy, r, a + 5)]));
+  const seams = angles
+    .slice(0, -1)
+    .map((a) => line([polar(hx, hy, 60, a + 9), polar(hx, hy, r, a + 9)]));
+  const ear = polygon([
+    [480, 770],
+    [310, 800],
+    [330, 890],
+    [480, 890],
+  ]);
+  svg("centre-shell", 1000, 1000, {
+    blue: [path(fan), path(ear), mirror(path(ear))],
+    light: ribs.map((d) => path(d)),
+    dark: [
+      ...seams.map((d) => path(d, stroke("dark", 12))),
+      path("M 340 845 L 470 845", stroke("dark", 12)),
+      mirror(path("M 340 845 L 470 845", stroke("dark", 12))),
+    ],
+    yellow: [circle(hx, hy + 10, 48)],
+    navy: [
+      path(fan, stroke("navy", 10)),
+      path(ear, stroke("navy", 10)),
+      mirror(path(ear, stroke("navy", 10))),
+      circle(hx, hy + 10, 48, stroke("navy", 8)),
+    ],
+  });
+}
+
+// Grapes: a bunch of round grapes with light highlights under a vine leaf of three lobes and an
+// accent tendril.
+{
+  const grapes = [];
+  for (const [y, count] of [
+    [400, 3],
+    [490, 4],
+    [580, 3],
+    [670, 2],
+    [760, 1],
+  ]) {
+    for (let k = 0; k < count; k++) grapes.push([500 + (k - (count - 1) / 2) * 112, y]);
+  }
+  const lobes = [20, 62, 104].map((a, k) => {
+    const length = k === 1 ? 300 : 250;
+    const [x, y] = polar(540, 330, length / 2, a);
+    return leaf(x, y, length, 120, a);
+  });
+  svg(
+    "centre-grapes",
+    1000,
+    1000,
+    merge(...lobes, {
+      blue: [
+        path("M 500 350 C 500 280 520 220 560 160", stroke("blue", 26)),
+        ...grapes.map(([x, y]) => circle(x, y, 56)),
+      ],
+      light: grapes.map(([x, y]) => circle(x - 18, y - 20, 16)),
+      yellow: [
+        path("M 490 290 C 400 230 290 250 290 330 C 290 390 370 395 375 340", stroke("yellow", 20)),
+        circle(540, 330, 26),
+      ],
+      navy: grapes.map(([x, y]) => circle(x, y, 56, stroke("navy", 9))),
+    }),
+  );
+}
+
+// Lemon branch: an arched branch with lens leaves along its top and three accent lemons hanging
+// from it.
+{
+  const lemons = [
+    [245, 650, -12],
+    [500, 720, 0],
+    [755, 650, 12],
+  ];
+  const fruit = lemons.map(([x, y, rot]) => lensPath(x, y, 300, 210, 90 + rot));
+  svg(
+    "centre-lemons",
+    1000,
+    1000,
+    merge(
+      {
+        blue: [
+          path("M 90 440 C 300 300 700 300 910 440", stroke("blue", 28)),
+          ...lemons.map(([x, y]) =>
+            path(`M ${x} ${y - 90} L ${x} ${y < 700 ? 370 : 340}`, stroke("blue", 18)),
+          ),
+        ],
+      },
+      leaf(170, 310, 210, 85, -35),
+      leaf(370, 250, 210, 85, -10),
+      leaf(630, 250, 210, 85, 10),
+      leaf(830, 310, 210, 85, 35),
+      {
+        yellow: fruit.map((d) => path(d)),
+        navy: fruit.map((d) => path(d, stroke("navy", 10))),
+      },
+    ),
+  );
+}
+
+// Cypress: a tall pointed flame with light chevrons up its middle, on a short accent trunk and a
+// small base.
+{
+  const tree =
+    "M 500 80 C 570 250 670 460 660 650 C 655 750 585 800 500 800 C 415 800 345 750 340 650 C 330 460 430 250 500 80 Z";
+  const chevrons = [];
+  for (let y = 220; y <= 700; y += 80) {
+    const w = 105 * Math.min(1, ((y - 80) / 560) ** 0.7);
+    chevrons.push(
+      polygon([
+        [500 - w, y + 0.6 * w],
+        [500, y],
+        [500 + w, y + 0.6 * w],
+        [500 + w, y + 0.6 * w + 26],
+        [500, y + 26],
+        [500 - w, y + 0.6 * w + 26],
+      ]),
+    );
+  }
+  const base = polygon([
+    [380, 850],
+    [620, 850],
+    [590, 920],
+    [410, 920],
+  ]);
+  svg("centre-cypress", 1000, 1000, {
+    blue: [path(`${tree} ${chevrons.join(" ")}`, holes), path(base)],
+    light: [path(lensPath(410, 600, 260, 40, 6))],
+    dark: [path("M 400 885 L 600 885", stroke("dark", 14))],
+    yellow: [rect(475, 795, 50, 60)],
+    navy: [
+      path(tree, stroke("navy", 10)),
+      ...chevrons.map((d) => path(d, stroke("navy", 6))),
+      path(base, stroke("navy", 10)),
+      rect(475, 795, 50, 60, stroke("navy", 8)),
+    ],
+  });
+}
+
+// Carnation spray: one stem with a fanned carnation head of five toothed petals over an accent
+// calyx, two tulip buds on side stems and two leaves.
+{
+  const [bx, by] = [500, 400];
+  const petals = [-52, -26, 0, 26, 52].map((a) =>
+    polygon([
+      [bx, by],
+      ...[-13, -6.5, 0, 6.5, 13].map((d, k) => polar(bx, by, k % 2 ? 250 : 290, a + d)),
+    ]),
+  );
+  const veins = [-26, 26].map((a) =>
+    polygon([polar(bx, by, 60, a), polar(bx, by, 230, a - 5), polar(bx, by, 230, a + 5)]),
+  );
+  const calyx = polygon([
+    [430, 370],
+    [570, 370],
+    [540, 470],
+    [460, 470],
+  ]);
+  const side = "M 500 700 C 440 640 360 600 330 540";
+  svg(
+    "centre-spray",
+    1000,
+    1000,
+    merge(
+      {
+        blue: [
+          path("M 500 900 L 500 450", stroke("blue", 28)),
+          path(side, stroke("blue", 22)),
+          mirror(path(side, stroke("blue", 22))),
+        ],
+      },
+      leaf(400, 790, 230, 90, -55),
+      leaf(600, 790, 230, 90, 55),
+      tulipHead(330, 560, 200),
+      tulipHead(670, 560, 200),
+      {
+        blue: petals.map((d) => path(d)),
+        light: veins.map((d) => path(d)),
+        dark: [path(polygon([polar(bx, by, 60, -4), polar(bx, by, 250, 0), polar(bx, by, 60, 4)]))],
+        yellow: [path(calyx)],
+        navy: [...petals.map((d) => path(d, stroke("navy", 10))), path(calyx, stroke("navy", 10))],
+      },
+    ),
+  );
+}
+
+// Sun: a paint disc with an accent middle, between eight straight rays and eight wavy rays.
+{
+  const straight = polygon([
+    [-40, -190],
+    [0, -440],
+    [40, -190],
+  ]);
+  const wavy = line(
+    Array.from({ length: 21 }, (_, k) => [24 * Math.sin((k / 20) * 3 * Math.PI), -200 - k * 10]),
+  );
+  const rays = Array.from({ length: 8 }, (_, k) => `translate(${C} ${C}) rotate(${k * 45})`);
+  const waves = rays.map((t) => at(`${t} rotate(22.5)`, path(wavy, stroke("blue", 34))));
+  svg("centre-sun", 1000, 1000, {
+    blue: [...rays.map((t) => path(straight, moved(t))), ...waves, circle(C, C, 190)],
+    light: [circle(C, C, 150, stroke("light", 26))],
+    dark: rays.map((t) => path("M 0 -200 L 0 -380", `${stroke("dark", 12)}${moved(t)}`)),
+    yellow: [circle(C, C, 105)],
+    navy: [
+      ...rays.map((t) => path(straight, `${stroke("navy", 8)}${moved(t)}`)),
+      circle(C, C, 190, stroke("navy", 10)),
+      circle(C, C, 105, stroke("navy", 8)),
+    ],
+  });
+}
+
+// Armillary sphere: a meridian ring around an equator, a colure and a small globe, crossed by a
+// tilted accent ecliptic band, on a stand with an accent knob.
+{
+  const [cx, cy, r] = [500, 440, 300];
+  const base = polygon([
+    [400, 850],
+    [600, 850],
+    [640, 910],
+    [360, 910],
+  ]);
+  svg("centre-armillary", 1000, 1000, {
+    blue: [
+      circle(cx, cy, r, stroke("blue", 36)),
+      ellipse(cx, cy, r, 85, 0, stroke("blue", 24)),
+      ellipse(cx, cy, 85, r, 0, stroke("blue", 24)),
+      rect(475, cy + r, 50, 850 - cy - r),
+      path(base),
+      circle(cx, cy, 60),
+    ],
+    light: [circle(cx - 18, cy - 18, 22)],
+    dark: [path("M 410 880 L 590 880", stroke("dark", 14))],
+    yellow: [ellipse(cx, cy, r, 105, -25, stroke("yellow", 46)), circle(cx, cy - r - 40, 30)],
+    navy: [
+      ellipse(cx, cy, r + 23, 128, -25, stroke("navy", 8)),
+      ellipse(cx, cy, r - 23, 82, -25, stroke("navy", 8)),
+      circle(cx, cy, 60, stroke("navy", 8)),
+      path(`M ${cx} ${cy - r - 10} L ${cx} ${cy - r + 80}`, stroke("navy", 12)),
+      circle(cx, cy - r - 40, 30, stroke("navy", 8)),
+      path(base, stroke("navy", 10)),
+    ],
+  });
+}
+
+// Crown: a heraldic crown of five points topped by pearls of bare glaze, over a band with accent
+// jewels.
+{
+  const tips = [
+    [190, 360],
+    [345, 300],
+    [500, 240],
+    [655, 300],
+    [810, 360],
+  ];
+  const body = polygon([
+    [200, 640],
+    ...tips.flatMap(([x, y], k) =>
+      k
+        ? [
+            [x - 77.5, 520],
+            [x, y],
+          ]
+        : [[x, y]],
+    ),
+    [800, 640],
+  ]);
+  const band = rect(180, 630, 640, 130);
+  const jewels = [345, 500, 655].map((x) => polygon(lozenge(x, 695, x === 500 ? 44 : 34, 46)));
+  svg("centre-crown", 1000, 1000, {
+    blue: [path(body), band],
+    light: tips.slice(1, 4).map(([x, y]) => path(lensPath(x, (y + 600) / 2, 560 - y, 34))),
+    dark: [path("M 180 650 L 820 650 M 180 742 L 820 742", stroke("dark", 14))],
+    yellow: [...jewels.map((d) => path(d)), ...[262, 738].map((x) => circle(x, 695, 22))],
+    navy: [
+      path(body, stroke("navy", 10)),
+      rect(180, 630, 640, 130, stroke("navy", 10)),
+      ...jewels.map((d) => path(d, stroke("navy", 8))),
+      ...tips.map(([x, y]) => circle(x, y - 42, 38, stroke("navy", 12))),
+    ],
+  });
+}
+
+// Talavera heart: a heart ring holding a rosette, with lens leaves and an accent dot around it.
+{
+  const heart = heartPath(500, 520, 620);
+  const leaves = [
+    [445, 255, -50],
+    [140, 650, -145],
+    [420, 870, -105],
+  ];
+  svg(
+    "centre-heart",
+    1000,
+    1000,
+    merge(
+      ...leaves.flatMap(([x, y, rot]) => [
+        leaf(x, y, 150, 60, rot),
+        leaf(1000 - x, y, 150, 60, -rot),
+      ]),
+      rosette(500, 535, 185),
+      {
+        blue: [path(heart, stroke("blue", 60))],
+        light: [path(heart, stroke("light", 14))],
+        yellow: [circle(500, 255, 28)],
+        navy: [circle(500, 255, 28, stroke("navy", 8))],
+      },
     ),
   );
 }

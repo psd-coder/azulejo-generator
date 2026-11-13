@@ -2,6 +2,8 @@ import { context2d, createCanvas, RenderCache, workerFonts, type Picture } from 
 import { BAND_SIZE, frameBand } from "./frame";
 import { layout, type Layout, type Tile } from "./geometry";
 import {
+  centreBox,
+  centreInk,
   finishInk,
   fontSpec,
   hyphenLines,
@@ -13,7 +15,14 @@ import {
 } from "./ink";
 import { mix, rgb, smoothstep } from "./math";
 import { seedOf } from "./noise";
-import { isTiledBorder, MOTIFS, type BorderId, type MotifId } from "./ornaments";
+import {
+  CENTRES,
+  isTiledBorder,
+  MOTIFS,
+  type BorderId,
+  type CentreId,
+  type MotifId,
+} from "./ornaments";
 import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
 import {
   blankTile,
@@ -45,6 +54,8 @@ export type RenderAssets = {
   borders: Partial<Record<BorderId, { edge: Ornament; corner: Ornament }>>;
   // The pictures of each corner motif: one for a joined motif, the pool of mixed sprigs.
   motifs: Partial<Record<MotifId, Ornament[]>>;
+  // The picture of each centre motif.
+  centres: Partial<Record<CentreId, Ornament>>;
   // Logo by logo id. The aspect ratio is the one of the trimmed logo.
   logos: Record<string, Logo>;
   rasterize: (request: RasterRequest) => Promise<ImageBitmap>;
@@ -149,6 +160,29 @@ async function paintedSprigs(
       });
     }),
   );
+}
+
+// The centre motif at the size that centreInk draws it, or null for none.
+async function paintedCentre(
+  assets: RenderAssets,
+  lay: Layout,
+  settings: Settings,
+  look: PaintLook,
+  lookKey: string,
+  { signal, slot }: RenderOptions,
+): Promise<Picture | null> {
+  const { motif, size } = settings.centre;
+  if (!CENTRES[motif].file) return null;
+  const art = assets.centres[motif];
+  if (!art) throw new Error(`the centre motif ${motif} has no picture`);
+  const fit = (lay.inkUnit * size) / Math.sqrt(art.w * art.h);
+  const w = Math.max(1, Math.ceil(art.w * fit));
+  const h = Math.max(1, Math.ceil(art.h * fit));
+  const key = `centre:${art.source}:${w}x${h}:${lay.px}:${lookKey}`;
+  return cache.get(key, slot, signal, async (signal) => {
+    const layers = await ornamentLayers(assets, art, "layer", w, h);
+    return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), signal);
+  });
 }
 
 async function paintedLogo(
@@ -277,6 +311,7 @@ function gridInks(
   settings: Settings,
   tiles: TileSettings[],
   sprigs: Picture[],
+  centre: Picture | null,
   logos: (Picture | null)[],
 ): { inks: Map<number, Uint8ClampedArray>; labelSize: number } {
   const drafts = lay.tiles.flatMap((tile) => {
@@ -285,6 +320,9 @@ function gridInks(
     if (!entry) return [];
     const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
     const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
+    if (centre && !logos[tile.index] && !labelLines(entry.label).length) {
+      centreInk(ctx, centre, centreBox(tile, centre, settings.centre, lay.inkUnit));
+    }
     const style = styleOf(settings, entry);
     const { lines, fit } = labelLayout(ctx, entry.label, style, lay.inkUnit, settings.label);
     return [{ index: tile.index, entry, ctx, style, lines, fit }];
@@ -304,15 +342,24 @@ function gridInks(
   return { inks, labelSize: shared / lay.inkUnit };
 }
 
-// The corner sprigs of a wall tile, picked by its own seed as on a logo tile.
+// The corner sprigs of a wall tile, picked by its own seed as on a logo tile, and its centre
+// motif, each when the wall settings show them. A tile without room for the centre motif, such
+// as a narrow tile beside the frame, goes without it, since it would be cut at the tile edge.
 function wallInk(
   tile: Tile,
   lay: Layout,
   settings: Settings,
   sprigs: Picture[],
+  centre: Picture | null,
 ): Uint8ClampedArray {
   const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
-  const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
+  const corners = settings.wall.sprigs ? sprigs : [];
+  const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, corners, settings.sprigs);
+  if (centre && settings.wall.centres) {
+    const box = centreBox(tile, centre, settings.centre, lay.inkUnit);
+    const fits = box.x >= 0 && box.y >= 0 && box.x + box.w <= tile.w && box.y + box.h <= tile.h;
+    if (fits) centreInk(ctx, centre, box);
+  }
   return ctx.getImageData(0, 0, tile.w, tile.h).data;
 }
 
@@ -472,7 +519,7 @@ export async function render(
   const unit = lay.px / lay.frameScale;
   const { frame } = assets;
   const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
-  const [band, border, sprigs, logos] = await Promise.all([
+  const [band, border, sprigs, centre, logos] = await Promise.all([
     tiled
       ? null
       : cache.get(bandKey, slot, signal, async (signal) => {
@@ -487,6 +534,7 @@ export async function render(
         }),
     tiled ? paintedBorder(assets, lay, look, lookKey, options) : null,
     paintedSprigs(assets, lay, settings, look, lookKey, options),
+    paintedCentre(assets, lay, settings, look, lookKey, options),
     Promise.all(
       tiles.map((tile) => {
         const logo = assets.logos[tile.logo];
@@ -499,12 +547,12 @@ export async function render(
   cache.sweep(slot);
 
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
-  const gridInk = gridInks(lay, settings, tiles, sprigs, logos);
+  const gridInk = gridInks(lay, settings, tiles, sprigs, centre, logos);
   const inks = lay.tiles.map((tile) => {
     if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
     if (tile.kind === "frame" && border) return borderInk(tile, lay, border);
-    if (tile.kind === "wall" && settings.wall.sprigs) {
-      return wallInk(tile, lay, settings, sprigs);
+    if (tile.kind === "wall" && (settings.wall.sprigs || (centre && settings.wall.centres))) {
+      return wallInk(tile, lay, settings, sprigs, centre);
     }
     return null;
   });

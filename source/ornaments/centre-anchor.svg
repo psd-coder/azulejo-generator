@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<circle cx="500" cy="140" r="58" fill="none" stroke="#3a66be" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="472" y="200" width="56" height="640"/>
+<rect x="330" y="230" width="340" height="46"/>
+<circle cx="330" cy="253" r="33"/>
+<circle cx="670" cy="253" r="33"/>
+<path d="M 210 600 C 230 760 360 860 500 860 C 640 860 770 760 790 600" fill="none" stroke="#3a66be" stroke-width="50" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 150 650 L 205 520 L 275 640 L 210 610 Z"/>
+<path d="M 150 650 L 205 520 L 275 640 L 210 610 Z" transform="translate(1000 0) scale(-1 1)"/>
+<circle cx="500" cy="860" r="46"/>
+</g>
+<g class="light" fill="#86aaed">
+<rect x="360" y="243" width="280" height="14"/>
+</g>
+<g class="dark" fill="#0c3589">
+<path d="M 500 300 L 500 820" fill="none" stroke="#0c3589" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<path d="M 470 190 C 320 240 330 430 500 460 C 400 490 400 620 500 650" fill="none" stroke="#f4b50b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 470 190 C 320 240 330 430 500 460 C 400 490 400 620 500 650" fill="none" stroke="#f4b50b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" transform="translate(1000 0) scale(-1 1)"/>
+</g>
+<g class="navy" fill="#232f39">
+<circle cx="500" cy="140" r="74" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="140" r="42" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 150 650 L 205 520 L 275 640 L 210 610 Z" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 150 650 L 205 520 L 275 640 L 210 610 Z" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(1000 0) scale(-1 1)"/>
+<rect x="472" y="200" width="56" height="640" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="330" y="230" width="340" height="46" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

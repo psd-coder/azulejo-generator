@@ -227,7 +227,7 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
   let manifest = manifests.get(assets);
   if (!manifest) {
     manifest = (async () => {
-      const [frame, borders, motifs, logoEntries] = await Promise.all([
+      const [frame, borders, motifs, centres, logoEntries] = await Promise.all([
         ornamentEntry(assets.frame),
         Promise.all(
           Object.entries(assets.borders).map(async ([id, { edge, corner }]) => {
@@ -241,6 +241,11 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
           }),
         ),
         Promise.all(
+          Object.entries(assets.centres).map(async ([id, source]) => {
+            return [id, await ornamentEntry(source)] as const;
+          }),
+        ),
+        Promise.all(
           Object.entries(assets.logos).map(async ([id, source]) => {
             return [id, await logoEntry(source)] as const;
           }),
@@ -250,6 +255,7 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
         frame,
         borders: Object.fromEntries(borders),
         motifs: Object.fromEntries(motifs),
+        centres: Object.fromEntries(centres),
         logos: Object.fromEntries(logoEntries),
       };
     })();

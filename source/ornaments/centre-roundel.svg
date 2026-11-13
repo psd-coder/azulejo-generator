@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g class="blue" fill="#3a66be">
+<circle cx="500" cy="500" r="432" fill="none" stroke="#3a66be" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="500" r="375" fill="none" stroke="#3a66be" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 500 170 L 561.23 352.18 L 733.35 266.65 L 647.82 438.77 L 830 500 L 647.82 561.23 L 733.35 733.35 L 561.23 647.82 L 500 830 L 438.77 647.82 L 266.65 733.35 L 352.18 561.23 L 170 500 L 352.18 438.77 L 266.65 266.65 L 438.77 352.18 Z"/>
+</g>
+<g class="light" fill="#86aaed">
+<path d="M 500 270 L 542.1 398.37 L 662.63 337.37 L 601.63 457.9 L 730 500 L 601.63 542.1 L 662.63 662.63 L 542.1 601.63 L 500 730 L 457.9 601.63 L 337.37 662.63 L 398.37 542.1 L 270 500 L 398.37 457.9 L 337.37 337.37 L 457.9 398.37 Z"/>
+</g>
+<g class="dark" fill="#0c3589">
+<circle cx="500" cy="500" r="90"/>
+</g>
+<g class="yellow" fill="#f4b50b">
+<circle cx="500" cy="500" r="58"/>
+<circle cx="610.98" cy="232.07" r="26"/>
+<circle cx="767.93" cy="389.02" r="26"/>
+<circle cx="767.93" cy="610.98" r="26"/>
+<circle cx="610.98" cy="767.93" r="26"/>
+<circle cx="389.02" cy="767.93" r="26"/>
+<circle cx="232.07" cy="610.98" r="26"/>
+<circle cx="232.07" cy="389.02" r="26"/>
+<circle cx="389.02" cy="232.07" r="26"/>
+</g>
+<g class="navy" fill="#232f39">
+<path d="M 500 170 L 561.23 352.18 L 733.35 266.65 L 647.82 438.77 L 830 500 L 647.82 561.23 L 733.35 733.35 L 561.23 647.82 L 500 830 L 438.77 647.82 L 266.65 733.35 L 352.18 561.23 L 170 500 L 352.18 438.77 L 266.65 266.65 L 438.77 352.18 Z" fill="none" stroke="#232f39" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="500" r="58" fill="none" stroke="#232f39" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

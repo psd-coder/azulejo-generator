@@ -296,6 +296,21 @@
     "palmette border": {
       patch: { grid: { cols: 4, rows: 2 }, panel: { border: "palmette" } },
     },
+    "sailing ships on blank tiles and the wall": {
+      patch: { grid: { cols: 4, rows: 2 }, centre: { motif: "ship" }, wall: { centres: true } },
+    },
+    "centre rosettes on blank tiles": {
+      patch: { grid: { cols: 4, rows: 2 }, centre: { motif: "rosette" } },
+    },
+    "centre motifs and corner motifs on the wall": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        panel: { border: "sawtooth" },
+        sprigs: { motif: "trellis" },
+        centre: { motif: "khatam", size: 0.4 },
+        wall: { sprigs: true, centres: true },
+      },
+    },
     "density 1x": { patch: { export: { density: 1 } } },
     "density 3x": { patch: { export: { density: 3 } } },
     "side walls fill the width": {

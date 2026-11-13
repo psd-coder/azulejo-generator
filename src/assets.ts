@@ -1,8 +1,11 @@
 import {
   BORDER_IDS,
+  CENTRE_IDS,
+  CENTRES,
   isTiledBorder,
   MOTIF_IDS,
   type BorderId,
+  type CentreId,
   type MotifId,
 } from "./engine/ornaments";
 
@@ -12,6 +15,7 @@ export type Assets = {
   frame: string;
   borders: Partial<Record<BorderId, { edge: string; corner: string }>>;
   motifs: Partial<Record<MotifId, string[]>>;
+  centres: Partial<Record<CentreId, string>>;
   logos: Record<string, string>;
 };
 
@@ -60,6 +64,12 @@ export const assets: Assets = {
   ),
   motifs: Object.fromEntries(
     MOTIF_IDS.map((id) => [id, id === "sprigs" ? sprigs : [ornament(`corner-${id}`)]]),
+  ),
+  centres: Object.fromEntries(
+    CENTRE_IDS.flatMap((id) => {
+      const file = CENTRES[id].file;
+      return file ? [[id, ornament(file)]] : [];
+    }),
   ),
   logos: {},
 };

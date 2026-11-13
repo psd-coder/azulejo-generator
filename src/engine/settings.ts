@@ -1,4 +1,11 @@
-import { BORDER_OPTIONS, MOTIF_OPTIONS, type BorderId, type MotifId } from "./ornaments";
+import {
+  BORDER_OPTIONS,
+  CENTRE_OPTIONS,
+  MOTIF_OPTIONS,
+  type BorderId,
+  type CentreId,
+  type MotifId,
+} from "./ornaments";
 
 export type Hex = `#${string}`;
 export const COLOR_MODES = ["mono", "tonal", "accent", "original"] as const;
@@ -31,6 +38,7 @@ export type WallSettings = {
   fadeEnd: number;
   opacity: number;
   sprigs: boolean;
+  centres: boolean;
 };
 
 // `frameSize` is a percent of the frame size that fits the grid width, or of the preset width
@@ -153,6 +161,10 @@ export type PaintingSettings = {
   seed: number;
 };
 
+// `size` is the width of the centre motif, as a share of the tile. `x` and `y` move it from the
+// middle of the tile, as shares of the tile width and height.
+export type CentreSettings = { motif: CentreId; size: number; x: number; y: number };
+
 export type SprigSettings = {
   motif: MotifId;
   size: number;
@@ -218,6 +230,7 @@ export type Settings = {
   palette: PaletteSettings;
   painting: PaintingSettings;
   sprigs: SprigSettings;
+  centre: CentreSettings;
   logo: LogoStyle;
   label: LabelStyle;
   tiles: TileSettings[];
@@ -279,6 +292,7 @@ export const DEFAULTS: Settings = {
     fadeEnd: 1,
     opacity: 1,
     sprigs: false,
+    centres: false,
   },
   panel: { border: "frame", frameSize: 100, shadow: 0 },
   export: { density: 2 },
@@ -384,6 +398,7 @@ export const DEFAULTS: Settings = {
     inset: 0.035,
     insetJitter: 0.012,
   },
+  centre: { motif: "none", size: 0.5, x: 0, y: 0 },
   logo: LOGO,
   label: LABEL,
   tiles: Array.from({ length: 9 }, () => tile("", "")),
@@ -475,6 +490,7 @@ export const SCHEMA: Schema = {
       },
       opacity: range("Opacity", 0, 1, 0.01),
       sprigs: { label: "Corner motifs on wall tiles" },
+      centres: { label: "Centre motifs on wall tiles" },
     },
   },
   panel: {
@@ -709,6 +725,19 @@ export const SCHEMA: Schema = {
       rotate: range("Rotation jitter, rad", 0, 0.3, 0.005),
       inset: range("Inset, share of tile", 0, 0.15, 0.001),
       insetJitter: range("Inset jitter", 0, 0.05, 0.001),
+    },
+  },
+  centre: {
+    title: "Centre motif",
+    expanded: false,
+    fields: {
+      motif: { label: "Motif", options: CENTRE_OPTIONS },
+      size: {
+        ...range("Size, share of tile", 0.1, 0.9, 0.005),
+        hint: "The motif sits in the middle of every panel tile without a logo or label.",
+      },
+      x: range("Offset X, share of tile", -0.3, 0.3, 0.005),
+      y: range("Offset Y, share of tile", -0.3, 0.3, 0.005),
     },
   },
 };

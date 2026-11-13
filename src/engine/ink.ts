@@ -1,7 +1,7 @@
 import { context2d, createCanvas, type Picture } from "./canvas";
 import { hash } from "./noise";
 import { MOTIFS } from "./ornaments";
-import type { LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings";
+import type { CentreSettings, LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings";
 
 export type TileInk = {
   logo: Picture | null;
@@ -108,6 +108,22 @@ export function sprigInk(
   }
   return ctx;
 }
+
+type Box = { x: number; y: number; w: number; h: number };
+
+// Where a centre motif lands on a tile: `centre.size` of `unit` wide, moved from the middle of
+// the tile by its offsets.
+export function centreBox(tile: Size, art: Picture, centre: CentreSettings, unit: number): Box {
+  const size = unit * centre.size;
+  const ratio = art.width / art.height;
+  const [w, h] = [size * Math.sqrt(ratio), size / Math.sqrt(ratio)];
+  const x = tile.w * (0.5 + centre.x) - w / 2;
+  const y = tile.h * (0.5 + centre.y) - h / 2;
+  return { x, y, w, h };
+}
+
+export const centreInk = (ctx: OffscreenCanvasRenderingContext2D, art: Picture, box: Box) =>
+  ctx.drawImage(art, box.x, box.y, box.w, box.h);
 
 function setLabelFont(
   ctx: OffscreenCanvasRenderingContext2D,
