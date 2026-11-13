@@ -6,7 +6,7 @@ import { Pane, type FolderApi } from "tweakpane";
 import { SCHEMA, type Settings } from "../engine/settings";
 import { addFields } from "./pane-fields";
 import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
-import { $logos, $saveProblem, $settings } from "./state";
+import { $logos, $saveProblems, $settings } from "./state";
 import { buildTileFolders, showGridTiles, type TileFolders } from "./tile-folders";
 import { pickTileLogo } from "./uploads";
 
@@ -99,8 +99,8 @@ const AzSettings = define("az-settings")
     ctx.effect($settings, (settings) => {
       if (!sameSettings(model, settings)) importSettings(settings);
     });
-    ctx.effect([$notice, $saveProblem], (...texts) => {
-      notice.textContent = texts.filter(Boolean).join(" ");
+    ctx.effect([$notice, $saveProblems], (text, problems) => {
+      notice.textContent = [text, problems.settings, problems.logos].filter(Boolean).join(" ");
       notice.hidden = !notice.textContent;
     });
   });

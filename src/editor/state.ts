@@ -47,16 +47,19 @@ export const $logos = atom<Logos>(savedLogos.value);
 // What went wrong while reading the saved settings and logos.
 export const savedProblems = [savedSettings.problem, savedLogos.problem].filter(Boolean);
 
-// What went wrong while saving the settings or the logos, or "".
-export const $saveProblem = atom("");
+type Stored = "settings" | "logos";
 
-function save(key: string, value: unknown, what: string) {
+// What went wrong while saving the settings and the logos.
+export const $saveProblems = atom<Record<Stored, string>>({ settings: "", logos: "" });
+
+function save(key: string, value: unknown, what: Stored) {
+  let problem = "";
   try {
     localStorage.setItem(key, JSON.stringify(value));
-    $saveProblem.set("");
   } catch (error) {
-    $saveProblem.set(`The ${what} cannot be saved in this browser: ${reason(error)}`);
+    problem = `The ${what} cannot be saved in this browser: ${reason(error)}`;
   }
+  $saveProblems.set({ ...$saveProblems.get(), [what]: problem });
 }
 
 onSet($settings, ({ newValue }) => save(STORAGE_KEY, newValue, "settings"));

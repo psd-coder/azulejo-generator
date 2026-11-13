@@ -9,6 +9,9 @@ export const FRAME = { top: 354, side: 161, topMid: 1440, sideMid: 960, flower: 
 // the tile through `px`.
 const SOURCE_CELL = 327;
 
+// The smallest tile, in CSS pixels. Side walls that leave less room push the image wider.
+const MIN_TILE = 40;
+
 // A side close to the source length stretches by up to this share and joins its corner.
 const MAX_SIDE_STRETCH = 0.25;
 
@@ -80,7 +83,10 @@ function imageSizes(settings: Settings, scale: number) {
   const sideCells = FRAME.side * scalePerCell;
   const width = Math.round(settings.image.width * cssPx);
   const sideWalls = (wall.left + wall.right) * cssPx;
-  const cell = Math.max(1, Math.round((width - sideWalls) / (cols + 2 * sideCells)));
+  const cell = Math.max(
+    Math.round(MIN_TILE * cssPx),
+    Math.round((width - sideWalls) / (cols + 2 * sideCells)),
+  );
   const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);

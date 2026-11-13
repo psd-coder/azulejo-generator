@@ -103,7 +103,7 @@
   // One case for each path through the engine. `texture: true` renders the texture square.
   const CASES = {
     "6x1 base": { patch: {} },
-    "3x3 defaults, blank tiles": { patch: { grid: { cols: 3, rows: 3 } } },
+    "defaults, blank tiles": { patch: { version: 1, settings: {}, logos: {} } },
     "4x1 large tiles": { patch: { grid: { cols: 4 } } },
     "8x1 small tiles": { patch: { grid: { cols: 8 } } },
     "5x2 squeezed sides": { patch: { grid: { cols: 5, rows: 2 } } },
@@ -145,6 +145,10 @@
     },
     "no wall": { patch: { wall: { top: 0, right: 0, bottom: 0, left: 0 } } },
     "export ratio 1": { patch: { image: { ratio: 1 } } },
+    "export ratio 3": { patch: { image: { ratio: 3 } } },
+    "side walls fill the width": {
+      patch: { image: { width: 1200 }, wall: { left: 700, right: 700 } },
+    },
     "fade from 0.6 to 0.9": { patch: { wall: { fadeStart: 0.6, fadeEnd: 0.9 } } },
     "hard fade edge": { patch: { wall: { fadeStart: 0.5, fadeEnd: 0.5 } } },
     "shadow, faint wall with sprigs": {

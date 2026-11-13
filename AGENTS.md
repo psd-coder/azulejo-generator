@@ -14,7 +14,7 @@ A Vite app that paints logos onto a procedural wall of azulejo tiles and exports
 
 ## Sizes
 
-- **The width is fixed, and the height follows.** `imageSizes` in `src/engine/geometry.ts` fits the panel into the image width without the side walls, and the tile size follows from it. The tile is a whole number of pixels, so the side walls take up the few pixels left over, in the ratio of their sizes. The height is the panel plus the top and bottom walls.
+- **The width is fixed, and the height follows.** `imageSizes` in `src/engine/geometry.ts` fits the panel into the image width without the side walls, and the tile size follows from it. The tile is a whole number of pixels, so the side walls take up the few pixels left over, in the ratio of their sizes. The height is the panel plus the top and bottom walls. A tile is at least `MIN_TILE` (40) CSS px wide, so side walls that leave less room shrink, and the status line warns.
 - **The fade is a share of each wall.** `fadeStart` and `fadeEnd` count from the frame to the image edge on each side, so a fade change does not change the layout.
 - **The texture repeats from the top of the image, centred.** The preview shows it so, `texture.size` CSS pixels wide. The texture file is that size times the export ratio.
 

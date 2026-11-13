@@ -201,9 +201,10 @@ function reportFor(settings: Settings, assets: Assets): Report {
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
   const { wall, image } = settings;
-  if (wall.left + wall.right > 0 && Math.abs(lay.width - image.width * ratio) > 1) {
+  const sideWalls = lay.width - panel.w;
+  if (Math.abs(sideWalls - (wall.left + wall.right) * ratio) > 2 * ratio) {
     report.warnings.push(
-      `The side walls leave no room for the panel, so the image is ${css(lay.width)} CSS px wide`,
+      `The side walls leave too little room for the panel, so the image is ${css(lay.width)} CSS px wide with ${css(sideWalls)} CSS px of side walls`,
     );
   }
   if (lay.frameScale > 1) {
