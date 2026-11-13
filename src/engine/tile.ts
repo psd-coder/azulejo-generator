@@ -104,6 +104,8 @@ function glazeWaves(s: Pick<Settings, "surface">, cells: number) {
     warm: wave(1.3),
     glossU: wave(1.3),
     glossV: wave(0.9),
+    rippleBreak: wave(15),
+    peelWarp: wave(35),
   };
 }
 

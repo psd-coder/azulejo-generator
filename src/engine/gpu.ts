@@ -21,6 +21,8 @@ export const WAVE_NAMES = [
   "warm",
   "glossU",
   "glossV",
+  "rippleBreak",
+  "peelWarp",
 ] as const;
 
 const PROGRAMS = {

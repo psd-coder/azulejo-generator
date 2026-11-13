@@ -62,10 +62,12 @@ export function renderTexture(
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;
   // The texture looks like plaster: fine grain and wrinkles on an even tone. The broad waves
-  // of the tile glaze would show as folds across the page, so the texture leaves them out.
+  // of the tile glaze would show as folds across the page, and the crackle as straight lines
+  // through the plaster, so the texture leaves them out.
   const glazeValues = {
     ...glazeUniforms(settings, field),
     uUndulation: 0,
+    uCrackle: 0,
     uDepthWaves: 0,
     uPeel: settings.texture.grain,
     uRipple: settings.texture.wrinkles,

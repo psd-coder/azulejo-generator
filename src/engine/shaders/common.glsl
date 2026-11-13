@@ -105,7 +105,7 @@ float sstep(float a, float b, float v) {
 uniform float uCell;
 uniform float uPx;
 uniform uint uSeed;
-uniform vec2 uWaves[14];
+uniform vec2 uWaves[16];
 uniform float uCrackle;
 uniform float uCrackWidth;
 uniform float uUndulation;
@@ -135,8 +135,9 @@ float glazeHeight(float u, float v, float start, float dome) {
     float crack = 1.0 - sstep(0.0, uCrackWidth, voronoi(wu, wv, uSeed, wavePeriod(cells)));
     h0 -= uCrackle * seen * crack * 1.4;
   }
-  // The glaze is mostly flat. Where it flowed it left thin ridges that wander across the
-  // tile: contour lines of a warped noise field, shown only in patches.
+  // The glaze is mostly flat. Where it flowed it left soft fronts that wander across the
+  // tile: each front rises at a contour line of a warped noise field and slopes away to the
+  // next one. The fronts show only in patches and fade in and out along their length.
   vec2 undulation = uWaves[3];
   h0 += (noise2(u * undulation.x, v * undulation.x, uSeed + 5u, wavePeriod(undulation)) - 0.5) * uUndulation;
   h0 += dome;
@@ -145,14 +146,26 @@ float glazeHeight(float u, float v, float start, float dome) {
     vec2 scale = uWaves[5];
     float qu = u * scale.x + (fbm(u * warp.x, v * warp.x, uSeed + 21u, wavePeriod(warp)) - 0.5) * 2.0;
     float qv = v * scale.x + (fbm(u * warp.x + 7.0, v * warp.x, uSeed + 22u, wavePeriod(warp)) - 0.5) * 2.0;
-    float level = mod(fbm(qu, qv, uSeed + 23u, wavePeriod(scale)) * uRippleLines, 1.0);
-    float ridge = 1.0 - sstep(0.0, uRippleWidth, min(level, 1.0 - level));
+    float level = fract(fbm(qu, qv, uSeed + 23u, wavePeriod(scale)) * uRippleLines);
+    // The rise takes three ripple widths, and the height is 2.5 ripples, so the default
+    // settings give soft fronts about as visible as thin ridges would be.
+    float front = sstep(0.0, uRippleWidth * 3.0, level) * (1.0 - level) * (1.0 - level);
     vec2 seenWave = uWaves[6];
-    float seen = 0.35 + 0.65 * sstep(0.25, 0.75, noise2(u * seenWave.x, v * seenWave.x, uSeed + 24u, wavePeriod(seenWave)));
-    h0 += uRipple * ridge * seen;
+    float seen = sstep(0.3, 0.8, noise2(u * seenWave.x, v * seenWave.x, uSeed + 24u, wavePeriod(seenWave)));
+    vec2 breakWave = uWaves[14];
+    float broken = sstep(0.25, 0.7, noise2(u * breakWave.x, v * breakWave.x, uSeed + 25u, wavePeriod(breakWave)));
+    h0 += uRipple * 2.5 * front * seen * (0.4 + 0.6 * broken);
   }
   vec2 peel = uWaves[7];
-  h0 += (noise2(u * peel.x, v * peel.x, uSeed + 6u, wavePeriod(peel)) - 0.5) * uPeel;
+  {
+    // Two layers of grain, warped and half a lattice cell apart, so the value noise grid does
+    // not show as a maze of short straight bumps.
+    vec2 warp = uWaves[15];
+    float wu = u * peel.x + (noise2(u * warp.x, v * warp.x, uSeed + 61u, wavePeriod(warp)) - 0.5) * 1.2;
+    float wv = v * peel.x + (noise2(u * warp.x + 9.0, v * warp.x, uSeed + 62u, wavePeriod(warp)) - 0.5) * 1.2;
+    float g = noise2(wu, wv, uSeed + 6u, wavePeriod(peel)) + noise2(wu + 0.5, wv + 0.5, uSeed + 63u, wavePeriod(peel));
+    h0 += (g * 0.5 - 0.5) * uPeel;
+  }
   // Uneven glaze: large soft waves across the face, thicker in some places.
   if (uDepthWaves > 0.0) {
     vec2 warp = uWaves[8];
