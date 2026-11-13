@@ -12,6 +12,8 @@ export type TileFolders = {
   folder: FolderApi;
   model: Settings;
   logos: Logos;
+  // Shows the reset buttons of the tile styles again, after the settings changed.
+  showResets: (() => void)[];
   commit: () => void;
   pick: (index: number, image: HTMLImageElement) => void;
 };
@@ -113,7 +115,9 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
     colorMode.hidden = tile.override;
     commit();
   });
-  addFields(style, tile.style, styleSchema.fields, commit);
+  // A tile style resets to the shared style, which the tile shows without its own style.
+  const shared = () => globalTileStyle(model.logo, model.label, tile.colorMode);
+  folders.showResets.push(addFields(style, tile.style, styleSchema.fields, shared, commit));
 }
 
 // Replaces the folder of every tile and keeps which of them were open.
@@ -122,6 +126,7 @@ export function buildTileFolders(folders: TileFolders): void {
     (child) => child instanceof FolderApi && child.expanded,
   );
   for (const child of folders.folder.children) child.dispose();
+  folders.showResets = [];
   folders.model.tiles.forEach((tile, i) => addTileFolder(folders, tile, i, expanded[i] ?? false));
   showGridTiles(folders);
 }

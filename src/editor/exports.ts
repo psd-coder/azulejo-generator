@@ -72,9 +72,13 @@ const AzExports = define("az-exports")
     const pane = new Pane({ container, title: "Export" });
     ctx.onCleanup(() => pane.dispose());
     const exportModel = { ...$settings.get().export };
-    addFields(pane, exportModel, SCHEMA.export.fields, () => {
-      $settings.set({ ...$settings.get(), export: { ...exportModel } });
-    });
+    const showResets = addFields(
+      pane,
+      exportModel,
+      SCHEMA.export.fields,
+      () => DEFAULTS.export,
+      () => $settings.set({ ...$settings.get(), export: { ...exportModel } }),
+    );
     const imageButton = pane.addButton({ title: `Export ${IMAGE_FILE}` });
     const textureButton = pane.addButton({ title: `Export ${TEXTURE_FILE}` });
     const exportMessage = addText(pane, fields, "exportMessage", 2);
@@ -173,6 +177,7 @@ const AzExports = define("az-exports")
       if (settings.export.density === exportModel.density) return;
       Object.assign(exportModel, settings.export);
       pane.refresh();
+      showResets();
     });
     ctx.effect($usesTexture, (uses) => {
       textureButton.hidden = !uses;

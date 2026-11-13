@@ -4,7 +4,7 @@ import { atom } from "nanostores";
 import { define } from "nanotags";
 import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
-import { SCHEMA, type Settings } from "../engine/settings";
+import { DEFAULTS, SCHEMA, type Settings } from "../engine/settings";
 import { applyScheme, isSchemeName, SCHEME_OPTIONS, schemeOf } from "./color-schemes";
 import { addFields } from "./pane-fields";
 import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
@@ -68,7 +68,10 @@ const AzSettings = define("az-settings")
     }
 
     let tilesFolder: FolderApi | undefined;
+    // Shows the reset buttons of every folder again, after the settings changed.
+    const showResets: (() => void)[] = [];
     const root: Record<string, unknown> = model;
+    const defaults: Record<string, unknown> = DEFAULTS;
     const schemas: Record<string, { title: string; expanded: boolean; fields: FolderFields }> =
       SCHEMA;
     for (const [key, schema] of Object.entries(schemas)) {
@@ -76,10 +79,12 @@ const AzSettings = define("az-settings")
       if (key === "export") continue;
       const folder = pane.addFolder({ title: schema.title, expanded: schema.expanded });
       const target = root[key];
+      const folderDefaults = defaults[key];
       if (key === "tiles") tilesFolder = folder;
-      else if (isRecord(target)) {
+      else if (isRecord(target) && isRecord(folderDefaults)) {
         if (key === "palette") schemeBinding = addSchemeField(folder);
-        addFields(folder, target, schema.fields, key === "grid" ? onGridChange : commit);
+        const onChange = key === "grid" ? onGridChange : commit;
+        showResets.push(addFields(folder, target, schema.fields, () => folderDefaults, onChange));
       }
     }
     if (!tilesFolder) throw new Error("SCHEMA lacks the tiles folder");
@@ -88,6 +93,7 @@ const AzSettings = define("az-settings")
       folder: tilesFolder,
       model,
       logos: $logos.get(),
+      showResets: [],
       commit,
       pick: (index, image) => {
         $notice.set("");
@@ -128,6 +134,7 @@ const AzSettings = define("az-settings")
     ctx.effect($settings, (settings) => {
       if (!sameSettings(model, settings)) importSettings(settings);
       showScheme();
+      for (const show of [...showResets, ...tileFolders.showResets]) show();
     });
     ctx.effect([$notice, $saveProblems], (text, problems) => {
       notice.textContent = [text, problems.settings, problems.logos].filter(Boolean).join(" ");
