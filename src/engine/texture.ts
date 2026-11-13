@@ -1,15 +1,10 @@
 import { context2d, createCanvas } from "./canvas";
-import type { Layout } from "./geometry";
+import { PIXEL_RATIO, type Layout } from "./geometry";
 import { runPasses } from "./gpu";
 import { rgb, smoothstep } from "./math";
 import { fitLattice } from "./noise";
 import type { Settings } from "./settings";
 import { glazeField, glazeUniforms, worldLattices } from "./tile";
-
-// The width of the text column on wide screens, in CSS pixels. The site draws the texture
-// `texture.size` CSS pixels wide and the hero image as wide as the column, so the glaze of
-// both has the same grain at this column width.
-export const PAGE_COLUMN = 1216;
 
 // The texture gets a seed of its own, so its glaze does not repeat the glaze of the hero.
 const TEXTURE_SEED = 7919;
@@ -53,17 +48,18 @@ export const TEXTURE_FOLDERS = [
   "depth",
   "palette",
 ] as const;
-export const TEXTURE_LAYOUT = ["cell", "px", "column"] as const;
+export const TEXTURE_LAYOUT = ["cell", "px", "scale"] as const;
 
 // The glaze of the wall without its tiles, with no grout, bevels or tile edges. It repeats
-// without a seam, and the site repeats it under the hero image. A layout at scale 1 gives the
-// export.
+// without a seam, and the site repeats it under the hero image `texture.size` CSS pixels wide.
+// A layout at scale 1 gives the export, PIXEL_RATIO pixels for each CSS pixel, the density of
+// the hero image.
 export function renderTexture(
   settings: Pick<Settings, (typeof TEXTURE_FOLDERS)[number]>,
   lay: Pick<Layout, (typeof TEXTURE_LAYOUT)[number]>,
 ): OffscreenCanvas {
   const { cell, px } = lay;
-  const side = Math.round((settings.texture.size * lay.column) / PAGE_COLUMN);
+  const side = Math.round(settings.texture.size * PIXEL_RATIO * lay.scale);
   const seed = settings.grid.seed + TEXTURE_SEED;
   const field = glazeField(settings, seed, cell, px, side / cell);
   const { glaze, grime, depth } = settings;

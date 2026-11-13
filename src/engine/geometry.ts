@@ -1,6 +1,10 @@
 import type { HeroSettings, Settings } from "./settings";
 
-export const OUT_W = 2880;
+// The width of the text column of the author page on wide screens, in CSS pixels.
+export const PAGE_COLUMN = 1216;
+
+// Export pixels for one CSS pixel at scale 1, so the image stays sharp on Retina screens.
+export const PIXEL_RATIO = 2;
 
 // The traced frame in source pixels: the top strip is 354 high and mirror symmetric around
 // x = 1440, a side strip is 161 wide and mirror symmetric around y = 960. The side flower sits
@@ -37,6 +41,7 @@ export type Tile =
   (TileBase & { kind: "wall" | "frame" }) | (TileBase & { kind: "grid"; index: number });
 
 export type Layout = {
+  scale: number;
   width: number;
   height: number;
   // The width of the text column of the site page, and its left edge.
@@ -76,10 +81,10 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // sits on a tile when the number of columns is odd and on a seam when it is even. So the frame
 // grows with the number of columns, as in the source. The wall shows `band` of a tile, cut
 // where the fade ends, on each side of the panel that has `wallTop`, `wallRight`, `wallBottom`
-// or `wallLeft` on, and the image ends at the frame on the other sides. The image is OUT_W wide at scale 1, so with a
-// tile of whole pixels the wall on the left and right differs from `band` by a few pixels. `frameOut` moves the frame out of
-// the text column: at 0 the outer edge of the frame lies on the column edge, at 100 the tiles
-// fill the column.
+// or `wallLeft` on, and the image ends at the frame on the other sides. At scale 1 the text
+// column is PIXEL_RATIO export pixels for each CSS pixel of the page column, within the rounding
+// of a tile to whole pixels. `frameOut` moves the frame out of the text column: at 0 the outer
+// edge of the frame lies on the column edge, at 100 the tiles fill the column.
 function heroSizes(settings: Settings, scale: number) {
   const { cols, rows } = settings.grid;
   const { hero } = settings;
@@ -90,23 +95,17 @@ function heroSizes(settings: Settings, scale: number) {
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = FRAME.side * scalePerCell;
-  const width = Math.round(OUT_W * scale);
-  const frameSideOf = (cell: number) => Math.round(FRAME.side * (scalePerCell * cell));
-  const panelWOf = (cell: number) => cols * cell + 2 * frameSideOf(cell);
-  let cell = Math.round(width / (cols + 2 * sideCells + sideWalls * band));
-  // Without a wall the rounded tile can make the panel a pixel wider than the image.
-  while (panelWOf(cell) > width) cell--;
+  const columnCells = cols + 2 * sideCells * (1 - frameOut / 100);
+  const cell = Math.round((PAGE_COLUMN * PIXEL_RATIO * scale) / columnCells);
   const cellH = Math.round((cell * tileRatio) / 100);
   const frameScale = scalePerCell * cell;
   const frameTop = Math.round(FRAME.top * frameScale);
-  const frameSide = frameSideOf(cell);
+  const frameSide = Math.round(FRAME.side * frameScale);
   const bandWidth = Math.round(band * cell);
-  const panelW = panelWOf(cell);
+  const panelW = cols * cell + 2 * frameSide;
   const panelH = rows * cellH + 2 * frameTop;
-  // With one side wall the panel touches the other edge. Without side walls the rounded tile
-  // can leave a few pixels, and the panel stays centred.
-  const panelX =
-    wallLeft === wallRight ? Math.round((width - panelW) / 2) : wallLeft ? width - panelW : 0;
+  const width = panelW + sideWalls * bandWidth;
+  const panelX = wallLeft ? bandWidth : 0;
   const panelY = wallTop ? bandWidth : 0;
   const column = panelW - (2 * frameSide * frameOut) / 100;
   return {
@@ -205,6 +204,7 @@ export function layout(settings: Settings, scale: number): Layout {
   }
 
   return {
+    scale,
     width,
     height,
     column: sizes.column,

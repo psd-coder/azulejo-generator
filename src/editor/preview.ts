@@ -1,10 +1,9 @@
 import { atom, computed, onSet } from "nanostores";
 import { define } from "nanotags";
 import type { Assets } from "../assets";
-import { heroOffsets, layout, OUT_W, type Layout } from "../engine/geometry";
+import { heroOffsets, layout, PAGE_COLUMN, type Layout } from "../engine/geometry";
 import { usesTexture } from "../engine/output";
 import type { Settings } from "../engine/settings";
-import { PAGE_COLUMN } from "../engine/texture";
 import { renderPreview } from "../worker/client";
 import type { PreviewTexture } from "../worker/protocol";
 import { gridSize } from "./settings-io";
@@ -122,10 +121,10 @@ function fitWidth(lay: Layout, stage: Size): number {
   );
 }
 
-// The size of the export in export pixels. The layout of any scale gives the same aspect.
+// The size of the export in export pixels. The layout of any scale gives about the same aspect.
 const exportSize = (lay: Layout): Size => ({
-  width: OUT_W,
-  height: (OUT_W * lay.height) / lay.width,
+  width: lay.width / lay.scale,
+  height: lay.height / lay.scale,
 });
 
 // The zoom at which one export pixel takes one device pixel.
@@ -230,7 +229,7 @@ function reportFor(settings: Settings, assets: Assets, lay: Layout): Report {
 // the line where the site cuts the image off when the bottom offset is set.
 function drawGuides(ctx: CanvasRenderingContext2D, lay: Layout, settings: Settings) {
   const { hero } = settings;
-  const s = lay.width / OUT_W;
+  const s = lay.scale;
   const left = lay.columnX;
   const right = left + lay.column;
   const textBottom = (lay.column * heroOffsets(settings).top) / 100;

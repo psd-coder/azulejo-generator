@@ -11,7 +11,7 @@ export const usesTexture = (settings: Settings) => settings.hero.transparent;
 const decimals = (value: number) => Number(value.toFixed(2));
 
 // The frontmatter of the author page for this hero. The site reads the offsets as shares of
-// the text column width, and the texture size in CSS pixels.
+// the text column width.
 export function frontmatter(settings: Settings): string {
   const { hero } = settings;
   const { top, left, right } = heroOffsets(settings);
@@ -22,6 +22,5 @@ export function frontmatter(settings: Settings): string {
     `  right: ${decimals(right)}%`,
     `  left: ${decimals(left)}%`,
     `  bottom: ${decimals(hero.bottom)}%`,
-    ...(usesTexture(settings) ? [`bg_texture_size: ${decimals(settings.texture.size)}`] : []),
   ].join("\n");
 }

@@ -326,8 +326,8 @@ function tileKeys(
 export type Rendered = { canvas: OffscreenCanvas; labelSize: number };
 
 // Draws the author hero: a wall of tiles with the framed panel of logo tiles in it. `scale`
-// is 1 for the export, 2880 px wide. `labelSize` is the label size that the tiles without their
-// own style show.
+// is 1 for the export, PIXEL_RATIO pixels for each CSS pixel of the page. `labelSize` is the
+// label size that the tiles without their own style show.
 export async function render(
   settings: Settings,
   scale: number,
