@@ -31,7 +31,8 @@ export type WallSettings = {
   sprigs: boolean;
 };
 
-export type PanelSettings = { shadow: number };
+// `frameSize` is a percent of the frame size that fits the grid width.
+export type PanelSettings = { frameSize: number; shadow: number };
 
 export type TextureSettings = {
   size: number;
@@ -275,7 +276,7 @@ export const DEFAULTS: Settings = {
     opacity: 1,
     sprigs: false,
   },
-  panel: { shadow: 0 },
+  panel: { frameSize: 100, shadow: 0 },
   export: { density: 2 },
   texture: { size: 384, tone: 0, relief: 2, grain: 0.2, wrinkles: 0.3 },
   glaze: {
@@ -469,6 +470,10 @@ export const SCHEMA: Schema = {
     title: "Panel",
     expanded: true,
     fields: {
+      frameSize: {
+        ...range("Frame size, %", 50, 200, 1),
+        hint: "At 100% the frame grows with the columns, as in the source. Within 25% of that the top and bottom strips stretch to fit, and further away they fold.",
+      },
       shadow: range("Shadow", 0, 0.6, 0.01),
     },
   },

@@ -27,6 +27,7 @@ export const CELL_LAYOUT = [
   "frameTop",
   "frameSide",
   "sideStretch",
+  "topStretch",
 ] as const;
 
 export type CellScene = {
@@ -274,6 +275,10 @@ export function renderCell(
           uFrameTop: lay.frameTop,
           uFrameSide: lay.frameSide,
           uSideStretch: lay.sideStretch,
+          uTopStretch: lay.topStretch,
+          uTopMid: FRAME.topMid,
+          // A folded top strip meets the corner at the first column seam.
+          uTopCorner: Math.min(lay.frameSide + lay.cell, lay.panel.w / 2),
           // A side that does not join its corner shifts the strip, so the flower is in the
           // middle of the side tiles.
           uFrameSource: [FRAME.top, FRAME.side, FRAME.sideMid, FRAME.side / 2 - FRAME.flower],

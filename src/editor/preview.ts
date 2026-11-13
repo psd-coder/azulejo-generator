@@ -178,6 +178,10 @@ function reportFor(settings: Settings, assets: Assets): Report {
   );
   if (!lay.sideStretch) report.details.push("side borders folded at the source scale");
   else report.details.push(`side borders stretched to ${Math.round(100 / lay.sideStretch)}%`);
+  if (!lay.topStretch) report.details.push("top and bottom borders folded at the source scale");
+  else if (lay.topStretch !== 1) {
+    report.details.push(`top and bottom borders stretched to ${Math.round(100 / lay.topStretch)}%`);
+  }
   const { wall } = settings;
   const sideWalls = lay.width - panel.w;
   if (Math.abs(sideWalls - (wall.left + wall.right) * density) > 2 * density) {

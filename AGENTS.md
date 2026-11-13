@@ -9,7 +9,7 @@ A Vite app that paints logos onto a procedural wall of azulejo tiles and exports
 - **CSS pixels**: the unit of the image width, the walls and the texture repeat. The exports have `export.density` image pixels for each CSS pixel, 2 by default. The sharp preview renders at the density too, and the stage shows it at the CSS size.
 - **Wall**: the blank tiles around the panel. Each side has its own size in CSS pixels, and 0 leaves that side of the frame at the image edge. The wall fades out towards the image edge.
 - **Panel**: the frame with the grid of logo tiles inside it.
-- **Frame**: the ornamental border, which the user also calls "border". Its top and bottom strips scale with the number of columns, and its side borders fit the height of the grid.
+- **Frame**: the ornamental border, which the user also calls "border". Its top and bottom strips scale with the number of columns, times the "Frame size" share in the Panel folder, and its side borders fit the height of the grid.
 - **Ornament**: the frame or a corner sprig, a traced SVG or a PNG or WebP image in `source/ornaments/`.
 
 ## Sizes
@@ -62,6 +62,7 @@ The user's settings live in their browser, and yours start from `DEFAULTS`. To s
 
 - With an even number of rows, the middle of the panel is a row seam, and the grout hides the centre of the side flower.
 - A side border stretches to fit when its length is within 25% of the source side (`MAX_SIDE_STRETCH`). A shorter or longer side runs out from the flower at the source scale and folds back where the source strip ends. The status line says which one happened.
+- At a frame size other than 100%, the top and bottom strips follow the same rule. Within 25% they stretch between the corner and the middle flower. Further away they run out from the flower at the source scale, and they meet the corner at the first column seam, so the pattern breaks there.
 - The tile is a whole number of pixels. With a wall on the left or right, the side walls absorb the rounding and the image has its width exactly. Without side walls, the image is as wide as the panel, a few pixels off the width setting.
 - The frame is painted at its source size, 2880 px wide. At density 3x, or with few columns on a wide image, the export shows it larger, and the status line warns that it looks soft.
 - The renderer needs WebGL2 with float render targets. In a browser without them, the preview and the exports show an error.

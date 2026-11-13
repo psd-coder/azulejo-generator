@@ -132,6 +132,11 @@
         depth: { joint: 0.5, dome: 0.5, slant: 0.5, sheen: 0.5 },
       },
     },
+    "8x1 frame 115%, top stretched": { patch: { grid: { cols: 8 }, panel: { frameSize: 115 } } },
+    "4x2 frame 180%, top folded short": {
+      patch: { grid: { cols: 4, rows: 2 }, panel: { frameSize: 180 } },
+    },
+    "2x1 frame 50%, top folded long": { patch: { grid: { cols: 2 }, panel: { frameSize: 50 } } },
     "6x2 tall tiles": { patch: { grid: { cols: 6, rows: 2, tileRatio: 130 } } },
     "4x3 narrow wall": {
       patch: { grid: { cols: 4, rows: 3 }, wall: { top: 50, right: 50, bottom: 50, left: 50 } },

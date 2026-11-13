@@ -25,6 +25,9 @@ uniform float uFrameScale;
 uniform float uFrameTop;
 uniform float uFrameSide;
 uniform float uSideStretch;
+uniform float uTopStretch;
+uniform float uTopMid;
+uniform float uTopCorner;
 uniform vec4 uFrameSource;
 uniform uint uPaintSeed;
 uniform float uInkWobble;
@@ -70,12 +73,31 @@ vec3 samplePaint(sampler2D paint, vec2 size, float sx, float sy) {
 // the seam below the corner tile.
 // uFrameSource: the source top strip height, the source side strip width, the middle of the
 // source side and the shift of a side that does not join its corner.
+// Runs back and forth over 0..span.
+float fold(float t, float span) {
+  t = mod(t, 2.0 * span);
+  return t <= span ? t : 2.0 * span - t;
+}
+
 float sideMap(float qy) {
   float span = uFrameSource.z - uFrameSource.x;
   float fromMiddle = (uPanel.w / 2.0 - qy) / uFrameScale;
   if (uSideStretch > 0.0) return uFrameSource.z - fromMiddle * uSideStretch;
-  float t = mod(fromMiddle, 2.0 * span);
-  return uFrameSource.z - (t <= span ? t : 2.0 * span - t);
+  return uFrameSource.z - fold(fromMiddle, span);
+}
+
+// The top strip in the same way: the corner stays at the source scale, and the strip from the
+// corner to the middle flower stretches, or runs out from the flower and folds back. A folded
+// strip shows the source from the corner up to the first column seam, folded at the flower when
+// the seam lies past it.
+float topMap(float qx) {
+  float sx = qx / uFrameScale;
+  float side = uFrameSource.y;
+  if (sx <= side) return sx;
+  float span = uTopMid - side;
+  if (uTopStretch > 0.0) return sx * uTopStretch + side * (1.0 - uTopStretch);
+  if (qx < uTopCorner) return side + fold(sx - side, span);
+  return uTopMid - fold((uPanel.z / 2.0 - qx) / uFrameScale, span);
 }
 
 // The paint of the frame at a point of the panel. The panel is mirrored around both of its
@@ -84,7 +106,7 @@ vec3 bandPaint(float x, float y) {
   vec2 size = vec2(textureSize(uBand, 0));
   float qx = min(x, uPanel.z - x);
   float qy = min(y, uPanel.w - y);
-  if (qy < uFrameTop) return samplePaint(uBand, size, qx / uFrameScale, qy / uFrameScale);
+  if (qy < uFrameTop) return samplePaint(uBand, size, topMap(qx), qy / uFrameScale);
   if (qx < uFrameSide) {
     float shift = uSideStretch > 0.0 ? 0.0 : uFrameSource.w;
     return samplePaint(uBand, size, qx / uFrameScale - shift, sideMap(qy));

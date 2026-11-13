@@ -51,6 +51,8 @@ export type Layout = {
   grid: Box;
   // 0 when the side borders fold at the source scale, else the stretch of the side strip.
   sideStretch: number;
+  // The same for the top and bottom strips.
+  topStretch: number;
   tiles: Tile[];
 };
 
@@ -66,10 +68,11 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
   return [...before, ...panelSeams, ...after];
 }
 
-// The sizes of the image in layout pixels. The top strip of the frame is the top strip of the
-// source, scaled so its corner and its middle flower fit the grid width: the flower sits on a
-// tile when the number of columns is odd and on a seam when it is even. So the frame grows
-// with the number of columns, as in the source. The panel fills the image width without the
+// The sizes of the image in layout pixels. At a frame size of 100% the top strip of the frame is
+// the top strip of the source, scaled so its corner and its middle flower fit the grid width:
+// the flower sits on a tile when the number of columns is odd and on a seam when it is even. So
+// the frame grows with the number of columns, as in the source. Another frame size scales the
+// frame by that share, and the top strip stretches or folds to fit. The panel fills the image width without the
 // side walls. The tile is whole pixels, so the side walls take up the few pixels left over, and
 // the image keeps its width. Without side walls the image is as wide as the panel.
 function imageSizes(settings: Settings, scale: number) {
@@ -77,7 +80,8 @@ function imageSizes(settings: Settings, scale: number) {
   const { wall } = settings;
   // Half the panel is the side strip plus half the columns, and it shows the source up to its
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
-  const scalePerCell = cols / (2 * (FRAME.topMid - FRAME.side));
+  const scalePerCell =
+    ((settings.panel.frameSize / 100) * cols) / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = FRAME.side * scalePerCell;
   const width = Math.round(settings.image.width * scale);
   const sideWalls = (wall.left + wall.right) * scale;
@@ -122,6 +126,10 @@ export function layout(settings: Settings, scale: number): Layout {
   const sideHalf = (panelH / 2 - frameTop) / frameScale;
   const sideStretch =
     Math.abs(sideHalf / sideSpan - 1) <= MAX_SIDE_STRETCH ? sideSpan / sideHalf : 0;
+  // The top strip runs from the corner to the middle flower, and at a frame size of 100% it fits
+  // exactly, so the stretch comes from the setting and is 1 there.
+  const frameShare = settings.panel.frameSize / 100;
+  const topStretch = Math.abs(1 / frameShare - 1) <= MAX_SIDE_STRETCH ? frameShare : 0;
 
   const colSeams = Array.from({ length: cols - 1 }, (_, c) => grid.x + (c + 1) * cell);
   const rowSeams = Array.from({ length: rows - 1 }, (_, r) => grid.y + (r + 1) * cellH);
@@ -183,6 +191,7 @@ export function layout(settings: Settings, scale: number): Layout {
     panel,
     grid,
     sideStretch,
+    topStretch,
     tiles,
   };
 }
