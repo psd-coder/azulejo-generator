@@ -164,11 +164,11 @@ export function* paintLayers(
   const blueStreaks = blue && blueIn && (yield* streaks(blueIn, blue, w, h, unit, seed + 405, p));
   const yellowStreaks =
     yellow && yellowIn && (yield* streaks(yellowIn, yellow, w, h, unit, seed + 407, p));
-  const lightBlue = rgb(palette.lightBlue);
-  const deepBlue = rgb(palette.deepBlue);
-  const yellowColor = rgb(palette.yellow);
-  const orange = rgb(palette.orange);
-  const navyColor = rgb(palette.navy);
+  const paintLight = rgb(palette.paintLight);
+  const paintDark = rgb(palette.paintDark);
+  const accentLight = rgb(palette.accentLight);
+  const accentDark = rgb(palette.accentDark);
+  const outline = rgb(palette.outline);
   const out = createCanvas(w, h);
   const octx = context2d(out);
   const image = octx.createImageData(w, h);
@@ -201,7 +201,7 @@ export function* paintLayers(
             highlight * p.highlight +
             shadow * p.shadow,
         );
-        over(lightBlue, deepBlue, tone, blue[i]! * clamp(0.82 + 0.22 * tone + fine * 0.06));
+        over(paintLight, paintDark, tone, blue[i]! * clamp(0.82 + 0.22 * tone + fine * 0.06));
       }
       if (yellow && yellowIn && yellowStreaks && yellow[i]! > 0.002) {
         const rim = clamp((yellow[i]! - yellowIn[i]!) * 1.8);
@@ -213,9 +213,9 @@ export function* paintLayers(
             smoothstep(0.6, 0.9, streak) * 0.25 +
             smoothstep(0.4, 0.12, streak) * 0.2,
         );
-        over(yellowColor, orange, tone, yellow[i]! * clamp(0.9 + fine * 0.06));
+        over(accentLight, accentDark, tone, yellow[i]! * clamp(0.9 + fine * 0.06));
       }
-      if (navy && navy[i]! > 0.002) over(navyColor, navyColor, 0, navy[i]! * p.navyOpacity);
+      if (navy && navy[i]! > 0.002) over(outline, outline, 0, navy[i]! * p.navyOpacity);
       o[i * 4] = c[0];
       o[i * 4 + 1] = c[1];
       o[i * 4 + 2] = c[2];

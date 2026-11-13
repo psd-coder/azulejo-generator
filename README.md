@@ -5,7 +5,8 @@ A browser editor that paints logos and labels onto a wall of Portuguese azulejo 
 - **Any grid**: 2 to 8 columns and 1 to 5 rows of logo tiles inside an ornamental frame. The top strip of the frame scales with the columns, "Frame size" in the Panel folder makes the whole frame larger or smaller, and its side borders fit the height of the grid.
 - **Sizes in CSS pixels**: you set the image width and the wall on each side of the frame in CSS pixels. "Density" in the Export pane gives the exports 1, 2 or 3 image pixels for each CSS pixel, 2x by default for Retina screens. The panel fills the width between the side walls, and the image height follows from the grid.
 - **Procedural tiles**: glaze, bevels, worn edges, chips, crackle, grime and grout come from noise. Each tile takes its seed from its place on the wall, so no two tiles repeat.
-- **Painted logos**: a tile takes an SVG, PNG, JPEG or WebP file. A logo is painted in one colour, in tonal blue, in blue and yellow, or keeps its original colours.
+- **Painted logos**: a tile takes an SVG, PNG, JPEG or WebP file. A logo is painted in one colour, in tonal paint, in paint and accent, or keeps its original colours.
+- **Colour schemes**: the Scheme list in the Palette folder sets the paint, accent, outline and glaze colours after a historical tile palette: blue and yellow, Lisbon blue and white, manganese, polychrome with green, Delft blue, Seville cuerda seca, Pombaline or Art Nouveau. Each colour stays free to tune, and the list then shows "Custom".
 - **Labels**: six Google Fonts, labels of several lines, and one shared size: the largest at which every label fits between the corner sprigs of its tile, and at least half of the label size setting.
 - **Exports**: `tiles.png`, which can be transparent around the panel, and a repeating `texture.jpg` that a page can show under a transparent image.
 - **Preview**: the image fits the editor and is never larger than its CSS size. Pinch or Ctrl+scroll zooms at the pointer, and drag or scroll pans. The bar has zoom buttons, "Fit" and "1:1", which shows the image at its CSS size, and double-click switches between the fitted view and 1:1. The keys are `+`, `-`, `0` for Fit and `1` for 1:1. The preview renders at the export density and shows the image at its CSS size, so at 2x or 3x it has 2 or 3 pixels for each CSS pixel, as the export does. The image shows over the background colour and the texture, with a dashed line along its edge. The status line gives the image size and the place of the panel in CSS pixels.
@@ -38,10 +39,11 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 ## Making an image
 
 1. Set the width and the background colour in the Image folder, the walls in the Wall folder, and the density in the Export pane. A wall of 0 leaves that side of the frame at the image edge.
-2. Pick the logos and labels in the Tiles folder. A logo picked for one tile also shows in the "Logo of the config" list of every other tile.
-3. Click "Export tiles.png" in the Export pane.
-4. With "Transparent around the panel" on, the wall fades to transparency, and "Export texture.jpg" exports a texture to repeat under the image, "Repeat width" CSS pixels wide from the top of the image. With it off, the wall fades into the background colour.
-5. Click "Save config" to keep the image. A logo is stored in the file as SVG text or as a base64 data URL, so the file restores the image in any browser.
+2. Pick a colour scheme in the Palette folder, and tune its colours if you like.
+3. Pick the logos and labels in the Tiles folder. A logo picked for one tile also shows in the "Logo of the config" list of every other tile.
+4. Click "Export tiles.png" in the Export pane.
+5. With "Transparent around the panel" on, the wall fades to transparency, and "Export texture.jpg" exports a texture to repeat under the image, "Repeat width" CSS pixels wide from the top of the image. With it off, the wall fades into the background colour.
+6. Click "Save config" to keep the image. A logo is stored in the file as SVG text or as a base64 data URL, so the file restores the image in any browser.
 
 ## Project layout
 

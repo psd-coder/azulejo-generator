@@ -108,11 +108,11 @@ export type DepthSettings = {
 };
 
 export type PaletteSettings = {
-  lightBlue: Hex;
-  deepBlue: Hex;
-  yellow: Hex;
-  orange: Hex;
-  navy: Hex;
+  paintLight: Hex;
+  paintDark: Hex;
+  accentLight: Hex;
+  accentDark: Hex;
+  outline: Hex;
   warm: Hex;
   cream: Hex;
   biscuit: Hex;
@@ -332,11 +332,11 @@ export const DEFAULTS: Settings = {
     sheen: 0,
   },
   palette: {
-    lightBlue: "#96b6ec",
-    deepBlue: "#0e2e84",
-    yellow: "#fcd656",
-    orange: "#d6760e",
-    navy: "#1c2642",
+    paintLight: "#96b6ec",
+    paintDark: "#0e2e84",
+    accentLight: "#fcd656",
+    accentDark: "#d6760e",
+    outline: "#1c2642",
     warm: "#e8cc9c",
     cream: "#fae9cd",
     biscuit: "#ccaa80",
@@ -412,8 +412,8 @@ const COLOR_MODE_FIELD: OptionsField<ColorMode> = {
   label: "Logo colours",
   options: {
     "One colour": "mono",
-    "Tonal blue": "tonal",
-    "Blue and yellow": "accent",
+    "Tonal paint": "tonal",
+    "Paint and accent": "accent",
     "Original colours": "original",
   },
 };
@@ -639,11 +639,11 @@ export const SCHEMA: Schema = {
     title: "Palette",
     expanded: false,
     fields: {
-      lightBlue: { label: "Light blue" },
-      deepBlue: { label: "Deep blue" },
-      yellow: { label: "Yellow" },
-      orange: { label: "Orange" },
-      navy: { label: "Navy" },
+      paintLight: { label: "Paint, light" },
+      paintDark: { label: "Paint, dark" },
+      accentLight: { label: "Accent, light" },
+      accentDark: { label: "Accent, dark" },
+      outline: { label: "Outline" },
       warm: { label: "Warm glaze" },
       cream: { label: "Paint white point" },
       biscuit: { label: "Bare biscuit" },

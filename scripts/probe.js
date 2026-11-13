@@ -113,6 +113,19 @@
     "one colour": { patch: { tiles: tilesWith(() => ({ colorMode: "mono" })) } },
     "tonal colours": { patch: { tiles: tilesWith(() => ({ colorMode: "tonal" })) } },
     "original colours": { patch: { tiles: tilesWith(() => ({ colorMode: "original" })) } },
+    "manganese scheme": {
+      patch: {
+        palette: {
+          paintLight: "#b496b2",
+          paintDark: "#3a2140",
+          accentLight: "#e8c45a",
+          accentDark: "#b0761e",
+          outline: "#2a1a2a",
+          warm: "#e6d3b5",
+        },
+        glaze: { color: "#f4efe6" },
+      },
+    },
     "multiline label, italic serif": {
       patch: {
         label: { font: "Playfair Display", italic: true, lineHeight: 1.3 },

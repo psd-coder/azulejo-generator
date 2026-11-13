@@ -2,8 +2,10 @@ import * as ImagePlugin from "@kitschpatrol/tweakpane-plugin-image";
 import * as TextareaPlugin from "@kitschpatrol/tweakpane-plugin-textarea";
 import { atom } from "nanostores";
 import { define } from "nanotags";
+import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
 import { SCHEMA, type Settings } from "../engine/settings";
+import { applyScheme, isSchemeName, SCHEME_OPTIONS, schemeOf } from "./color-schemes";
 import { addFields } from "./pane-fields";
 import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
 import { $logos, $saveProblems, $settings } from "./state";
@@ -41,6 +43,30 @@ const AzSettings = define("az-settings")
       commit();
     }
 
+    // The scheme list shows the scheme of the current colours. Picking one sets the colours,
+    // and the colour fields below it stay free to tune.
+    const scheme: { name: string } = { name: schemeOf(model) };
+    let schemeBinding: BindingApi | undefined;
+    function addSchemeField(folder: FolderApi) {
+      const binding = folder.addBinding(scheme, "name", {
+        label: "Scheme",
+        options: SCHEME_OPTIONS,
+      });
+      binding.on("change", () => {
+        if (!isSchemeName(scheme.name)) return;
+        applyScheme(model, scheme.name);
+        pane.refresh();
+        commit();
+      });
+      return binding;
+    }
+    function showScheme() {
+      const name = schemeOf(model);
+      if (name === scheme.name) return;
+      scheme.name = name;
+      schemeBinding?.refresh();
+    }
+
     let tilesFolder: FolderApi | undefined;
     const root: Record<string, unknown> = model;
     const schemas: Record<string, { title: string; expanded: boolean; fields: FolderFields }> =
@@ -52,6 +78,7 @@ const AzSettings = define("az-settings")
       const target = root[key];
       if (key === "tiles") tilesFolder = folder;
       else if (isRecord(target)) {
+        if (key === "palette") schemeBinding = addSchemeField(folder);
         addFields(folder, target, schema.fields, key === "grid" ? onGridChange : commit);
       }
     }
@@ -100,6 +127,7 @@ const AzSettings = define("az-settings")
     ctx.effect($logos, rebuildTiles);
     ctx.effect($settings, (settings) => {
       if (!sameSettings(model, settings)) importSettings(settings);
+      showScheme();
     });
     ctx.effect([$notice, $saveProblems], (text, problems) => {
       notice.textContent = [text, problems.settings, problems.logos].filter(Boolean).join(" ");
