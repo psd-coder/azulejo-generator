@@ -147,5 +147,7 @@ void main() {
   g += (255.0 - g) * (gloss * 0.35 + sheen + rimLight);
   g *= 1.0 - rimDark;
   vec3 color = grout * (1.0 - alpha) + g * alpha;
-  outColor = vec4(clamp(color / 255.0, 0.0, 1.0), 1.0);
+  // The alpha carries the share of the pixel that the tile covers, so the panel shadow can
+  // take the shape of the tiles. The image itself is opaque.
+  outColor = vec4(clamp(color / 255.0, 0.0, 1.0), alpha);
 }

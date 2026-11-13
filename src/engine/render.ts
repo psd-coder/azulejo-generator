@@ -284,18 +284,65 @@ function* fadeWall(image: ImageData, lay: Layout, settings: Settings): Steps<voi
   }
 }
 
-// A drop shadow under the panel: the panel is lifted off the image, the shadow goes below it,
-// and the panel goes back on top.
-function dropShadow(out: OffscreenCanvas, lay: Layout, strength: number): void {
+// How far the outline of the panel tiles can lie inside the panel box: half the grout, the
+// edge wobble, tilt, shift and rotation, and the rounded corner.
+function outlineReach(settings: Settings, cell: number): number {
+  const { shape, grout } = settings;
+  const turn = Math.sin((shape.rotate * Math.PI) / 180) / 2;
+  const wobble = shape.wobble + shape.edgeFine + shape.tilt + shape.shift + turn;
+  return Math.ceil(cell * (grout.width / 2 + wobble + shape.corner * 0.3)) + 1;
+}
+
+// The panel as a mask. Near the panel edge it is the alpha that the tile shader wrote, the
+// share of each pixel that a tile covers, so the mask has the outline of the tiles. Further in
+// it is solid, so the grout between the panel tiles stays in the panel. Then the pixels are
+// made opaque, since the image shows the grout too.
+function* panelMask(
+  pixels: Uint8ClampedArray,
+  lay: Layout,
+  reach: number | null,
+): Steps<ImageData | null> {
   const { x, y, w, h } = lay.panel;
+  const mask = reach === null ? null : new ImageData(w, h);
+  for (let row = 0; row < lay.height; row++) {
+    if (row % 16 === 0) yield;
+    const start = row * lay.width * 4;
+    const py = row - y;
+    const inPanel = mask && py >= 0 && py < h;
+    for (let col = 0; col < lay.width; col++) {
+      const o = start + col * 4 + 3;
+      const px = col - x;
+      if (inPanel && reach !== null && px >= 0 && px < w) {
+        const fromEdge = Math.min(px, py, w - 1 - px, h - 1 - py);
+        mask.data[(py * w + px) * 4 + 3] = fromEdge < reach ? pixels[o]! : 255;
+      }
+      pixels[o] = 255;
+    }
+  }
+  return mask;
+}
+
+// Moves a shadow this far past the image, so only the shadow of a shape lands on it.
+const SHADOW_OFFSET = 100000;
+
+// A drop shadow around the panel. The shadow takes the outline of the panel tiles, so it
+// follows their rounded corners. The panel goes back on top of it.
+function dropShadow(out: OffscreenCanvas, lay: Layout, mask: ImageData, strength: number): void {
+  const { x, y, w, h } = lay.panel;
+  const shape = createCanvas(w, h);
+  context2d(shape).putImageData(mask, 0, 0);
   const panel = createCanvas(w, h);
-  context2d(panel).drawImage(out, -x, -y);
+  const panelCtx = context2d(panel);
+  panelCtx.drawImage(out, -x, -y);
+  panelCtx.globalCompositeOperation = "destination-in";
+  panelCtx.drawImage(shape, 0, 0);
   const ctx = context2d(out);
   ctx.save();
   ctx.shadowColor = `rgba(70, 45, 10, ${strength})`;
   ctx.shadowBlur = w * 0.03;
+  ctx.shadowOffsetX = SHADOW_OFFSET;
   ctx.shadowOffsetY = w * 0.01;
-  ctx.fillRect(x, y, w, h);
+  ctx.drawImage(shape, x - SHADOW_OFFSET, y);
   ctx.restore();
   ctx.drawImage(panel, x, y);
 }
@@ -392,11 +439,14 @@ export async function render(
     return new Uint8ClampedArray(cached.pixels);
   });
 
+  const { shadow } = settings.panel;
+  const reach = shadow > 0 ? outlineReach(settings, lay.cell) : null;
+  const mask = await run(panelMask(pixels, lay, reach), signal);
   const out = createCanvas(lay.width, lay.height);
   const ctx = context2d(out);
   const image = new ImageData(pixels, lay.width, lay.height);
   await run(fadeWall(image, lay, settings), signal);
   ctx.putImageData(image, 0, 0);
-  if (settings.panel.shadow > 0) dropShadow(out, lay, settings.panel.shadow);
+  if (mask) dropShadow(out, lay, mask, shadow);
   return { canvas: out, labelSize: gridInk.labelSize };
 }
