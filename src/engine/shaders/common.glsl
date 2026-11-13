@@ -125,15 +125,19 @@ int wavePeriod(vec2 wave) {
 // a domed tile face at this point.
 float glazeHeight(float u, float v, float start, float dome) {
   float h0 = start;
+  // Crazing: a net of hairline cracks. The net is warped hard so its edges curve, and it
+  // shows only in patches and breaks off in gaps, as real crazing does.
   if (uCrackle > 0.0) {
     vec2 warp = uWaves[1];
     vec2 cells = uWaves[0];
-    float wu = u * cells.x + (noise2(u * warp.x, v * warp.x, uSeed + 3u, wavePeriod(warp)) - 0.5) * 0.9;
-    float wv = v * cells.x + (noise2(u * warp.x, v * warp.x, uSeed + 4u, wavePeriod(warp)) - 0.5) * 0.9;
+    float wu = u * cells.x + (fbm(u * warp.x, v * warp.x, uSeed + 3u, wavePeriod(warp)) - 0.5) * 2.4;
+    float wv = v * cells.x + (fbm(u * warp.x + 5.0, v * warp.x, uSeed + 4u, wavePeriod(warp)) - 0.5) * 2.4;
     vec2 seenWave = uWaves[2];
-    float seen = sstep(0.45, 0.8, noise2(u * seenWave.x, v * seenWave.x, uSeed + 8u, wavePeriod(seenWave)));
-    float crack = 1.0 - sstep(0.0, uCrackWidth, voronoi(wu, wv, uSeed, wavePeriod(cells)));
-    h0 -= uCrackle * seen * crack * 1.4;
+    float seen = sstep(0.4, 0.75, noise2(u * seenWave.x, v * seenWave.x, uSeed + 8u, wavePeriod(seenWave)));
+    vec2 gapWave = uWaves[0] * 2.0;
+    float gaps = sstep(0.3, 0.6, noise2(u * gapWave.x, v * gapWave.x, uSeed + 9u, wavePeriod(gapWave)));
+    float crack = 1.0 - sstep(0.0, uCrackWidth * 0.6, voronoi(wu, wv, uSeed, wavePeriod(cells)));
+    h0 -= uCrackle * seen * gaps * crack * 1.4;
   }
   // The glaze is mostly flat. Where it flowed it left soft fronts that wander across the
   // tile: each front rises at a contour line of a warped noise field and slopes away to the
