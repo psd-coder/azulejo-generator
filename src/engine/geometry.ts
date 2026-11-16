@@ -57,7 +57,14 @@ export type Layout = {
   // The same for the top and bottom strips.
   topStretch: number;
   tiles: Tile[];
+  junctions: Junction[];
 };
+
+// A place where joints meet: a crossing of four tiles, or a T-junction, where the corners of two
+// tiles lie on the side of a third. `i` and `j` are its indices on the seam lattice. `arms` are
+// the lengths of the joints that leave it to the right, left, down and up, up to the next place
+// where tiles meet, and 0 where no joint leaves.
+export type Junction = { x: number; y: number; i: number; j: number; arms: number[] };
 
 // Seams of the wall along one axis: the seams of the panel, continued at `pitch` on both
 // sides up to the image edge.
@@ -158,16 +165,17 @@ export function layout(settings: Settings, scale: number): Layout {
   };
 
   const tiles: Tile[] = [];
+  const all: Box[] = [];
   for (let j = 0; j + 1 < ys.length; j++) {
     const y0 = ys[j]!;
     const y1 = ys[j + 1]!;
-    if (y1 <= 0 || y0 >= height) continue;
     const inGridRow = y0 >= grid.y && y1 <= gridB;
     const xs = inGridRow ? gridXs : outerXs;
     for (let i = 0; i + 1 < xs.length; i++) {
       const x0 = xs[i]!;
       const x1 = xs[i + 1]!;
-      if (x1 <= 0 || x0 >= width) continue;
+      all.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      if (x1 <= 0 || x0 >= width || y1 <= 0 || y0 >= height) continue;
       const base = {
         x0,
         y0,
@@ -185,6 +193,55 @@ export function layout(settings: Settings, scale: number): Layout {
         tiles.push({ ...base, kind: inPanel ? "frame" : "wall" });
       }
     }
+  }
+  const corners = new Map<string, number>();
+  const rowCorners = new Map<number, number[]>();
+  const colCorners = new Map<number, number[]>();
+  const add = <K>(map: Map<K, number[]>, key: K, value: number) => {
+    const list = map.get(key);
+    if (list) list.push(value);
+    else map.set(key, [value]);
+  };
+  for (const b of all) {
+    for (const [x, y] of [
+      [b.x, b.y],
+      [b.x + b.w, b.y],
+      [b.x, b.y + b.h],
+      [b.x + b.w, b.y + b.h],
+    ] as const) {
+      const key = `${x},${y}`;
+      corners.set(key, (corners.get(key) ?? 0) + 1);
+      add(rowCorners, y, x);
+      add(colCorners, x, y);
+    }
+  }
+  // The distance from a point along its row or column to the next corner in one direction.
+  const span = (list: number[], from: number, dir: number) =>
+    Math.min(...list.map((v) => (v - from) * dir).filter((d) => d > 0), cell * 4);
+  // Whether a joint runs from (x, y) along a row (dy = 0) or a column (dx = 0) towards `dir`.
+  const rowJoint = (x: number, y: number, dir: number) =>
+    all.some(
+      (b) => (b.y === y || b.y + b.h === y) && b.x < x + dir * 0.5 && b.x + b.w > x + dir * 0.5,
+    );
+  const colJoint = (x: number, y: number, dir: number) =>
+    all.some(
+      (b) => (b.x === x || b.x + b.w === x) && b.y < y + dir * 0.5 && b.y + b.h > y + dir * 0.5,
+    );
+  const junctions: Junction[] = [];
+  for (const [key, count] of corners) {
+    if (count < 2) continue;
+    const [x, y] = key.split(",").map(Number) as [number, number];
+    // Corners that lie off the wall, around the outer tiles, are not junctions.
+    if (x <= gridXs[0]! || x >= gridXs.at(-1)! || y <= ys[0]! || y >= ys.at(-1)!) continue;
+    if (x < -cell || x > width + cell || y < -cell || y > height + cell) continue;
+    const arms = [
+      rowJoint(x, y, 1) ? span(rowCorners.get(y)!, x, 1) : 0,
+      rowJoint(x, y, -1) ? span(rowCorners.get(y)!, x, -1) : 0,
+      colJoint(x, y, 1) ? span(colCorners.get(x)!, y, 1) : 0,
+      colJoint(x, y, -1) ? span(colCorners.get(x)!, y, -1) : 0,
+    ];
+    if (arms.filter((a) => a > 0).length < 3) continue;
+    junctions.push({ x, y, i: indexOfX(x), j: yIndex(y), arms });
   }
 
   return {
@@ -204,5 +261,6 @@ export function layout(settings: Settings, scale: number): Layout {
     sideStretch,
     topStretch,
     tiles,
+    junctions,
   };
 }

@@ -33,6 +33,7 @@ import {
   type TileStyle,
 } from "./settings";
 import { checkpoint, run, type Steps } from "./steps";
+import { shadeGrout } from "./grout";
 import { hashBytes, inSlotOrder, keepKeys, slotTiles } from "./tile-cache";
 import { CELL_FOLDERS, CELL_LAYOUT, renderCell, sceneColors } from "./tile";
 
@@ -572,6 +573,9 @@ export async function render(
     return new Uint8ClampedArray(cached.pixels);
   });
 
+  await checkpoint(signal);
+  shadeGrout(pixels, lay, settings);
+  await checkpoint(signal);
   const { shadow } = settings.panel;
   const reach = shadow > 0 ? outlineReach(settings, lay.cell) : null;
   const mask = await run(panelMask(pixels, lay, reach), signal);

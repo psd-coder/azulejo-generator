@@ -10,16 +10,13 @@ uniform vec3 uTint;
 uniform vec2 uSlope;
 uniform float uBevel;
 uniform vec2 uCrossAmount[4];
-uniform float uGroutHalf;
 uniform float uGrimeOpacity;
 // Each lattice is a length and a period: dirt, fine dirt, crossing, creep and grout.
 uniform vec2 uLattices[5];
 uniform float uGrimeAmount;
 uniform float uGrimeCrossings;
-uniform float uGrimeReach;
 uniform float uGrimeCreep;
 uniform float uMottle;
-uniform float uGroutShadow;
 uniform float uJoint;
 uniform float uRelief;
 uniform float uSheen;
@@ -69,10 +66,9 @@ void main() {
   float su = gx / uPx;
   float sv = gy / uPx;
 
-  // Grime gathers where four tiles meet. Each crossing gets its own amount. From each crossing,
-  // stains also creep into the tiles towards their middle, in irregular patches that reach
-  // further at some crossings than at others.
-  float crossing = 0.0;
+  // Stains creep into the tiles from their corners towards their middle, in irregular patches
+  // that reach further at some corners than at others. The grime in the joints around the
+  // corners comes later, from grout.ts, over the whole image.
   float creep = 0.0;
   if (uGrimeCrossings > 0.0) {
     for (int n = 0; n < 4; n++) {
@@ -81,32 +77,20 @@ void main() {
       float amount = uCrossAmount[n].x;
       float reach = uCrossAmount[n].y;
       float far = length(vec2(float(x) + 0.5 - ci * w, float(y) + 0.5 - cj * h));
-      float nearCrossing = 1.0 - sstep(0.0, uCell * uGrimeReach * amount, far);
-      crossing = max(crossing, nearCrossing * amount);
       float into = 1.0 - sstep(0.0, uCell * uGrimeCreep * reach, far);
       creep = max(creep, into * amount);
     }
-    vec2 crossLattice = uLattices[2];
-    crossing *= 0.6 + 0.4 * noise2(su / crossLattice.x, sv / crossLattice.x, uWorldSeed + 105u, latticePeriod(crossLattice));
     vec2 creepLattice = uLattices[3];
     creep *= sstep(0.38, 0.72, fbm(gx / creepLattice.x, gy / creepLattice.x, uWorldSeed + 107u, latticePeriod(creepLattice)));
   }
-  float crossDirt = uGrimeOpacity * crossing;
   float creepDirt = uGrimeOpacity * creep * 0.5;
-  float dirt = clamp(dirtAt(gx, gy) * (1.0 - uGrimeCrossings * 0.7) + crossDirt * 1.3, 0.0, 1.0);
+  float dirt = clamp(dirtAt(gx, gy) * (1.0 - uGrimeCrossings * 0.7), 0.0, 1.0);
 
-  // Grout: darker in the shadow below and right of a tile, with patches of grime. Deeper
-  // joints make the grout lie lower, so it is darker and the shadow reaches further.
+  // Grout with patches of grime. Its shadow, the shade near the tiles and the grime where joints
+  // meet come later, from grout.ts, over the whole image.
   vec2 groutLattice = uLattices[4];
   float groutNoise = 1.0 + (noise2(su / groutLattice.x, sv / groutLattice.x, uWorldSeed + 9u, latticePeriod(groutLattice)) - 0.5) * uMottle;
-  float castsShadow = side == 1 || side == 3 ? 1.0 : 0.35;
-  float lowEdge = 1.0 - sstep(-uGroutHalf, uGroutHalf * 2.5, -d);
-  float shadow = 1.0 - uGroutShadow * castsShadow * lowEdge;
-  float deepEdge = 1.0 - sstep(-uGroutHalf, uGroutHalf * 3.0, -d);
-  float deep = 1.0 - uJoint * (0.12 + 0.3 * castsShadow * deepEdge);
-  float groutDirt = clamp(dirt * 0.6 + crossDirt * 0.4, 0.0, 1.0);
-  vec3 stain = uGrimeColor * (1.0 - crossDirt * 0.25);
-  vec3 grout = mix(uGroutColor * groutNoise, stain, groutDirt) * shadow * deep;
+  vec3 grout = mix(uGroutColor * groutNoise, uGrimeColor, dirt * 0.6);
 
   float hx = ((texelFetch(uSurface, k + ivec2(1, 0), 0).r - texelFetch(uSurface, k - ivec2(1, 0), 0).r) / 2.0) * uPx;
   float hy = ((texelFetch(uSurface, k + ivec2(0, 1), 0).r - texelFetch(uSurface, k - ivec2(0, 1), 0).r) / 2.0) * uPx;
@@ -119,10 +103,7 @@ void main() {
   float crevice = 1.0 - sstep(-uPx, 3.0 * uPx, d);
   float breakup = 0.35 + 0.65 * sstep(0.3, 0.65, noise2(su / 4.0, sv / 4.0, uSeed + 71u));
   float worn = wearAt * breakup * (1.0 - sstep(0.0, max(uPx, uWearWidth * uCell), d));
-  float grime = max(
-    max(dirt * (1.0 - sstep(0.0, 3.5 * uPx, d)), crossDirt * (1.0 - sstep(0.0, 9.0 * uPx, d)) * 0.9),
-    creepDirt
-  );
+  float grime = max(dirt * (1.0 - sstep(0.0, 3.5 * uPx, d)), creepDirt);
 
   // Deeper joints: a bright rim where the top and left edges catch the light, a dark one on the
   // bottom and right edges. Warm tone: warmer patches, and glaze that pools warmer towards the

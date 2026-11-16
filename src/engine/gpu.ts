@@ -1,4 +1,5 @@
 import common from "./shaders/common.glsl?raw";
+import grout from "./shaders/grout.frag?raw";
 import quadVertex from "./shaders/quad.vert?raw";
 import textureColor from "./shaders/texture-color.frag?raw";
 import textureHeight from "./shaders/texture-height.frag?raw";
@@ -30,6 +31,7 @@ const PROGRAMS = {
   tileColor,
   textureHeight,
   textureColor,
+  grout,
 } as const;
 
 export type ProgramName = keyof typeof PROGRAMS;

@@ -80,6 +80,10 @@ export type GroutSettings = {
   width: number;
   jitter: number;
   shadow: number;
+  shadowLength: number;
+  shadowSoftness: number;
+  edgeShade: number;
+  edgeShadeReach: number;
   mottle: number;
 };
 
@@ -91,6 +95,8 @@ export type GrimeSettings = {
   patch: number;
   crossings: number;
   reach: number;
+  spread: number;
+  variation: number;
   creep: number;
   opacity: number;
 };
@@ -317,14 +323,26 @@ export const DEFAULTS: Settings = {
     rotate: 0.425,
     chips: 0.45,
   },
-  grout: { color: "#d2c2a8", width: 0.0129, jitter: 0.0036, shadow: 0.291, mottle: 0.1 },
+  grout: {
+    color: "#d2c2a8",
+    width: 0.0129,
+    jitter: 0.0036,
+    shadow: 0.45,
+    shadowLength: 0.02,
+    shadowSoftness: 0.8,
+    edgeShade: 0.12,
+    edgeShadeReach: 0.004,
+    mottle: 0.1,
+  },
   wear: { amount: 0.525, width: 0.023, edgeDark: 0.072 },
   grime: {
     amount: 0.345,
     color: "#8d785d",
     patch: 0.28,
     crossings: 2.2,
-    reach: 0.16,
+    reach: 0.04,
+    spread: 0.5,
+    variation: 0.7,
     creep: 0.45,
     opacity: 0.5,
   },
@@ -609,6 +627,10 @@ export const SCHEMA: Schema = {
       width: range("Width, share of tile", 0, 0.05, 0.0001),
       jitter: range("Width jitter", 0, 0.01, 0.0001),
       shadow: range("Shadow", 0, 1, 0.001),
+      shadowLength: range("Shadow length, share of tile", 0, 0.08, 0.0005),
+      shadowSoftness: range("Shadow softness", 0, 1, 0.01),
+      edgeShade: range("Shade along all edges", 0, 1, 0.005),
+      edgeShadeReach: range("Edge shade reach, share of tile", 0, 0.05, 0.0005),
       mottle: range("Mottle", 0, 0.5, 0.005),
     },
   },
@@ -628,10 +650,12 @@ export const SCHEMA: Schema = {
       amount: range("Grime in seams", 0, 1, 0.005),
       color: { label: "Grime colour" },
       patch: range("Patch size, share of tile", 0.05, 1, 0.01),
-      crossings: range("Grime at crossings", 0, 4, 0.05),
-      reach: range("Crossing reach", 0, 0.5, 0.005),
+      crossings: range("Grime where joints meet", 0, 4, 0.05),
+      reach: range("Reach around a junction, share of tile", 0, 0.5, 0.005),
+      spread: range("Reach along the joints, share of tile", 0, 1, 0.005),
+      variation: range("Variation between junctions", 0, 1, 0.01),
       creep: range("Creep into tiles", 0, 1, 0.005),
-      opacity: range("Crossing opacity", 0, 1, 0.01),
+      opacity: range("Junction grime opacity", 0, 1, 0.01),
     },
   },
   surface: {
