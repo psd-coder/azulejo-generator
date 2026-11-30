@@ -347,6 +347,15 @@
         tiles: tilesWith((i) => (i === 1 ? { spanRows: 2 } : i === 4 ? { spanCols: 3 } : {})),
       },
     },
+    "height sets the tile, side walls take the rest": {
+      patch: { grid: { cols: 6, rows: 2 }, image: { height: 700 } },
+    },
+    "width sets the tile, uneven walls above and below take the rest": {
+      patch: { image: { height: 900 }, wall: { top: 40, bottom: 120 } },
+    },
+    "height without walls above and below": {
+      patch: { image: { height: 700 }, wall: { top: 0, bottom: 0 } },
+    },
     "span with joined corners and a centre motif": {
       patch: {
         grid: { cols: 4, rows: 2 },

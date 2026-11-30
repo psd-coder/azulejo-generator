@@ -18,7 +18,7 @@ A Vite app that paints logos onto a procedural wall of azulejo tiles and exports
 
 ## Sizes
 
-- **The width is fixed, and the height follows.** `imageSizes` in `src/engine/geometry.ts` fits the panel into the image width without the side walls, and the tile size follows from it. The tile is a whole number of pixels, so the side walls take up the few pixels left over, in the ratio of their sizes. The height is the panel plus the top and bottom walls. A tile is at least `MIN_TILE` (40) CSS px wide, so side walls that leave less room shrink, and the status line warns.
+- **The width is fixed, and the height follows, unless it is set too.** `imageSizes` in `src/engine/geometry.ts` fits the panel into the image width without the side walls, and the tile size follows from it. The tile is a whole number of pixels, so the side walls take up the few pixels left over, in the ratio of their sizes. With `image.height` at 0, the height is the panel plus the top and bottom walls. With a height, the tile is also small enough for the panel to fit between the top and bottom walls, and the walls on each axis take up the room left over, in the ratio of their sizes. So the image has both sizes exactly. A tile is at least `MIN_TILE` (40) CSS px wide, so walls that leave less room shrink, and the status line warns.
 - **The fade is a share of each wall.** `fadeStart` and `fadeEnd` count from the frame to the image edge on each side, so a fade change does not change the layout.
 - **The texture repeats from the top of the image, centred.** The preview shows it so, `texture.size` CSS pixels wide. The texture file is that size times the density.
 
@@ -73,7 +73,7 @@ The user's settings live in their browser, and yours start from `DEFAULTS`. To s
 - With an even number of rows, the middle of the panel is a row seam, and the grout hides the centre of the side flower.
 - A side border stretches to fit when its length is within 25% of the source side (`MAX_SIDE_STRETCH`). A shorter or longer side runs out from the flower at the source scale and folds back where the source strip ends. The status line says which one happened.
 - At a frame size other than 100%, the top and bottom strips follow the same rule. Within 25% they stretch between the corner and the middle flower. Further away they run out from the flower at the source scale, and they meet the corner at the first column seam, so the pattern breaks there.
-- The tile is a whole number of pixels. With a wall on the left or right, the side walls absorb the rounding and the image has its width exactly. Without side walls, the image is as wide as the panel, a few pixels off the width setting.
+- The tile is a whole number of pixels. With a wall on the left or right, the side walls absorb the rounding and the image has its width exactly. Without side walls, the image is as wide as the panel, a few pixels off the width setting. The same holds for a set height and the walls above and below.
 - The frame is painted at its source size, 2880 px wide. At density 3x, or with few columns on a wide image, the export shows it larger, and the status line warns that it looks soft.
 - A joined corner motif sits on the corners of a span only. Where another tile's corner meets the side of a span, the motif shows only the quarters of the tiles on the other side.
 - The renderer needs WebGL2 with float render targets. In a browser without them, the preview and the exports show an error.

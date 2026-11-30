@@ -119,6 +119,10 @@ function seamList(panelSeams: number[], pitch: number, limit: number): number[] 
 // side walls. The tile is whole pixels, so the side walls take up the few pixels left over, and
 // the image keeps its width. Without side walls the image is as wide as the panel. A tiled border
 // is its preset width in tiles, times the frame size, on every side.
+// With a height set, the panel also fits between the top and bottom walls, and the tile is the
+// smaller of the two fits. The walls then take up the room left over on each axis, in the ratio of
+// their sizes, so the image keeps both sizes. Without top and bottom walls the image is as tall as
+// the panel. A height of 0 leaves the height to the panel and the walls.
 function imageSizes(settings: Settings, scale: number) {
   const { cols, rows, tileRatio } = settings.grid;
   const { wall } = settings;
@@ -128,35 +132,51 @@ function imageSizes(settings: Settings, scale: number) {
   // middle: FRAME.side * S + cols * cell / 2 = FRAME.topMid * S.
   const scalePerCell = ((frameSize / 100) * cols) / (2 * (FRAME.topMid - FRAME.side));
   const sideCells = tiled ? (BORDERS[border].width * frameSize) / 100 : FRAME.side * scalePerCell;
+  const topCells = tiled ? sideCells : FRAME.top * scalePerCell;
   const width = Math.round(settings.image.width * scale);
+  const height = Math.round(settings.image.height * scale);
   const sideWalls = (wall.left + wall.right) * scale;
-  const cell = Math.max(
-    Math.round(MIN_TILE * scale),
-    Math.round((width - sideWalls) / (cols + 2 * sideCells)),
-  );
-  const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
-  const frameScale = tiled ? 1 : scalePerCell * cell;
-  const frameSide = Math.max(1, Math.round(tiled ? sideCells * cell : FRAME.side * frameScale));
-  const frameTop = tiled ? frameSide : Math.round(FRAME.top * frameScale);
-  const panelW = cols * cell + 2 * frameSide;
-  const panelH = rows * cellH + 2 * frameTop;
-  const room = Math.max(0, width - panelW);
+  const endWalls = (wall.top + wall.bottom) * scale;
+  const minCell = Math.round(MIN_TILE * scale);
+  const panelOf = (cell: number) => {
+    const cellH = Math.max(1, Math.round((cell * tileRatio) / 100));
+    const frameScale = tiled ? 1 : scalePerCell * cell;
+    const frameSide = Math.max(1, Math.round(tiled ? sideCells * cell : FRAME.side * frameScale));
+    const frameTop = tiled ? frameSide : Math.round(FRAME.top * frameScale);
+    const panelW = cols * cell + 2 * frameSide;
+    const panelH = rows * cellH + 2 * frameTop;
+    return { cell, cellH, frameScale, frameSide, frameTop, panelW, panelH };
+  };
+  const byWidth = Math.round((width - sideWalls) / (cols + 2 * sideCells));
+  if (height <= 0) {
+    const p = panelOf(Math.max(minCell, byWidth));
+    const room = Math.max(0, width - p.panelW);
+    const leftShare = sideWalls > 0 ? wall.left / (wall.left + wall.right) : 0;
+    const top = Math.round(wall.top * scale);
+    const bottom = Math.round(wall.bottom * scale);
+    return {
+      ...p,
+      panelX: sideWalls > 0 ? Math.round(room * leftShare) : 0,
+      panelY: top,
+      width: sideWalls > 0 ? p.panelW + room : p.panelW,
+      height: top + p.panelH + bottom,
+    };
+  }
+  // The estimate from the height can be a pixel too large after the rounding of the tile height
+  // and the frame, so the loop steps down until the panel fits.
+  const byHeight = Math.ceil((height - endWalls) / ((rows * tileRatio) / 100 + 2 * topCells));
+  let p = panelOf(Math.max(minCell, Math.min(byWidth, byHeight)));
+  while (p.cell > minCell && p.panelH > height - endWalls) p = panelOf(p.cell - 1);
+  const roomX = Math.max(0, width - p.panelW);
+  const roomY = Math.max(0, height - p.panelH);
   const leftShare = sideWalls > 0 ? wall.left / (wall.left + wall.right) : 0;
-  const panelX = sideWalls > 0 ? Math.round(room * leftShare) : 0;
-  const top = Math.round(wall.top * scale);
-  const bottom = Math.round(wall.bottom * scale);
+  const topShare = endWalls > 0 ? wall.top / (wall.top + wall.bottom) : 0;
   return {
-    cell,
-    cellH,
-    frameScale,
-    frameTop,
-    frameSide,
-    panelX,
-    panelY: top,
-    panelW,
-    panelH,
-    width: sideWalls > 0 ? panelW + room : panelW,
-    height: top + panelH + bottom,
+    ...p,
+    panelX: sideWalls > 0 ? Math.round(roomX * leftShare) : 0,
+    panelY: endWalls > 0 ? Math.round(roomY * topShare) : 0,
+    width: sideWalls > 0 ? p.panelW + roomX : p.panelW,
+    height: endWalls > 0 ? p.panelH + roomY : p.panelH,
   };
 }
 

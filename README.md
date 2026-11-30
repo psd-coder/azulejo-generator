@@ -3,7 +3,7 @@
 A browser editor that paints logos and labels onto a wall of Portuguese azulejo tiles and exports the image as a PNG. Every tile is drawn from noise. Only the borders and the corner motifs come from SVG files.
 
 - **Any grid**: 2 to 8 columns and 1 to 5 rows of logo tiles inside an ornamental frame. The top strip of the frame scales with the columns, "Frame size" in the Panel folder makes the whole frame larger or smaller, and its side borders fit the height of the grid.
-- **Sizes in CSS pixels**: you set the image width and the wall on each side of the frame in CSS pixels. "Density" in the Export pane gives the exports 1, 2 or 3 image pixels for each CSS pixel, 2x by default for Retina screens. The panel fills the width between the side walls, and the image height follows from the grid.
+- **Sizes in CSS pixels**: you set the image width and the wall on each side of the frame in CSS pixels. "Density" in the Export pane gives the exports 1, 2 or 3 image pixels for each CSS pixel, 2x by default for Retina screens. The panel fills the width between the side walls, and the image height follows from the grid. Set a height as well, and the panel fits between the walls on both axes: the walls on the axis with room to spare grow, so the image has both sizes exactly. A height of 0 leaves the height to the grid.
 - **Procedural tiles**: glaze, bevels, worn edges, chips, crackle, grime and grout come from noise. Each tile takes its seed from its place on the wall, so no two tiles repeat.
 - **Painted logos**: a tile takes an SVG, PNG, JPEG or WebP file. A logo is painted in one colour, in tonal paint, in paint and accent, or keeps its original colours.
 - **Colour schemes**: the Scheme list in the Palette folder sets the paint, accent, outline and glaze colours after one of 21 historical tile palettes, such as Lisbon blue and white, Delft blue, Seville cuerda seca, Iznik, Samarkand, Moroccan zellige, Victorian encaustic or Art Deco. Each colour stays free to tune, and the list then shows "Custom".
@@ -42,7 +42,7 @@ Vite prints the local URL, `http://localhost:5173/` by default. The preview fill
 
 ## Making an image
 
-1. Set the width and the background colour in the Image folder, the walls in the Wall folder, and the density in the Export pane. A wall of 0 leaves that side of the frame at the image edge.
+1. Set the width, the height if the image needs one, and the background colour in the Image folder, the walls in the Wall folder, and the density in the Export pane. A wall of 0 leaves that side of the frame at the image edge.
 2. Pick a colour scheme in the Palette folder, and tune its colours if you like.
 3. Pick the logos and labels in the Tiles folder, and make a tile larger in its Span folder if you like. A logo picked for one tile also shows in the "Logo of the config" list of every other tile.
 4. Click "Export tiles.png" in the Export pane.

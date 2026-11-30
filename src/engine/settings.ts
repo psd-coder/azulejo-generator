@@ -21,7 +21,13 @@ export const FONTS = [
 export type EdgeProfile = "facet" | "round";
 
 // `width` is in CSS pixels.
-export type ImageSettings = { width: number; background: Hex; transparent: boolean };
+// A height of 0 leaves the height of the image to the panel and the walls.
+export type ImageSettings = {
+  width: number;
+  height: number;
+  background: Hex;
+  transparent: boolean;
+};
 
 // The exports have `density` image pixels for each CSS pixel.
 export type ExportSettings = { density: number };
@@ -292,7 +298,7 @@ export const blankTile = (settings: Settings): TileSettings =>
   tile("", "", settings.logo, settings.label);
 
 export const DEFAULTS: Settings = {
-  image: { width: 1200, background: "#f2ecde", transparent: true },
+  image: { width: 1200, height: 0, background: "#f2ecde", transparent: true },
   grid: { cols: 3, rows: 3, tileRatio: 100, seed: 1 },
   wall: {
     top: 120,
@@ -480,6 +486,10 @@ export const SCHEMA: Schema = {
       width: {
         ...range("Width, CSS px", 320, 4000, 1),
         hint: "The walls on the left and right stretch by a few pixels, so the image has this width exactly. Without side walls the image is as wide as the panel.",
+      },
+      height: {
+        ...range("Height, CSS px", 0, 4000, 1),
+        hint: "0 lets the grid set the height. Another height makes the panel fit it too, and the walls above and below stretch so the image has this height exactly. Without walls above and below the image is as tall as the panel.",
       },
       background: { label: "Background colour" },
       transparent: { label: "Transparent around the panel" },

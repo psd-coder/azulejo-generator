@@ -189,11 +189,17 @@ function reportFor(settings: Settings, assets: Assets): Report {
       );
     }
   }
-  const { wall } = settings;
+  const { wall, image } = settings;
   const sideWalls = lay.width - panel.w;
-  if (Math.abs(sideWalls - (wall.left + wall.right) * density) > 2 * density) {
+  if (sideWalls < (wall.left + wall.right) * density - 2 * density) {
     report.warnings.push(
       `The side walls leave too little room for the panel, so the image is ${css(lay.width)} CSS px wide with ${css(sideWalls)} CSS px of side walls`,
+    );
+  }
+  const endWalls = lay.height - panel.h;
+  if (image.height > 0 && endWalls < (wall.top + wall.bottom) * density - 2 * density) {
+    report.warnings.push(
+      `The walls above and below leave too little room for the panel, so the image is ${css(lay.height)} CSS px tall with ${css(endWalls)} CSS px of walls above and below`,
     );
   }
   if (lay.frameScale > 1) {
