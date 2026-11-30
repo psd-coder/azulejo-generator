@@ -18,6 +18,39 @@ const MAX_SIDE_STRETCH = 0.25;
 
 export type Box = { x: number; y: number; w: number; h: number };
 
+// The cells that a grid tile covers, to the right and down from its own cell.
+export type Span = { cols: number; rows: number };
+
+// The span of each grid cell in row-major order, or null for a cell that a tile before it
+// covers. A span stops at the grid edge and at the cells that an earlier tile already covers, so
+// two spans never overlap. A covered tile keeps its settings and comes back when the span that
+// covers it shrinks.
+export function gridSpans(settings: Settings): (Span | null)[] {
+  const { cols, rows } = settings.grid;
+  const covered = new Array<boolean>(cols * rows).fill(false);
+  const spans: (Span | null)[] = [];
+  const freeRun = (r: number, c: number, w: number) =>
+    covered.slice(r * cols + c, r * cols + c + w).every((cell) => !cell);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (covered[r * cols + c]) {
+        spans.push(null);
+        continue;
+      }
+      const tile = settings.tiles[r * cols + c];
+      const wantCols = Math.min(Math.max(1, Math.round(tile?.spanCols ?? 1)), cols - c);
+      const wantRows = Math.min(Math.max(1, Math.round(tile?.spanRows ?? 1)), rows - r);
+      let w = 1;
+      while (w < wantCols && freeRun(r, c + w, 1)) w++;
+      let h = 1;
+      while (h < wantRows && freeRun(r + h, c, w)) h++;
+      for (let y = r; y < r + h; y++) covered.fill(true, y * cols + c, y * cols + c + w);
+      spans.push({ cols: w, rows: h });
+    }
+  }
+  return spans;
+}
+
 // A tile on the wall. `i0..i1` and `j0..j1` are its seams as indices of the seam lattice,
 // where the top left logo tile starts at (0, 0).
 type TileBase = {
@@ -164,6 +197,7 @@ export function layout(settings: Settings, scale: number): Layout {
     return i;
   };
 
+  const spans = gridSpans(settings);
   const tiles: Tile[] = [];
   const all: Box[] = [];
   for (let j = 0; j + 1 < ys.length; j++) {
@@ -173,22 +207,31 @@ export function layout(settings: Settings, scale: number): Layout {
     const xs = inGridRow ? gridXs : outerXs;
     for (let i = 0; i + 1 < xs.length; i++) {
       const x0 = xs[i]!;
-      const x1 = xs[i + 1]!;
-      all.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-      if (x1 <= 0 || x0 >= width || y1 <= 0 || y0 >= height) continue;
+      let x1 = xs[i + 1]!;
+      let tileY1 = y1;
+      const inGrid = inGridRow && x0 >= grid.x && x1 <= gridR;
+      const index = inGrid ? yIndex(y0) * cols + indexOfX(x0) : -1;
+      if (inGrid) {
+        const cellSpan = spans[index];
+        if (!cellSpan) continue;
+        x1 = x0 + cellSpan.cols * cell;
+        tileY1 = y0 + cellSpan.rows * cellH;
+      }
+      all.push({ x: x0, y: y0, w: x1 - x0, h: tileY1 - y0 });
+      if (x1 <= 0 || x0 >= width || tileY1 <= 0 || y0 >= height) continue;
       const base = {
         x0,
         y0,
         w: x1 - x0,
-        h: y1 - y0,
+        h: tileY1 - y0,
         i0: indexOfX(x0),
         i1: indexOfX(x1),
         j0: yIndex(y0),
-        j1: yIndex(y1),
+        j1: yIndex(tileY1),
       };
       const inPanel = x0 >= panel.x && x1 <= panelR && y0 >= panel.y && y1 <= panel.y + panelH;
-      if (inGridRow && x0 >= grid.x && x1 <= gridR) {
-        tiles.push({ ...base, kind: "grid", index: base.j0 * cols + base.i0 });
+      if (inGrid) {
+        tiles.push({ ...base, kind: "grid", index });
       } else {
         tiles.push({ ...base, kind: inPanel ? "frame" : "wall" });
       }

@@ -1,4 +1,5 @@
 import { FolderApi } from "tweakpane";
+import { gridSpans } from "../engine/geometry";
 import { clamp } from "../engine/math";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
 import { imageUrl } from "../images";
@@ -76,7 +77,7 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
     placeholder: "",
   });
   label.on("change", () => {
-    folder.title = tileTitle(tile, index);
+    showGridTiles(folders);
     commit();
   });
   // The plugin reads the text on keyup only, so a paste with the mouse would not reach it.
@@ -84,9 +85,18 @@ function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, 
   if (!labelInput) throw new Error("the label field has no textarea");
   labelInput.addEventListener("input", () => {
     tile.label = labelInput.value;
-    folder.title = tileTitle(tile, index);
+    showGridTiles(folders);
     commit();
   });
+
+  const span = folder.addFolder({ title: "Span", expanded: false });
+  const { spanCols, spanRows } = fields;
+  const single = () => ({ spanCols: 1, spanRows: 1 });
+  const onSpan = () => {
+    showGridTiles(folders);
+    commit();
+  };
+  folders.showResets.push(addFields(span, tile, { spanCols, spanRows }, single, onSpan));
 
   const colorMode = folder.addBinding(tile, "colorMode", {
     ...fields.colorMode,
@@ -131,10 +141,36 @@ export function buildTileFolders(folders: TileFolders): void {
   showGridTiles(folders);
 }
 
-// Hides the folders of the tiles that are past the grid.
+// The index of the tile that covers each grid cell: the cell itself, or the tile whose span
+// covers it.
+function cellOwners(settings: Settings): number[] {
+  const { cols } = settings.grid;
+  const owners: number[] = [];
+  gridSpans(settings).forEach((span, index) => {
+    if (!span) return;
+    const [r, c] = [Math.floor(index / cols), index % cols];
+    for (let y = r; y < r + span.rows; y++) {
+      for (let x = c; x < c + span.cols; x++) owners[y * cols + x] = index;
+    }
+  });
+  return owners;
+}
+
+// Hides the folders of the tiles that are past the grid, and turns off the folders of the tiles
+// that a span covers, with the covering tile in the title.
 export function showGridTiles({ folder, model }: TileFolders): void {
   const size = gridSize(model);
+  const owners = cellOwners(model);
   folder.children.forEach((child, i) => {
     child.hidden = i >= size;
+    const tile = model.tiles[i];
+    if (!(child instanceof FolderApi) || !tile) return;
+    const owner = owners[i] ?? i;
+    const ownerTile = model.tiles[owner];
+    const covered = owner !== i && ownerTile !== undefined;
+    child.disabled = covered;
+    child.title = covered
+      ? `${tileTitle(tile, i)}, covered by ${tileTitle(ownerTile, owner)}`
+      : tileTitle(tile, i);
   });
 }

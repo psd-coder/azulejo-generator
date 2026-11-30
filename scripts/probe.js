@@ -323,6 +323,38 @@
     },
     texture: { patch: {}, texture: true },
     "texture at density 3x": { patch: { export: { density: 3 } }, texture: true },
+    "6x2 blank tile spans 4x1": {
+      patch: {
+        grid: { cols: 6, rows: 2 },
+        tiles: tilesWith((i) => (i === 1 ? { label: "", logo: "", spanCols: 4 } : {})),
+      },
+    },
+    "4x3 logo tile spans 2x2": {
+      patch: {
+        grid: { cols: 4, rows: 3 },
+        tiles: tilesWith((i) => (i === 0 ? { spanCols: 2, spanRows: 2 } : {})),
+      },
+    },
+    "span cut at the grid edge": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        tiles: tilesWith((i) => (i === 2 ? { spanCols: 5, spanRows: 3 } : {})),
+      },
+    },
+    "overlapping spans, the earlier one wins": {
+      patch: {
+        grid: { cols: 4, rows: 3 },
+        tiles: tilesWith((i) => (i === 1 ? { spanRows: 2 } : i === 4 ? { spanCols: 3 } : {})),
+      },
+    },
+    "span with joined corners and a centre motif": {
+      patch: {
+        grid: { cols: 4, rows: 2 },
+        sprigs: { motif: "ox" },
+        centre: { motif: "tulip" },
+        tiles: tilesWith((i) => (i === 5 ? { label: "", logo: "", spanCols: 3 } : {})),
+      },
+    },
   };
 
   async function draw(patch, texture) {

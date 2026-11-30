@@ -190,6 +190,7 @@ async function paintedLogo(
   assets: RenderAssets,
   logo: Logo,
   lay: Layout,
+  box: Pick<Tile, "w" | "h">,
   tile: TileSettings,
   settings: Settings,
   look: PaintLook,
@@ -197,8 +198,7 @@ async function paintedLogo(
   { signal, slot }: RenderOptions,
 ): Promise<Picture> {
   const style = styleOf(settings, tile);
-  const tileSize = { w: lay.cell, h: lay.cellH };
-  const { w, h } = logoCanvasSize(tileSize, style, logo.ratio, settings.logo.maxSize);
+  const { w, h } = logoCanvasSize(box, style, logo.ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
   const mode = style.colorMode;
   const key = `logo:${logo.source}:${w}x${h}:${mode}:${unit}:${lookKey}`;
@@ -516,6 +516,10 @@ export async function render(
     labels.set(spec, (labels.get(spec) ?? "") + tile.label);
   }
 
+  // The size of each grid tile by its index. A tile that a span covers has none.
+  const gridBoxes = new Map(
+    lay.tiles.flatMap((tile) => (tile.kind === "grid" ? [[tile.index, tile] as const] : [])),
+  );
   const tiled = isTiledBorder(lay.border);
   const unit = lay.px / lay.frameScale;
   const { frame } = assets;
@@ -537,9 +541,11 @@ export async function render(
     paintedSprigs(assets, lay, settings, look, lookKey, options),
     paintedCentre(assets, lay, settings, look, lookKey, options),
     Promise.all(
-      tiles.map((tile) => {
+      tiles.map((tile, index) => {
         const logo = assets.logos[tile.logo];
-        return logo ? paintedLogo(assets, logo, lay, tile, settings, look, lookKey, options) : null;
+        const box = gridBoxes.get(index);
+        if (!logo || !box) return null;
+        return paintedLogo(assets, logo, lay, box, tile, settings, look, lookKey, options);
       }),
     ),
     waitForFonts(options.fontFaces, labels),

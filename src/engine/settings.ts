@@ -216,6 +216,9 @@ export type TileSettings = {
   label: string;
   colorMode: ColorMode;
   override: boolean;
+  // The cells that the tile covers to the right and down from its own cell, itself included.
+  spanCols: number;
+  spanRows: number;
   style: TileStyle;
 };
 
@@ -280,6 +283,8 @@ const tile = (logo: string, label: string, logoStyle = LOGO, labelStyle = LABEL)
   label,
   colorMode: DEFAULT_COLOR_MODE,
   override: false,
+  spanCols: 1,
+  spanRows: 1,
   style: globalTileStyle(logoStyle, labelStyle, DEFAULT_COLOR_MODE),
 });
 
@@ -538,6 +543,8 @@ export const SCHEMA: Schema = {
       label: { label: "Label" },
       colorMode: COLOR_MODE_FIELD,
       override: { label: "Override style" },
+      spanCols: range("Columns spanned", 1, 8, 1),
+      spanRows: range("Rows spanned", 1, 5, 1),
     },
     style: {
       title: "Style",

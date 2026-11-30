@@ -127,6 +127,10 @@ const issueText = (issues: v.BaseIssue<unknown>[]) =>
 function finish(settings: Settings): Settings {
   settings.grid.cols = Math.round(settings.grid.cols);
   settings.grid.rows = Math.round(settings.grid.rows);
+  for (const tile of settings.tiles) {
+    tile.spanCols = Math.round(tile.spanCols);
+    tile.spanRows = Math.round(tile.spanRows);
+  }
   growTiles(settings);
   return settings;
 }
