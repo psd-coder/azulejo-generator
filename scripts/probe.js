@@ -4,8 +4,8 @@
 //   await probe.hash({ grid: { cols: 4 } }) the hash of one render
 //   await probe.shot(patch, [x, y, w, h])  a JPEG data URL of an area of the export
 // A patch is deep merged into a copy of BASE, and an array in the patch replaces the array of
-// BASE. BASE is DEFAULTS with a 6x1 grid of the fixture logos and labels below. A config file
-// from "Save config" works as a patch too, with its own logos, merged into DEFAULTS. Saved
+// BASE. BASE is DEFAULTS with a 6x1 grid of the fixture images and labels below. A config file
+// from "Save config" works as a patch too, with its own images, merged into DEFAULTS. Saved
 // settings stay as they are. Renders run in the render worker of the page, as the preview
 // does, so the page stays responsive. hashAll takes about 15 seconds, so start it with
 // setTimeout, keep the result on `window`, wait for it with `agent-browser wait --fn` and read
@@ -30,9 +30,9 @@
   const svg = (body) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
 
-  // Logos in blue, yellow and navy, so every colour mode has paint to change, and one in red,
+  // Images in blue, yellow and navy, so every colour mode has paint to change, and one in red,
   // orange and yellow for the warm tones of the accent mode.
-  const LOGOS = {
+  const IMAGES = {
     ring: svg(
       '<circle cx="50" cy="50" r="38" fill="none" stroke="#1d3f9a" stroke-width="14"/><circle cx="50" cy="50" r="14" fill="#f2b632"/>',
     ),
@@ -47,17 +47,17 @@
     ),
   };
   const LABELS = ["ring", "bar-chart", "leaf-and-stem-tools", "ring two", "bars", "Leaf"];
-  const LOGO_IDS = ["ring", "bars", "leaf", "ring", "bars", "leaf"];
+  const IMAGE_IDS = ["ring", "bars", "leaf", "ring", "bars", "leaf"];
 
   let fixtureAssets;
-  const assetsWith = (logos) => ({ ...app().assets, logos });
-  const fixture = () => (fixtureAssets ??= assetsWith(LOGOS));
+  const assetsWith = (images) => ({ ...app().assets, images });
+  const fixture = () => (fixtureAssets ??= assetsWith(IMAGES));
 
   const baseTiles = () =>
     LABELS.map((label, i) => ({
       ...structuredClone(app().DEFAULTS.tiles[0]),
       label,
-      logo: LOGO_IDS[i],
+      logo: IMAGE_IDS[i],
     }));
 
   const base = () =>
@@ -71,12 +71,12 @@
   // The settings and assets of a patch, or of a config file.
   function caseOf(patch = {}) {
     if (patch.version === 1) {
-      const logos = Object.fromEntries(
-        Object.entries(patch.logos).map(([id, logo]) => [id, logo.source]),
+      const images = Object.fromEntries(
+        Object.entries(patch.logos).map(([id, image]) => [id, image.source]),
       );
       return {
         settings: merge(structuredClone(app().DEFAULTS), patch.settings),
-        assets: assetsWith(logos),
+        assets: assetsWith(images),
       };
     }
     return { settings: merge(base(), patch), assets: fixture() };
@@ -334,7 +334,7 @@
         tiles: tilesWith((i) => (i === 1 ? { label: "", logo: "", spanCols: 4 } : {})),
       },
     },
-    "4x3 logo tile spans 2x2": {
+    "4x3 image tile spans 2x2": {
       patch: {
         grid: { cols: 4, rows: 3 },
         tiles: tilesWith((i) => (i === 0 ? { spanCols: 2, spanRows: 2 } : {})),

@@ -164,7 +164,7 @@ export const glazeUniforms = (
 });
 
 // One tile with its share of the grout around it, written into `image`. `ink` is the paint
-// of a logo tile, or the sprigs of a wall tile, the same size as the tile. The shapes of the
+// of a panel tile, or the sprigs of a wall tile, the same size as the tile. The shapes of the
 // tile edges come from here, and the shaders tile-height.frag and tile-color.frag draw the
 // pixels.
 export function renderCell(

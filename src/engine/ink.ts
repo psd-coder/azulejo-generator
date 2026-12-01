@@ -1,10 +1,16 @@
 import { context2d, createCanvas, type Picture } from "./canvas";
 import { hash } from "./noise";
 import { MOTIFS } from "./ornaments";
-import type { CentreSettings, LabelStyle, LogoStyle, SprigSettings, TileStyle } from "./settings";
+import type {
+  CentreSettings,
+  LabelStyle,
+  SprigSettings,
+  TileImageStyle,
+  TileStyle,
+} from "./settings";
 
 export type TileInk = {
-  logo: Picture | null;
+  image: Picture | null;
   lines: string[];
   style: TileStyle;
 };
@@ -45,9 +51,9 @@ function clearWidth(
 
 type Size = { w: number; h: number };
 
-// The drawn size of a logo: the same area for any aspect ratio, kept inside the middle box of
+// The drawn size of a tile image: the same area for any aspect ratio, kept inside the middle box of
 // the tile that is `maxSize` of the tile on each side.
-export function logoBox(tile: Size, style: TileStyle, ratio: number, maxSize: number) {
+export function imageBox(tile: Size, style: TileStyle, ratio: number, maxSize: number) {
   const box = Math.min(tile.w, tile.h) * style.logoSize;
   const w = box * Math.sqrt(ratio);
   const h = box / Math.sqrt(ratio);
@@ -189,21 +195,22 @@ export function hyphenLines(
   return best;
 }
 
-// The paint of a logo tile: the sprigs already on `ctx`, then the logo and the label drawn
+// The paint of a panel tile: the sprigs already on `ctx`, then the image and the label drawn
 // `labelSize` pixels high.
 export function finishInk(
   ctx: OffscreenCanvasRenderingContext2D,
   ink: TileInk,
   labelSize: number,
-  logo: LogoStyle,
+  imageStyle: TileImageStyle,
   label: LabelStyle,
 ): Uint8ClampedArray {
   const { width: w, height: h } = ctx.canvas;
   const { style } = ink;
-  if (ink.logo) {
-    const box = logoBox({ w, h }, style, ink.logo.width / ink.logo.height, logo.maxSize);
+  if (ink.image) {
+    const { width, height } = ink.image;
+    const box = imageBox({ w, h }, style, width / height, imageStyle.maxSize);
     const x = Math.round(w * (0.5 + style.logoX) - box.w / 2);
-    ctx.drawImage(ink.logo, x, Math.round(h * style.logoY - box.h / 2), box.w, box.h);
+    ctx.drawImage(ink.image, x, Math.round(h * style.logoY - box.h / 2), box.w, box.h);
   }
   if (ink.lines.length && labelSize > 0) {
     setLabelFont(ctx, style, label, labelSize);
@@ -214,8 +221,8 @@ export function finishInk(
   return ctx.getImageData(0, 0, w, h).data;
 }
 
-// A painted logo canvas sized for a tile, twice the drawn size so the paint stays crisp.
-export const logoCanvasSize = (tile: Size, style: TileStyle, ratio: number, maxSize: number) => {
-  const box = logoBox(tile, style, ratio, maxSize);
+// A painted image canvas sized for a tile, twice the drawn size so the paint stays crisp.
+export const imageCanvasSize = (tile: Size, style: TileStyle, ratio: number, maxSize: number) => {
+  const box = imageBox(tile, style, ratio, maxSize);
   return { w: Math.max(1, Math.round(box.w * 2)), h: Math.max(1, Math.round(box.h * 2)) };
 };

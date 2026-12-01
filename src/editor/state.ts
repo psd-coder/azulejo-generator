@@ -2,11 +2,12 @@ import * as v from "valibot";
 import { atom, computed, onSet } from "nanostores";
 import { assets, type Assets } from "../assets";
 import { DEFAULTS, type Settings } from "../engine/settings";
-import { LogosSchema, repairSettings, type Logos } from "./settings-io";
+import { ImagesSchema, repairSettings, type Images } from "./settings-io";
 
 export const STORAGE_KEY = "azulejo-settings-v2";
-// Logos are kept apart from the settings, so a slider change does not write them again.
-export const LOGOS_KEY = "azulejo-logos-v2";
+// Tile images are kept apart from the settings, so a slider change does not write them again.
+// The key keeps its older name, so the saved images stay.
+export const IMAGES_KEY = "azulejo-logos-v2";
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -26,31 +27,31 @@ function readSettings(): Saved<Settings> {
   }
 }
 
-function readLogos(): Saved<Logos> {
+function readImages(): Saved<Images> {
   try {
-    const saved = localStorage.getItem(LOGOS_KEY);
+    const saved = localStorage.getItem(IMAGES_KEY);
     if (saved === null) return { value: {}, problem: "" };
-    const parsed = v.safeParse(LogosSchema, JSON.parse(saved));
+    const parsed = v.safeParse(ImagesSchema, JSON.parse(saved));
     if (parsed.success) return { value: parsed.output, problem: "" };
-    return { value: {}, problem: "Saved logos are broken, so the tiles are blank" };
+    return { value: {}, problem: "Saved images are broken, so the tiles are blank" };
   } catch (error) {
-    return { value: {}, problem: `Saved logos cannot be read: ${reason(error)}` };
+    return { value: {}, problem: `Saved images cannot be read: ${reason(error)}` };
   }
 }
 
 const savedSettings = readSettings();
-const savedLogos = readLogos();
+const savedImages = readImages();
 
 export const $settings = atom<Settings>(savedSettings.value);
-export const $logos = atom<Logos>(savedLogos.value);
+export const $images = atom<Images>(savedImages.value);
 
-// What went wrong while reading the saved settings and logos.
-export const savedProblems = [savedSettings.problem, savedLogos.problem].filter(Boolean);
+// What went wrong while reading the saved settings and images.
+export const savedProblems = [savedSettings.problem, savedImages.problem].filter(Boolean);
 
-type Stored = "settings" | "logos";
+type Stored = "settings" | "images";
 
-// What went wrong while saving the settings and the logos.
-export const $saveProblems = atom<Record<Stored, string>>({ settings: "", logos: "" });
+// What went wrong while saving the settings and the images.
+export const $saveProblems = atom<Record<Stored, string>>({ settings: "", images: "" });
 
 function save(key: string, value: unknown, what: Stored) {
   let problem = "";
@@ -63,13 +64,13 @@ function save(key: string, value: unknown, what: Stored) {
 }
 
 onSet($settings, ({ newValue }) => save(STORAGE_KEY, newValue, "settings"));
-onSet($logos, ({ newValue }) => save(LOGOS_KEY, newValue, "logos"));
+onSet($images, ({ newValue }) => save(IMAGES_KEY, newValue, "images"));
 
 // The label size that the tiles without their own style show in the latest preview. The labels
 // share the size that fits the longest one, so it can be below the label size setting.
 export const $sharedLabelSize = atom<number | null>(null);
 
-export const $assets = computed($logos, (logos): Assets => ({
+export const $assets = computed($images, (images): Assets => ({
   ...assets,
-  logos: Object.fromEntries(Object.entries(logos).map(([id, logo]) => [id, logo.source])),
+  images: Object.fromEntries(Object.entries(images).map(([id, image]) => [id, image.source])),
 }));

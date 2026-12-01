@@ -3,72 +3,66 @@ import { gridSpans } from "../engine/geometry";
 import { clamp } from "../engine/math";
 import { globalTileStyle, SCHEMA, type Settings, type TileSettings } from "../engine/settings";
 import { imageUrl } from "../images";
+import { namedImages } from "./images-folder";
 import { addFields } from "./pane-fields";
-import { gridSize, type Logos } from "./settings-io";
+import { gridSize, type Images } from "./settings-io";
 import { $sharedLabelSize } from "./state";
-
-const IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".webp"];
 
 export type TileFolders = {
   folder: FolderApi;
   model: Settings;
-  logos: Logos;
+  images: Images;
   // Shows the reset buttons of the tile styles again, after the settings changed.
   showResets: (() => void)[];
   commit: () => void;
-  pick: (index: number, image: HTMLImageElement) => void;
 };
 
 export const tileTitle = (tile: TileSettings, index: number) =>
   tile.label.replace(/\s+/g, " ").trim() || `Tile ${index + 1}`;
 
-function imageOf(logo: string, logos: Logos): string {
-  const file = logos[logo];
+function previewOf(id: string, images: Images): string {
+  const file = images[id];
   return file ? imageUrl(file.source) : "placeholder";
 }
 
-// The logos of the config by file name. A name that two logos share gets a number.
-function logoOptions(logo: string, logos: Logos): Record<string, string> {
+function imageOptions(id: string, images: Images): Record<string, string> {
   const options: Record<string, string> = { none: "" };
-  for (const [id, file] of Object.entries(logos)) {
-    let name = file.name;
-    for (let n = 2; name in options; n++) name = `${file.name} ${n}`;
-    options[name] = id;
-  }
-  if (logo && !Object.values(options).includes(logo)) options["Missing logo"] = logo;
+  for (const image of namedImages(images)) options[image.name] = image.id;
+  if (id && !Object.values(options).includes(id)) options["Missing image"] = id;
   return options;
 }
 
 function addTileFolder(folders: TileFolders, tile: TileSettings, index: number, expanded: boolean) {
-  const { model, logos, commit } = folders;
+  const { model, images, commit } = folders;
   const { fields, style: styleSchema } = SCHEMA.tiles;
   const folder = folders.folder.addFolder({ title: tileTitle(tile, index), expanded });
 
-  // The image control holds an image element after a pick, so it edits a copy of the logo
-  // and `pick` turns the file into a logo id.
-  const proxy: { image: string | HTMLImageElement } = { image: imageOf(tile.logo, logos) };
-  const image = folder.addBinding(proxy, "image", {
+  const select = folder.addBinding(tile, "logo", {
     label: fields.logo.label,
+    options: imageOptions(tile.logo, images),
+  });
+  const proxy: { image: string | HTMLImageElement } = { image: previewOf(tile.logo, images) };
+  const preview = folder.addBinding(proxy, "image", {
+    label: "",
     view: "input-image",
     imageFit: "contain",
-    extensions: IMAGE_EXTENSIONS,
+    clickCallback: () => {},
+    hidden: !tile.logo,
   });
-  image.on("change", ({ value }) => {
-    if (value instanceof HTMLImageElement && value.src.startsWith("blob:")) {
-      folders.pick(index, value);
-    }
+  const showPreview = () => {
+    proxy.image = previewOf(tile.logo, images);
+    preview.refresh();
+    preview.hidden = !tile.logo;
+  };
+  // The image control also takes a dropped file. The preview only shows the picked image, so a
+  // drop puts that image back.
+  preview.on("change", ({ value }) => {
+    if (value !== previewOf(tile.logo, images)) showPreview();
   });
-
-  folder
-    .addBinding(tile, "logo", {
-      label: "Logo of the config",
-      options: logoOptions(tile.logo, logos),
-    })
-    .on("change", () => {
-      proxy.image = imageOf(tile.logo, logos);
-      image.refresh();
-      commit();
-    });
+  select.on("change", () => {
+    showPreview();
+    commit();
+  });
 
   const label = folder.addBinding(tile, "label", {
     label: fields.label.label,

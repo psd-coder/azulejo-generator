@@ -6,7 +6,7 @@ import type { Settings } from "./settings";
 // 62 px from the outer edge of the side strip.
 export const FRAME = { top: 354, side: 161, topMid: 1440, sideMid: 960, flower: 62 } as const;
 
-// A logo tile of the source photo is 327 px wide. Lengths given in source pixels scale with
+// A panel tile of the source photo is 327 px wide. Lengths given in source pixels scale with
 // the tile through `px`.
 const SOURCE_CELL = 327;
 
@@ -52,7 +52,7 @@ export function gridSpans(settings: Settings): (Span | null)[] {
 }
 
 // A tile on the wall. `i0..i1` and `j0..j1` are its seams as indices of the seam lattice,
-// where the top left logo tile starts at (0, 0).
+// where the top left panel tile starts at (0, 0).
 type TileBase = {
   x0: number;
   y0: number;
@@ -74,7 +74,7 @@ export type Layout = {
   cell: number;
   // The height of a grid tile, `tileRatio` percent of its width.
   cellH: number;
-  // Logo, label and sprig sizes are shares of the shorter side of a grid tile.
+  // Image, label and sprig sizes are shares of the shorter side of a grid tile.
   inkUnit: number;
   px: number;
   border: BorderId;

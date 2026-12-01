@@ -10,13 +10,13 @@ import {
 } from "./engine/ornaments";
 
 // The image sources: SVG texts, or data URLs for raster images. The ornaments come with the app,
-// and the logos come from the config.
+// and the tile images come from the config.
 export type Assets = {
   frame: string;
   borders: Partial<Record<BorderId, { edge: string; corner: string }>>;
   motifs: Partial<Record<MotifId, string[]>>;
   centres: Partial<Record<CentreId, string>>;
-  logos: Record<string, string>;
+  images: Record<string, string>;
 };
 
 const ornamentFiles = {
@@ -71,5 +71,5 @@ export const assets: Assets = {
       return file ? [[id, ornament(file)]] : [];
     }),
   ),
-  logos: {},
+  images: {},
 };

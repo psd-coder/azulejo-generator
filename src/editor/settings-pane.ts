@@ -6,11 +6,12 @@ import type { BindingApi } from "@tweakpane/core";
 import { Pane, type FolderApi } from "tweakpane";
 import { DEFAULTS, SCHEMA, type Settings } from "../engine/settings";
 import { applyScheme, isSchemeName, SCHEME_OPTIONS, schemeOf } from "./color-schemes";
+import { buildImagesFolder } from "./images-folder";
 import { addFields } from "./pane-fields";
-import { growTiles, isRecord, sameSettings, type FolderFields } from "./settings-io";
-import { $logos, $saveProblems, $settings } from "./state";
-import { buildTileFolders, showGridTiles, type TileFolders } from "./tile-folders";
-import { pickTileLogo } from "./uploads";
+import { growTiles, isRecord, sameSettings, type FolderFields, type Images } from "./settings-io";
+import { $images, $saveProblems, $settings } from "./state";
+import { buildTileFolders, showGridTiles, tileTitle, type TileFolders } from "./tile-folders";
+import { IMAGE_EXTENSIONS, readImageFile } from "./uploads";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -68,6 +69,7 @@ const AzSettings = define("az-settings")
     }
 
     let tilesFolder: FolderApi | undefined;
+    let imagesFolder: FolderApi | undefined;
     // Shows the reset buttons of every folder again, after the settings changed.
     const showResets: (() => void)[] = [];
     const root: Record<string, unknown> = model;
@@ -80,42 +82,61 @@ const AzSettings = define("az-settings")
       const folder = pane.addFolder({ title: schema.title, expanded: schema.expanded });
       const target = root[key];
       const folderDefaults = defaults[key];
-      if (key === "tiles") tilesFolder = folder;
-      else if (isRecord(target) && isRecord(folderDefaults)) {
+      if (key === "tiles") {
+        imagesFolder = folder.addFolder({ title: "Images", expanded: false });
+        tilesFolder = folder.addFolder({ title: "Tiles", expanded: true });
+      } else if (isRecord(target) && isRecord(folderDefaults)) {
         if (key === "palette") schemeBinding = addSchemeField(folder);
         const onChange = key === "grid" ? onGridChange : commit;
         showResets.push(addFields(folder, target, schema.fields, () => folderDefaults, onChange));
       }
     }
-    if (!tilesFolder) throw new Error("SCHEMA lacks the tiles folder");
+    if (!tilesFolder || !imagesFolder) throw new Error("SCHEMA lacks the tiles folder");
 
     const tileFolders: TileFolders = {
       folder: tilesFolder,
       model,
-      logos: $logos.get(),
+      images: $images.get(),
       showResets: [],
       commit,
-      pick: (index, image) => {
-        $notice.set("");
-        pickTileLogo(image).then(
-          ({ id, logo }) => {
-            const tile = model.tiles[index];
-            if (!tile) return;
-            tile.logo = id;
-            $logos.set({ ...$logos.get(), [id]: logo });
-            commit();
-          },
-          (error: unknown) => {
-            const reason = error instanceof Error ? error.message : String(error);
-            $notice.set(`The picked file cannot be used as a logo: ${reason}`);
-          },
-        );
-      },
     };
 
     function rebuildTiles() {
-      tileFolders.logos = $logos.get();
+      tileFolders.images = $images.get();
       buildTileFolders(tileFolders);
+    }
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = IMAGE_EXTENSIONS.join(",");
+    fileInput.multiple = true;
+    fileInput.hidden = true;
+    container.append(fileInput);
+
+    // Decodes every file first, so a broken file adds none of them.
+    async function upload(files: File[]) {
+      $notice.set("");
+      try {
+        const added: Images = {};
+        const read = await Promise.all(files.map(readImageFile));
+        for (const image of read) added[`image-${crypto.randomUUID()}`] = image;
+        $images.set({ ...$images.get(), ...added });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        $notice.set(`No image was added: ${reason}`);
+      }
+    }
+
+    // Removes an image from the config. The tiles that show it turn blank, after a confirm.
+    function removeImage(id: string, name: string) {
+      const users = model.tiles.flatMap((tile, i) =>
+        tile.logo === id ? [tileTitle(tile, i)] : [],
+      );
+      const question = `Remove ${name}? These tiles lose their image: ${users.join(", ")}.`;
+      if (users.length && !confirm(question)) return;
+      for (const tile of model.tiles) if (tile.logo === id) tile.logo = "";
+      commit();
+      $images.set(Object.fromEntries(Object.entries($images.get()).filter(([key]) => key !== id)));
     }
 
     // Settings that another component replaced, such as Load config or Reset.
@@ -130,14 +151,24 @@ const AzSettings = define("az-settings")
       pane.refresh();
     }
 
-    ctx.effect($logos, rebuildTiles);
+    ctx.on(fileInput, "change", () => {
+      const files = [...(fileInput.files ?? [])];
+      fileInput.value = "";
+      if (files.length) void upload(files);
+    });
+
+    ctx.effect($images, (value) => {
+      rebuildTiles();
+      const folder = { folder: imagesFolder, upload: () => fileInput.click(), remove: removeImage };
+      buildImagesFolder(folder, value);
+    });
     ctx.effect($settings, (settings) => {
       if (!sameSettings(model, settings)) importSettings(settings);
       showScheme();
       for (const show of [...showResets, ...tileFolders.showResets]) show();
     });
     ctx.effect([$notice, $saveProblems], (text, problems) => {
-      notice.textContent = [text, problems.settings, problems.logos].filter(Boolean).join(" ");
+      notice.textContent = [text, problems.settings, problems.images].filter(Boolean).join(" ");
       notice.hidden = !notice.textContent;
     });
   });

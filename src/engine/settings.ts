@@ -186,7 +186,7 @@ export type SprigSettings = {
   insetJitter: number;
 };
 
-export type LogoStyle = {
+export type TileImageStyle = {
   size: number;
   x: number;
   y: number;
@@ -246,12 +246,12 @@ export type Settings = {
   painting: PaintingSettings;
   sprigs: SprigSettings;
   centre: CentreSettings;
-  logo: LogoStyle;
+  logo: TileImageStyle;
   label: LabelStyle;
   tiles: TileSettings[];
 };
 
-const LOGO: LogoStyle = { size: 0.5, x: 0, y: 0.43, maxSize: 0.84 };
+const IMAGE_STYLE: TileImageStyle = { size: 0.5, x: 0, y: 0.43, maxSize: 0.84 };
 const LABEL: LabelStyle = {
   font: "Quicksand",
   weight: 600,
@@ -266,15 +266,15 @@ const LABEL: LabelStyle = {
 };
 
 export function globalTileStyle(
-  logo: LogoStyle,
+  image: TileImageStyle,
   label: LabelStyle,
   colorMode: ColorMode,
 ): TileStyle {
   return {
     colorMode,
-    logoSize: logo.size,
-    logoX: logo.x,
-    logoY: logo.y,
+    logoSize: image.size,
+    logoX: image.x,
+    logoY: image.y,
     font: label.font,
     labelSize: label.size,
     tracking: label.tracking,
@@ -284,14 +284,19 @@ export function globalTileStyle(
 
 const DEFAULT_COLOR_MODE: ColorMode = "accent";
 
-const tile = (logo: string, label: string, logoStyle = LOGO, labelStyle = LABEL): TileSettings => ({
-  logo,
+const tile = (
+  image: string,
+  label: string,
+  imageStyle = IMAGE_STYLE,
+  labelStyle = LABEL,
+): TileSettings => ({
+  logo: image,
   label,
   colorMode: DEFAULT_COLOR_MODE,
   override: false,
   spanCols: 1,
   spanRows: 1,
-  style: globalTileStyle(logoStyle, labelStyle, DEFAULT_COLOR_MODE),
+  style: globalTileStyle(imageStyle, labelStyle, DEFAULT_COLOR_MODE),
 });
 
 export const blankTile = (settings: Settings): TileSettings =>
@@ -428,7 +433,7 @@ export const DEFAULTS: Settings = {
     insetJitter: 0.012,
   },
   centre: { motif: "none", size: 0.5, x: 0, y: 0 },
-  logo: LOGO,
+  logo: IMAGE_STYLE,
   label: LABEL,
   tiles: Array.from({ length: 9 }, () => tile("", "")),
 };
@@ -464,7 +469,7 @@ const range = (label: string, min: number, max: number, step: number): RangeFiel
 });
 
 const COLOR_MODE_FIELD: OptionsField<ColorMode> = {
-  label: "Logo colours",
+  label: "Image colours",
   options: {
     "One colour": "mono",
     "Tonal paint": "tonal",
@@ -549,7 +554,7 @@ export const SCHEMA: Schema = {
     title: "Tiles",
     expanded: true,
     fields: {
-      logo: { label: "Logo" },
+      logo: { label: "Image" },
       label: { label: "Label" },
       colorMode: COLOR_MODE_FIELD,
       override: { label: "Override style" },
@@ -561,9 +566,9 @@ export const SCHEMA: Schema = {
       expanded: true,
       fields: {
         colorMode: COLOR_MODE_FIELD,
-        logoSize: range("Logo size", 0.1, 0.9, 0.005),
-        logoX: range("Logo X offset", -0.3, 0.3, 0.005),
-        logoY: range("Logo Y", 0.1, 0.9, 0.005),
+        logoSize: range("Image size", 0.1, 0.9, 0.005),
+        logoX: range("Image X offset", -0.3, 0.3, 0.005),
+        logoY: range("Image Y", 0.1, 0.9, 0.005),
         font: FONT_FIELD,
         labelSize: range("Label size", 0.03, 0.25, 0.001),
         tracking: range("Tracking, em", -0.1, 0.3, 0.005),
@@ -572,13 +577,13 @@ export const SCHEMA: Schema = {
     },
   },
   logo: {
-    title: "Logo",
+    title: "Tile image",
     expanded: true,
     fields: {
       size: range("Size, share of tile", 0.1, 0.9, 0.005),
       x: range("X offset, share of tile", -0.3, 0.3, 0.005),
       y: range("Y, share of tile", 0.1, 0.9, 0.005),
-      maxSize: range("Logo area, share of tile", 0.3, 1, 0.01),
+      maxSize: range("Image area, share of tile", 0.3, 1, 0.01),
     },
   },
   label: {
@@ -723,7 +728,7 @@ export const SCHEMA: Schema = {
     expanded: false,
     fields: {
       ornamentTone: range("Ornament tone", 0, 1, 0.01),
-      logoTone: range("Logo tone", 0, 1, 0.01),
+      logoTone: range("Image tone", 0, 1, 0.01),
       edgeBlur: range("Blue edge blur, px", 0, 3, 0.05),
       innerBlur: range("Blue rim blur, px", 0, 12, 0.1),
       lightBlur: range("Light layer blur, px", 0, 8, 0.1),
@@ -775,7 +780,7 @@ export const SCHEMA: Schema = {
       motif: { label: "Motif", options: CENTRE_OPTIONS },
       size: {
         ...range("Size, share of tile", 0.1, 0.9, 0.005),
-        hint: "The motif sits in the middle of every panel tile without a logo or label.",
+        hint: "The motif sits in the middle of every panel tile without an image or label.",
       },
       x: range("Offset X, share of tile", -0.3, 0.3, 0.005),
       y: range("Offset Y, share of tile", -0.3, 0.3, 0.005),

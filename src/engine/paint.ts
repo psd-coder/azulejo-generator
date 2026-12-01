@@ -10,7 +10,7 @@ export const LAYER_NAMES = ["blue", "light", "dark", "yellow", "ochre", "navy"] 
 
 export type LayerName = (typeof LAYER_NAMES)[number];
 
-// The colour layers of an ornament or a logo, each one as large as the painted result.
+// The colour layers of an ornament or a tile image, each one as large as the painted result.
 export type Layers = {
   layers: Partial<Record<LayerName, Picture>>;
   w: number;
@@ -19,15 +19,15 @@ export type Layers = {
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
-// Splits a logo into paint layers. Every coloured part is blue paint, and white parts stand
+// Splits a tile image into paint layers. Every coloured part is blue paint, and white parts stand
 // for the bare glaze. In tonal and accent modes the light layer holds the brightness of each
 // part, so dark parts stay deep blue and bright parts turn light blue. Accent mode also turns
 // warm hues into yellow paint, and the ochre layer moves red, orange and dark parts towards the
-// dark accent, so a logo in several warm colours keeps them apart.
-export function logoLayers(logo: Picture, mode: PaintedMode): Layers {
-  const { width: w, height: h } = logo;
+// dark accent, so an image in several warm colours keeps them apart.
+export function imageLayers(image: Picture, mode: PaintedMode): Layers {
+  const { width: w, height: h } = image;
   const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
-  ctx.drawImage(logo, 0, 0);
+  ctx.drawImage(image, 0, 0);
   const src = ctx.getImageData(0, 0, w, h).data;
   const make = () => {
     const layer = createCanvas(w, h);

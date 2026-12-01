@@ -9,7 +9,7 @@ import {
   hyphenLines,
   labelFit,
   labelLines,
-  logoCanvasSize,
+  imageCanvasSize,
   sprigInk,
   type TileInk,
 } from "./ink";
@@ -23,7 +23,7 @@ import {
   type CentreId,
   type MotifId,
 } from "./ornaments";
-import { logoLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
+import { imageLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
 import {
   blankTile,
   globalTileStyle,
@@ -40,14 +40,14 @@ import { CELL_FOLDERS, CELL_LAYOUT, renderCell, sceneColors } from "./tile";
 // An image source that the page holds and draws for the engine, such as an SVG that a worker
 // cannot decode. `source` is the id the page gave it.
 export type Ornament = { source: number; w: number; h: number; layers: LayerName[] };
-export type Logo = { source: number; ratio: number };
+export type TileImage = { source: number; ratio: number };
 
 // The pixels the engine asks the page for. A layer part is the top left `w` by `h` part of an
-// ornament layer at source size. A layer is the whole ornament layer drawn `w` by `h`. A logo
-// is its trimmed image drawn `w` by `h`.
+// ornament layer at source size. A layer is the whole ornament layer drawn `w` by `h`. An
+// image is the trimmed part of a tile image drawn `w` by `h`.
 export type RasterRequest =
   | { kind: "layerPart" | "layer"; source: number; layer: LayerName; w: number; h: number }
-  | { kind: "logo"; source: number; w: number; h: number };
+  | { kind: "image"; source: number; w: number; h: number };
 
 export type RenderAssets = {
   frame: Ornament;
@@ -57,8 +57,8 @@ export type RenderAssets = {
   motifs: Partial<Record<MotifId, Ornament[]>>;
   // The picture of each centre motif.
   centres: Partial<Record<CentreId, Ornament>>;
-  // Logo by logo id. The aspect ratio is the one of the trimmed logo.
-  logos: Record<string, Logo>;
+  // Tile image by image id. The aspect ratio is the one of the trimmed image.
+  images: Record<string, TileImage>;
   rasterize: (request: RasterRequest) => Promise<ImageBitmap>;
 };
 
@@ -186,9 +186,9 @@ async function paintedCentre(
   });
 }
 
-async function paintedLogo(
+async function paintedImage(
   assets: RenderAssets,
-  logo: Logo,
+  image: TileImage,
   lay: Layout,
   box: Pick<Tile, "w" | "h">,
   tile: TileSettings,
@@ -198,20 +198,20 @@ async function paintedLogo(
   { signal, slot }: RenderOptions,
 ): Promise<Picture> {
   const style = styleOf(settings, tile);
-  const { w, h } = logoCanvasSize(box, style, logo.ratio, settings.logo.maxSize);
+  const { w, h } = imageCanvasSize(box, style, image.ratio, settings.logo.maxSize);
   const unit = 2 * lay.px;
   const mode = style.colorMode;
-  const key = `logo:${logo.source}:${w}x${h}:${mode}:${unit}:${lookKey}`;
+  const key = `image:${image.source}:${w}x${h}:${mode}:${unit}:${lookKey}`;
   return cache.get(key, slot, signal, async (signal): Promise<Picture> => {
-    const image = await rasterOf(assets, { kind: "logo", source: logo.source, w, h });
-    if (mode === "original") return image;
-    const art = logoLayers(image, mode);
-    // The light layer of a logo holds its brightness, so it takes the paint from the logo tone
+    const raster = await rasterOf(assets, { kind: "image", source: image.source, w, h });
+    if (mode === "original") return raster;
+    const art = imageLayers(raster, mode);
+    // The light layer of a tile image holds its brightness, so it takes the paint from the image tone
     // all the way to light blue, with edges as sharp as the blue paint.
     const { logoTone, edgeBlur } = look.painting;
     const painting = { ...look.painting, lightWeight: logoTone, lightBlur: edgeBlur };
-    const logoLook = { ...look, painting };
-    return run(paintLayers(art, unit, logoTone, logoLook), signal);
+    const imageLook = { ...look, painting };
+    return run(paintLayers(art, unit, logoTone, imageLook), signal);
   });
 }
 
@@ -300,7 +300,7 @@ function labelLayout(
   return wrappedFit > fit ? { lines: wrapped, fit: wrappedFit } : { lines, fit };
 }
 
-// The paint of every logo tile, by grid index. Labels without their own style share one
+// The paint of every panel tile, by grid index. Labels without their own style share one
 // size: the largest size at which each of them fits between its sprigs, up to the label size
 // of the settings. A tile without room for its label, or a very long label, would shrink
 // every label to nothing, so the shared size stays at least LABEL_FLOOR of the label size.
@@ -313,7 +313,7 @@ function gridInks(
   tiles: TileSettings[],
   sprigs: Picture[],
   centre: Picture | null,
-  logos: (Picture | null)[],
+  images: (Picture | null)[],
 ): { inks: Map<number, Uint8ClampedArray>; labelSize: number } {
   const drafts = lay.tiles.flatMap((tile) => {
     if (tile.kind !== "grid") return [];
@@ -321,7 +321,7 @@ function gridInks(
     if (!entry) return [];
     const seed = seedOf(tile.i0, tile.j0, settings.grid.seed + 1);
     const ctx = sprigInk(tile.w, tile.h, lay.inkUnit, seed, sprigs, settings.sprigs);
-    if (centre && !logos[tile.index] && !labelLines(entry.label).length) {
+    if (centre && !images[tile.index] && !labelLines(entry.label).length) {
       centreInk(ctx, centre, centreBox(tile, centre, settings.centre, lay.inkUnit));
     }
     const style = styleOf(settings, entry);
@@ -336,14 +336,14 @@ function gridInks(
   const inks = new Map(
     drafts.map(({ index, entry, ctx, style, lines, fit }) => {
       const size = entry.override ? Math.min(lay.inkUnit * style.labelSize, fit) : shared;
-      const ink: TileInk = { logo: logos[index] ?? null, lines, style };
+      const ink: TileInk = { image: images[index] ?? null, lines, style };
       return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
     }),
   );
   return { inks, labelSize: shared / lay.inkUnit };
 }
 
-// The corner sprigs of a wall tile, picked by its own seed as on a logo tile, and its centre
+// The corner sprigs of a wall tile, picked by its own seed as on a panel tile, and its centre
 // motif, each when the wall settings show them. A tile without room for the centre motif, such
 // as a narrow tile beside the frame, goes without it, since it would be cut at the tile edge.
 function wallInk(
@@ -494,7 +494,7 @@ function tileKeys(
 
 export type Rendered = { canvas: OffscreenCanvas; labelSize: number };
 
-// Draws the image: a wall of tiles with the framed panel of logo tiles in it. `scale` is the
+// Draws the image: a wall of tiles with the framed panel of grid tiles in it. `scale` is the
 // number of pixels for each CSS pixel: the density for an export and the sharp preview, and 0.3
 // for the fast preview. `labelSize` is the label size that the tiles without their own style
 // show.
@@ -524,7 +524,7 @@ export async function render(
   const unit = lay.px / lay.frameScale;
   const { frame } = assets;
   const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
-  const [band, border, sprigs, centre, logos] = await Promise.all([
+  const [band, border, sprigs, centre, images] = await Promise.all([
     tiled
       ? null
       : cache.get(bandKey, slot, signal, async (signal) => {
@@ -542,10 +542,10 @@ export async function render(
     paintedCentre(assets, lay, settings, look, lookKey, options),
     Promise.all(
       tiles.map((tile, index) => {
-        const logo = assets.logos[tile.logo];
+        const image = assets.images[tile.logo];
         const box = gridBoxes.get(index);
-        if (!logo || !box) return null;
-        return paintedLogo(assets, logo, lay, box, tile, settings, look, lookKey, options);
+        if (!image || !box) return null;
+        return paintedImage(assets, image, lay, box, tile, settings, look, lookKey, options);
       }),
     ),
     waitForFonts(options.fontFaces, labels),
@@ -554,7 +554,7 @@ export async function render(
   cache.sweep(slot);
 
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
-  const gridInk = gridInks(lay, settings, tiles, sprigs, centre, logos);
+  const gridInk = gridInks(lay, settings, tiles, sprigs, centre, images);
   const inks = lay.tiles.map((tile) => {
     if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
     if (tile.kind === "frame" && border) return borderInk(tile, lay, border);

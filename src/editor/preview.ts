@@ -208,8 +208,8 @@ function reportFor(settings: Settings, assets: Assets): Report {
     );
   }
   settings.tiles.slice(0, gridSize(settings)).forEach((tile, i) => {
-    if (tile.logo && assets.logos[tile.logo] === undefined) {
-      report.warnings.push(`Tile ${i + 1} is blank: its logo is missing from the config`);
+    if (tile.logo && assets.images[tile.logo] === undefined) {
+      report.warnings.push(`Tile ${i + 1} is blank: its image is missing from the config`);
     }
   });
   return report;

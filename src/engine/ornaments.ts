@@ -67,7 +67,7 @@ export const MOTIFS = {
 
 export type MotifId = keyof typeof MOTIFS;
 
-// The centre motifs, drawn upright in the middle of a tile without a logo or label. `file` is
+// The centre motifs, drawn upright in the middle of a tile without an image or label. `file` is
 // the ornament: a centre figure of its own, `centre-<id>`, or a joined corner motif, which is
 // already one square drawing with the same look on every side.
 export const CENTRES = {

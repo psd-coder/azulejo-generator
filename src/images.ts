@@ -1,10 +1,10 @@
 import type { Assets } from "./assets";
 import { rgb, type Rgb } from "./engine/math";
 import { LAYER_NAMES, type LayerName, type Rect } from "./engine/paint";
-import type { Logo, Ornament, RasterRequest, RenderAssets } from "./engine/render";
+import type { Ornament, RasterRequest, RenderAssets, TileImage } from "./engine/render";
 
 // The image sources of the assets, decoded on the page. A worker cannot decode an SVG, so the
-// page draws the ornament layers and logos for the engine.
+// page draws the ornament layers and tile images for the engine.
 
 export type AssetManifest = Omit<RenderAssets, "rasterize">;
 
@@ -128,8 +128,8 @@ async function rasterLayers(url: string): Promise<Decoded> {
 
 const TRIM_SIZE = 256;
 
-// The part of a logo image that holds paint, as shares of the image size. Logo files often
-// have empty margins, and a trimmed logo fills its box the same way whatever the margins are.
+// The part of a tile image that holds paint, as shares of the image size. Image files often
+// have empty margins, and a trimmed image fills its box the same way whatever the margins are.
 function trimBox(img: HTMLImageElement): Rect {
   const iw = img.naturalWidth || TRIM_SIZE;
   const ih = img.naturalHeight || TRIM_SIZE;
@@ -157,13 +157,13 @@ function trimBox(img: HTMLImageElement): Rect {
     : { x: x0 / w, y: y0 / h, w: (x1 + 1 - x0) / w, h: (y1 + 1 - y0) / h };
 }
 
-type DecodedLogo = { img: HTMLImageElement; crop: Rect };
+type DecodedImage = { img: HTMLImageElement; crop: Rect };
 
 // Short ids for source texts, so requests and cache keys do not copy a whole SVG.
 const sourceIds = new Map<string, number>();
 const sources: string[] = [];
 const ornaments = new Map<number, Promise<Decoded>>();
-const logos = new Map<number, Promise<DecodedLogo>>();
+const tileImages = new Map<number, Promise<DecodedImage>>();
 
 function sourceId(text: string): number {
   let id = sourceIds.get(text);
@@ -202,8 +202,8 @@ const ornamentOf = (id: number) =>
     source.startsWith("data:") ? rasterLayers(source) : svgLayers(source),
   );
 
-const logoOf = (id: number) =>
-  decodeOnce(logos, id, async (source) => {
+const tileImageOf = (id: number) =>
+  decodeOnce(tileImages, id, async (source) => {
     const img = await loadImage(imageUrl(source));
     return { img, crop: trimBox(img) };
   });
@@ -214,9 +214,9 @@ async function ornamentEntry(source: string): Promise<Ornament> {
   return { source: id, w, h, layers: LAYER_NAMES.filter((name) => layers[name]) };
 }
 
-async function logoEntry(source: string): Promise<Logo> {
+async function tileImageEntry(source: string): Promise<TileImage> {
   const id = sourceId(source);
-  const { img, crop } = await logoOf(id);
+  const { img, crop } = await tileImageOf(id);
   return { source: id, ratio: (img.naturalWidth * crop.w) / (img.naturalHeight * crop.h) || 1 };
 }
 
@@ -227,7 +227,7 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
   let manifest = manifests.get(assets);
   if (!manifest) {
     manifest = (async () => {
-      const [frame, borders, motifs, centres, logoEntries] = await Promise.all([
+      const [frame, borders, motifs, centres, imageEntries] = await Promise.all([
         ornamentEntry(assets.frame),
         Promise.all(
           Object.entries(assets.borders).map(async ([id, { edge, corner }]) => {
@@ -246,8 +246,8 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
           }),
         ),
         Promise.all(
-          Object.entries(assets.logos).map(async ([id, source]) => {
-            return [id, await logoEntry(source)] as const;
+          Object.entries(assets.images).map(async ([id, source]) => {
+            return [id, await tileImageEntry(source)] as const;
           }),
         ),
       ]);
@@ -256,7 +256,7 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
         borders: Object.fromEntries(borders),
         motifs: Object.fromEntries(motifs),
         centres: Object.fromEntries(centres),
-        logos: Object.fromEntries(logoEntries),
+        images: Object.fromEntries(imageEntries),
       };
     })();
     manifest.catch(() => manifests.delete(assets));
@@ -265,9 +265,9 @@ export function manifestOf(assets: Assets): Promise<AssetManifest> {
   return manifest;
 }
 
-// A logo drawn from its trimmed part. The whole image is drawn and shifted, since a source
+// A tile image drawn from its trimmed part. The whole image is drawn and shifted, since a source
 // rectangle on an SVG without a width and height falls in other units.
-function logoImage({ img, crop }: DecodedLogo, w: number, h: number): HTMLCanvasElement {
+function trimmedImage({ img, crop }: DecodedImage, w: number, h: number): HTMLCanvasElement {
   const c = createCanvas(w, h);
   const fullW = w / crop.w;
   const fullH = h / crop.h;
@@ -280,8 +280,8 @@ function logoImage({ img, crop }: DecodedLogo, w: number, h: number): HTMLCanvas
 // Draws the pixels that the engine asked for.
 export async function rasterize(request: RasterRequest): Promise<ImageBitmap> {
   const { w, h } = request;
-  if (request.kind === "logo") {
-    return createImageBitmap(logoImage(await logoOf(request.source), w, h));
+  if (request.kind === "image") {
+    return createImageBitmap(trimmedImage(await tileImageOf(request.source), w, h));
   }
   const layer = (await ornamentOf(request.source)).layers[request.layer];
   if (!layer) throw new Error(`the ornament has no ${request.layer} layer`);

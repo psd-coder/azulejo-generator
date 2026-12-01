@@ -11,8 +11,8 @@ export type Field = {
 };
 export type FolderFields = Record<string, Field>;
 
-// A logo image: SVG text, or a data URL of a raster image.
-const LogoFileSchema = v.object({
+// An uploaded tile image: SVG text, or a data URL of a raster image.
+const ImageFileSchema = v.object({
   name: v.string(),
   source: v.pipe(
     v.string(),
@@ -22,16 +22,17 @@ const LogoFileSchema = v.object({
     ),
   ),
 });
-export type LogoFile = v.InferOutput<typeof LogoFileSchema>;
+export type ImageFile = v.InferOutput<typeof ImageFileSchema>;
 
-// Logos by the id that the tiles refer to them by.
-export const LogosSchema = v.record(v.string(), LogoFileSchema);
-export type Logos = v.InferOutput<typeof LogosSchema>;
+// Tile images by the id that the tiles refer to them by.
+export const ImagesSchema = v.record(v.string(), ImageFileSchema);
+export type Images = v.InferOutput<typeof ImagesSchema>;
 
 const ConfigSchema = v.object({
   version: v.literal(1),
   settings: v.unknown(),
-  logos: LogosSchema,
+  // The images keep the key of older config files, so those files still load.
+  logos: ImagesSchema,
 });
 
 export type Parsed<TValue> = { ok: true; value: TValue } | { ok: false; error: string };
@@ -149,7 +150,7 @@ export function repairSettings(input: unknown): { settings: Settings; rejected: 
   return { settings: finish(v.parse(lenientSettings, input)), rejected };
 }
 
-export type Config = { settings: Settings; logos: Logos };
+export type Config = { settings: Settings; images: Images };
 
 export function parseConfig(text: string): Parsed<Config> {
   let input: unknown;
@@ -163,12 +164,12 @@ export function parseConfig(text: string): Parsed<Config> {
   if (!config.success) return { ok: false, error: issueText(config.issues) };
   const settings = parseSettings(config.output.settings);
   if (!settings.ok) return settings;
-  return { ok: true, value: { settings: settings.value, logos: config.output.logos } };
+  return { ok: true, value: { settings: settings.value, images: config.output.logos } };
 }
 
-// The config file keeps only the logos that a tile uses.
-export function configText(settings: Settings, logos: Logos): string {
-  const used = Object.entries(logos).filter(([id]) => settings.tiles.some((t) => t.logo === id));
+// The config file keeps only the images that a tile uses.
+export function configText(settings: Settings, images: Images): string {
+  const used = Object.entries(images).filter(([id]) => settings.tiles.some((t) => t.logo === id));
   const config: v.InferInput<typeof ConfigSchema> = {
     version: 1,
     settings,

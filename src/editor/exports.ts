@@ -7,8 +7,8 @@ import { CONFIG_FILE, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/ou
 import { DEFAULTS, SCHEMA } from "../engine/settings";
 import { renderImage, renderTexture } from "../worker/client";
 import { addFields } from "./pane-fields";
-import { configText, parseConfig, type Logos } from "./settings-io";
-import { $assets, $logos, $settings } from "./state";
+import { configText, parseConfig, type Images } from "./settings-io";
+import { $assets, $images, $settings } from "./state";
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -48,12 +48,12 @@ function addText(folder: FolderApi, fields: Fields, key: keyof Fields, rows: num
   return binding;
 }
 
-// Decodes every logo of a config, so a config with a broken image changes nothing.
-async function checkLogos(logos: Logos): Promise<void> {
+// Decodes every image of a config, so a config with a broken image changes nothing.
+async function checkImages(images: Images): Promise<void> {
   await Promise.all(
-    Object.values(logos).map((logo) =>
-      loadImage(imageUrl(logo.source)).catch((error: unknown) => {
-        throw new Error(`The logo ${logo.name} cannot be decoded`, { cause: error });
+    Object.values(images).map((image) =>
+      loadImage(imageUrl(image.source)).catch((error: unknown) => {
+        throw new Error(`The image ${image.name} cannot be decoded`, { cause: error });
       }),
     ),
   );
@@ -127,8 +127,8 @@ const AzExports = define("az-exports")
           $configMessage.set({ kind: "error", text: parsed.error });
           return;
         }
-        await checkLogos(parsed.value.logos);
-        $logos.set(parsed.value.logos);
+        await checkImages(parsed.value.images);
+        $images.set(parsed.value.images);
         $settings.set(parsed.value.settings);
         $configMessage.set({ kind: "info", text: `Loaded ${file.name}.` });
       } catch (error) {
@@ -149,7 +149,7 @@ const AzExports = define("az-exports")
     imageButton.on("click", () => void exportFile(IMAGE_FILE));
     textureButton.on("click", () => void exportFile(TEXTURE_FILE));
     saveConfig.on("click", () => {
-      const text = configText($settings.get(), $logos.get());
+      const text = configText($settings.get(), $images.get());
       download(new Blob([text], { type: "application/json" }), CONFIG_FILE);
       $configMessage.set({ kind: "info", text: `Saved ${CONFIG_FILE}.` });
     });
@@ -160,8 +160,8 @@ const AzExports = define("az-exports")
       if (file) void load(file);
     });
     reset.on("click", () => {
-      if (!confirm("Reset every setting to its default and remove the logos?")) return;
-      $logos.set({});
+      if (!confirm("Reset every setting to its default and remove the images?")) return;
+      $images.set({});
       $settings.set(structuredClone(DEFAULTS));
       $configMessage.set({ kind: "info", text: "Settings reset to defaults." });
     });

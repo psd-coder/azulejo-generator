@@ -143,6 +143,21 @@
       .tp-rotv [data-state] textarea {
         white-space: pre-wrap;
       }
+      .tp-lblv_l:has(> .imageThumb) {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      /* A light ground, so a dark image shows on the dark pane. */
+      .imageThumb {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        padding: 1px;
+        border-radius: 2px;
+        background: #f4efe6;
+        object-fit: contain;
+      }
       .stage {
         position: absolute;
         inset: 0;
