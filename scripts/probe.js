@@ -30,7 +30,8 @@
   const svg = (body) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
 
-  // Logos in blue, yellow and navy, so every colour mode has paint to change.
+  // Logos in blue, yellow and navy, so every colour mode has paint to change, and one in red,
+  // orange and yellow for the warm tones of the accent mode.
   const LOGOS = {
     ring: svg(
       '<circle cx="50" cy="50" r="38" fill="none" stroke="#1d3f9a" stroke-width="14"/><circle cx="50" cy="50" r="14" fill="#f2b632"/>',
@@ -40,6 +41,9 @@
     ),
     leaf: svg(
       '<path d="M50 6 C86 26 86 74 50 94 C14 74 14 26 50 6 Z" fill="#7fa4e6"/><path d="M50 14 V88" stroke="#1c2642" stroke-width="6"/>',
+    ),
+    warm: svg(
+      '<circle cx="20" cy="80" r="14" fill="#e11d48"/><rect x="34" y="40" width="26" height="26" fill="#f97316"/><circle cx="74" cy="28" r="22" fill="#fbbf24"/>',
     ),
   };
   const LABELS = ["ring", "bar-chart", "leaf-and-stem-tools", "ring two", "bars", "Leaf"];
@@ -113,6 +117,7 @@
     "one colour": { patch: { tiles: tilesWith(() => ({ colorMode: "mono" })) } },
     "tonal colours": { patch: { tiles: tilesWith(() => ({ colorMode: "tonal" })) } },
     "original colours": { patch: { tiles: tilesWith(() => ({ colorMode: "original" })) } },
+    "warm accent tones": { patch: { tiles: tilesWith(() => ({ logo: "warm" })) } },
     "manganese scheme": {
       patch: {
         palette: {

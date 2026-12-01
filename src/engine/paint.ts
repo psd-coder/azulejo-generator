@@ -6,7 +6,7 @@ import type { Steps } from "./steps";
 
 export type PaintedMode = Exclude<ColorMode, "original">;
 
-export const LAYER_NAMES = ["blue", "light", "dark", "yellow", "navy"] as const;
+export const LAYER_NAMES = ["blue", "light", "dark", "yellow", "ochre", "navy"] as const;
 
 export type LayerName = (typeof LAYER_NAMES)[number];
 
@@ -22,7 +22,8 @@ export type Rect = { x: number; y: number; w: number; h: number };
 // Splits a logo into paint layers. Every coloured part is blue paint, and white parts stand
 // for the bare glaze. In tonal and accent modes the light layer holds the brightness of each
 // part, so dark parts stay deep blue and bright parts turn light blue. Accent mode also turns
-// warm hues into yellow paint.
+// warm hues into yellow paint, and the ochre layer moves red, orange and dark parts towards the
+// dark accent, so a logo in several warm colours keeps them apart.
 export function logoLayers(logo: Picture, mode: PaintedMode): Layers {
   const { width: w, height: h } = logo;
   const ctx = context2d(createCanvas(w, h), { willReadFrequently: true });
@@ -36,6 +37,7 @@ export function logoLayers(logo: Picture, mode: PaintedMode): Layers {
   const blue = make();
   const light = make();
   const yellow = make();
+  const ochre = make();
   for (let i = 0; i < src.length; i += 4) {
     const a = (src[i + 3] ?? 0) / 255;
     if (!a) continue;
@@ -54,15 +56,19 @@ export function logoLayers(logo: Picture, mode: PaintedMode): Layers {
       else hue = ((r - g) / chroma) * 60 + 240;
       if (hue < 78 || hue > 345) {
         yellow.image.data[i + 3] = paint * 255;
+        const warmHue = hue > 180 ? hue - 360 : hue;
+        const deep = Math.max(smoothstep(40, 5, warmHue), smoothstep(0.7, 0.35, lum));
+        ochre.image.data[i + 3] = paint * deep * 255;
         continue;
       }
     }
     blue.image.data[i + 3] = paint * 255;
     if (mode !== "mono") light.image.data[i + 3] = paint * clamp(max ** 0.9 * 1.05) * 255;
   }
-  for (const item of [blue, light, yellow]) item.lctx.putImageData(item.image, 0, 0);
+  for (const item of [blue, light, yellow, ochre]) item.lctx.putImageData(item.image, 0, 0);
   if (mode === "mono") return { layers: { blue: blue.layer }, w, h };
-  return { layers: { blue: blue.layer, light: light.layer, yellow: yellow.layer }, w, h };
+  const layers = { blue: blue.layer, light: light.layer, yellow: yellow.layer, ochre: ochre.layer };
+  return { layers, w, h };
 }
 
 // Brush streaks: noise smeared along each stroke. The direction runs along the edge of the
@@ -160,6 +166,7 @@ export function* paintLayers(
   const dark = read("dark", p.darkBlur * unit);
   const yellow = read("yellow", p.yellowEdgeBlur * unit);
   const yellowIn = read("yellow", p.yellowInnerBlur * unit);
+  const ochre = read("ochre", p.yellowEdgeBlur * unit);
   const navy = read("navy", p.navyBlur * unit);
   const blueStreaks = blue && blueIn && (yield* streaks(blueIn, blue, w, h, unit, seed + 405, p));
   const yellowStreaks =
@@ -208,6 +215,7 @@ export function* paintLayers(
         const streak = yellowStreaks[i]!;
         const tone = clamp(
           0.1 +
+            (ochre ? ochre[i]! : 0) +
             p.yellowRim * rim +
             mottle * p.mottle * 1.2 -
             smoothstep(0.6, 0.9, streak) * 0.25 +
