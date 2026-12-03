@@ -126,19 +126,31 @@ function gridTiles(settings: Settings): TileSettings[] {
   return Array.from({ length: cols * rows }, (_, i) => settings.tiles[i] ?? blankTile(settings));
 }
 
-const styleOf = (settings: Settings, tile: TileSettings) =>
+// The settings folders that the inks of the tiles read: the sprigs, centre motifs, tile images
+// and labels. The ink cache keys by them, so a function that draws ink gets only these.
+const INK_FOLDERS = [
+  "grid",
+  "sprigs",
+  "centre",
+  "label",
+  "logo",
+  "wall",
+] as const satisfies readonly (keyof Settings)[];
+
+type InkSettings = Pick<Settings, (typeof INK_FOLDERS)[number]>;
+
+const styleOf = (settings: InkSettings, tile: TileSettings) =>
   tile.override ? tile.style : globalTileStyle(settings.logo, settings.label, tile.colorMode);
+
+// The characters of a label text that pick the font faces to load.
+const fontText = (text: string) => text.replace(/\s/g, "") || " ";
 
 // Waits for the faces that the labels use. `labels` holds the label text by font. A font comes
 // in faces for ranges of characters, and the text picks the faces to load.
 async function waitForFonts(faces: Promise<void>, labels: Map<string, string>): Promise<void> {
   const fonts = workerFonts();
   const loads = faces
-    .then(() =>
-      Promise.all(
-        [...labels].map(([spec, text]) => fonts.load(spec, text.replace(/\s/g, "") || " ")),
-      ),
-    )
+    .then(() => Promise.all([...labels].map(([spec, text]) => fonts.load(spec, fontText(text)))))
     .catch(() => []);
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
 }
@@ -360,7 +372,7 @@ function labelLayout(
 // `inkUnit`. All of them share the size that fits the longest one.
 function gridInks(
   lay: Layout,
-  settings: Settings,
+  settings: InkSettings,
   tiles: TileSettings[],
   sprigs: Picture[],
   centre: Picture | null,
@@ -400,7 +412,7 @@ function gridInks(
 function wallInk(
   tile: Tile,
   lay: Layout,
-  settings: Settings,
+  settings: InkSettings,
   sprigs: Picture[],
   centre: Picture | null,
 ): Uint8ClampedArray {
@@ -520,12 +532,80 @@ function dropShadow(out: OffscreenCanvas, lay: Layout, mask: ImageData, strength
   ctx.drawImage(panel, x, y);
 }
 
+// The paint of each tile of the layout, null for a tile without paint, with a hash of each for
+// the tile keys. `labelSize` is the one gridInks gives.
+type Inks = { inks: (Uint8ClampedArray | null)[]; hashes: (string | null)[]; labelSize: number };
+
+type InkPaint = {
+  sprigs: Picture[];
+  centre: Picture | null;
+  images: (Picture | null)[];
+  border: BorderPaint | null;
+};
+
+// A painted picture stays the same object while its cache entry lives, so the ink cache keys
+// a picture by a number given to the object.
+const pictureIds = new WeakMap<Picture, number>();
+let nextPictureId = 0;
+
+function pictureId(picture: Picture | null): number | null {
+  if (!picture) return null;
+  let id = pictureIds.get(picture);
+  if (id === undefined) {
+    id = nextPictureId++;
+    pictureIds.set(picture, id);
+  }
+  return id;
+}
+
+// The inks of the last render of each slot, so a change that does not touch the paint of the
+// tiles, such as the grout or the glaze, does not draw the sprigs and labels again. The key holds
+// everything the inks read: the ink folders, the tiles, the layout, the painted pictures, and
+// which label fonts have loaded, since a label drawn before its font loads uses another font.
+const lastInks = new Map<string, { key: string; inks: Inks }>();
+
+function tileInks(
+  lay: Layout,
+  settings: InkSettings,
+  tiles: TileSettings[],
+  paint: InkPaint,
+  fontsLoaded: boolean[],
+  slot: string,
+): Inks {
+  const { sprigs, centre, images, border } = paint;
+  const pieces = border ? [border.edge, border.side, border.corner] : [];
+  const key = JSON.stringify([
+    INK_FOLDERS.map((name) => settings[name]),
+    tiles,
+    lay.inkUnit,
+    lay.panel,
+    lay.tiles,
+    [sprigs, [centre], images, pieces].map((list) => list.map(pictureId)),
+    fontsLoaded,
+  ]);
+  const known = lastInks.get(slot);
+  if (known?.key === key) return known.inks;
+  const gridInk = gridInks(lay, settings, tiles, sprigs, centre, images);
+  const inks = lay.tiles.map((tile) => {
+    if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
+    if (tile.kind === "frame" && border) return borderInk(tile, lay, border);
+    if (tile.kind === "wall" && (settings.wall.sprigs || (centre && settings.wall.centres))) {
+      return wallInk(tile, lay, settings, sprigs, centre);
+    }
+    return null;
+  });
+  const hashes = inks.map((ink) => ink && hashBytes(ink));
+  const result = { inks, hashes, labelSize: gridInk.labelSize };
+  lastInks.set(slot, { key, inks: result });
+  return result;
+}
+
 // The cache key of each tile: everything `renderCell` reads for it. The shaders read the paint
 // settings only for a tile with paint, so a paint slider keeps the plain wall tiles.
 function tileKeys(
   lay: Layout,
   settings: Settings,
-  inks: (Uint8ClampedArray | null)[],
+  inkHashes: (string | null)[],
   bandKey: string,
 ): string[] {
   const scene = JSON.stringify([
@@ -535,10 +615,10 @@ function tileKeys(
   const paint = JSON.stringify(settings.painting);
   return lay.tiles.map((tile, i) => {
     const place = [tile.kind, tile.x0, tile.y0, tile.w, tile.h, tile.i0, tile.i1, tile.j0, tile.j1];
-    const ink = inks[i];
+    const ink = inkHashes[i];
     let own = "";
     if (tile.kind === "frame" && !ink) own = `${paint}|${bandKey}`;
-    else if (ink) own = `${paint}|${hashBytes(ink)}`;
+    else if (ink) own = `${paint}|${ink}`;
     return `${place.join(",")}|${own}|${scene}`;
   });
 }
@@ -606,16 +686,11 @@ export async function render(
   cache.sweep(slot);
 
   const scene = { settings, layout: lay, band, colors: sceneColors(settings) };
-  const gridInk = gridInks(lay, settings, tiles, sprigs, centre, images);
-  const inks = lay.tiles.map((tile) => {
-    if (tile.kind === "grid") return gridInk.inks.get(tile.index) ?? null;
-    if (tile.kind === "frame" && border) return borderInk(tile, lay, border);
-    if (tile.kind === "wall" && (settings.wall.sprigs || (centre && settings.wall.centres))) {
-      return wallInk(tile, lay, settings, sprigs, centre);
-    }
-    return null;
-  });
-  const keys = tileKeys(lay, settings, inks, bandKey);
+  const fonts = workerFonts();
+  const fontsLoaded = [...labels].map(([spec, text]) => fonts.check(spec, fontText(text)));
+  const paint = { sprigs, centre, images, border };
+  const { inks, hashes, labelSize } = tileInks(lay, settings, tiles, paint, fontsLoaded, slot);
+  const keys = tileKeys(lay, settings, hashes, bandKey);
   const pixels = await inSlotOrder(slot, async () => {
     signal.throwIfAborted();
     const cached = slotTiles(slot, lay.width, lay.height);
@@ -643,5 +718,5 @@ export async function render(
   await run(fadeWall(image, lay, settings), signal);
   ctx.putImageData(image, 0, 0);
   if (mask) dropShadow(out, lay, mask, shadow);
-  return { canvas: out, labelSize: gridInk.labelSize };
+  return { canvas: out, labelSize };
 }
