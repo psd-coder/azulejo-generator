@@ -23,7 +23,17 @@ import {
   type CentreId,
   type MotifId,
 } from "./ornaments";
-import { imageLayers, paintLayers, type LayerName, type Layers, type PaintLook } from "./paint";
+import {
+  brushKey,
+  colourFields,
+  imageLayers,
+  paintFields,
+  type Brush,
+  type LayerName,
+  type Layers,
+  type PaintFields,
+  type PaintLook,
+} from "./paint";
 import {
   blankTile,
   globalTileStyle,
@@ -133,13 +143,63 @@ async function waitForFonts(faces: Promise<void>, labels: Map<string, string>): 
   await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
 }
 
+// A paint built in two cached steps. The fields change only with the layers and the brush
+// settings, and the colours with the rest of the look, so a change of the palette or of a tone
+// keeps the blurs and the streaks. `id` names the layers, such as an ornament at one size, and
+// `key` names the coloured result. Both entries are asked for on every render, so the fields
+// stay while their colours do.
+type PaintJob<TResult> = {
+  id: string;
+  key: string;
+  unit: number;
+  brush: Brush;
+  layers: () => Promise<Layers>;
+  colour: (fields: PaintFields) => Steps<TResult>;
+};
+
+async function paintedInSteps<TResult>(
+  job: PaintJob<TResult>,
+  { signal, slot }: RenderOptions,
+): Promise<TResult> {
+  const fieldsKey = `fields:${job.id}:${job.unit}:${brushKey(job.brush)}`;
+  const fields = await cache.get(fieldsKey, slot, signal, async (s) =>
+    run(paintFields(await job.layers(), job.unit, job.brush), s),
+  );
+  return cache.get(job.key, slot, signal, (s) => run(job.colour(fields), s));
+}
+
+// The paint of an ornament drawn `w` by `h`, in the tone of the ornaments.
+function paintedOrnament(
+  assets: RenderAssets,
+  art: Ornament,
+  w: number,
+  h: number,
+  lay: Layout,
+  look: PaintLook,
+  lookKey: string,
+  options: RenderOptions,
+): Promise<OffscreenCanvas> {
+  const id = `ornament:${art.source}:${w}x${h}`;
+  return paintedInSteps(
+    {
+      id,
+      key: `${id}:${lay.px}:${lookKey}`,
+      unit: lay.px,
+      brush: look.painting,
+      layers: () => ornamentLayers(assets, art, "layer", w, h),
+      colour: (fields) => colourFields(fields, lay.px, look.painting.ornamentTone, look),
+    },
+    options,
+  );
+}
+
 async function paintedSprigs(
   assets: RenderAssets,
   lay: Layout,
   settings: Settings,
   look: PaintLook,
   lookKey: string,
-  { signal, slot }: RenderOptions,
+  options: RenderOptions,
 ): Promise<Picture[]> {
   const { motif, size, sizeJitter } = settings.sprigs;
   const pictures = assets.motifs[motif];
@@ -154,11 +214,7 @@ async function paintedSprigs(
       const fit = largest / Math.sqrt(art.w * art.h);
       const w = Math.max(1, Math.ceil(art.w * fit));
       const h = Math.max(1, Math.ceil(art.h * fit));
-      const key = `sprig:${art.source}:${w}x${h}:${lay.px}:${lookKey}`;
-      return cache.get(key, slot, signal, async (signal) => {
-        const layers = await ornamentLayers(assets, art, "layer", w, h);
-        return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), signal);
-      });
+      return paintedOrnament(assets, art, w, h, lay, look, lookKey, options);
     }),
   );
 }
@@ -170,7 +226,7 @@ async function paintedCentre(
   settings: Settings,
   look: PaintLook,
   lookKey: string,
-  { signal, slot }: RenderOptions,
+  options: RenderOptions,
 ): Promise<Picture | null> {
   const { motif, size } = settings.centre;
   if (!CENTRES[motif].file) return null;
@@ -179,11 +235,7 @@ async function paintedCentre(
   const fit = (lay.inkUnit * size) / Math.sqrt(art.w * art.h);
   const w = Math.max(1, Math.ceil(art.w * fit));
   const h = Math.max(1, Math.ceil(art.h * fit));
-  const key = `centre:${art.source}:${w}x${h}:${lay.px}:${lookKey}`;
-  return cache.get(key, slot, signal, async (signal) => {
-    const layers = await ornamentLayers(assets, art, "layer", w, h);
-    return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), signal);
-  });
+  return paintedOrnament(assets, art, w, h, lay, look, lookKey, options);
 }
 
 async function paintedImage(
@@ -195,24 +247,31 @@ async function paintedImage(
   settings: Settings,
   look: PaintLook,
   lookKey: string,
-  { signal, slot }: RenderOptions,
+  options: RenderOptions,
 ): Promise<Picture> {
   const style = styleOf(settings, tile);
   const { w, h } = imageCanvasSize(box, style, image.ratio, settings.logo.maxSize);
-  const unit = 2 * lay.px;
+  const raster = () => rasterOf(assets, { kind: "image", source: image.source, w, h });
   const mode = style.colorMode;
-  const key = `image:${image.source}:${w}x${h}:${mode}:${unit}:${lookKey}`;
-  return cache.get(key, slot, signal, async (signal): Promise<Picture> => {
-    const raster = await rasterOf(assets, { kind: "image", source: image.source, w, h });
-    if (mode === "original") return raster;
-    const art = imageLayers(raster, mode);
-    // The light layer of a tile image holds its brightness, so it takes the paint from the image tone
-    // all the way to light blue, with edges as sharp as the blue paint.
-    const { logoTone, edgeBlur } = look.painting;
-    const painting = { ...look.painting, lightWeight: logoTone, lightBlur: edgeBlur };
-    const imageLook = { ...look, painting };
-    return run(paintLayers(art, unit, logoTone, imageLook), signal);
-  });
+  if (mode === "original") return raster();
+  const unit = 2 * lay.px;
+  // The light layer of a tile image holds its brightness, so it takes the paint from the image
+  // tone all the way to light blue, with edges as sharp as the blue paint.
+  const { logoTone, edgeBlur } = look.painting;
+  const painting = { ...look.painting, lightWeight: logoTone, lightBlur: edgeBlur };
+  const imageLook = { ...look, painting };
+  const id = `image:${image.source}:${w}x${h}:${mode}`;
+  return paintedInSteps(
+    {
+      id,
+      key: `${id}:${unit}:${lookKey}`,
+      unit,
+      brush: painting,
+      layers: async () => imageLayers(await raster(), mode),
+      colour: (fields) => colourFields(fields, unit, logoTone, imageLook),
+    },
+    options,
+  );
 }
 
 // The paint of a tiled border: the edge tile of the top and bottom strips, the same tile at the
@@ -224,20 +283,12 @@ async function paintedBorder(
   lay: Layout,
   look: PaintLook,
   lookKey: string,
-  { signal, slot }: RenderOptions,
+  options: RenderOptions,
 ): Promise<BorderPaint> {
   const art = assets.borders[lay.border];
   if (!art) throw new Error(`the border ${lay.border} has no tiles`);
   const piece = (ornament: Ornament, w: number, h: number) =>
-    cache.get(
-      `border:${ornament.source}:${w}x${h}:${lay.px}:${lookKey}`,
-      slot,
-      signal,
-      async (s) => {
-        const layers = await ornamentLayers(assets, ornament, "layer", w, h);
-        return run(paintLayers(layers, lay.px, look.painting.ornamentTone, look), s);
-      },
-    );
+    paintedOrnament(assets, ornament, w, h, lay, look, lookKey, options);
   const bw = lay.frameSide;
   const [edge, side, corner] = await Promise.all([
     piece(art.edge, lay.cell, bw),
@@ -526,17 +577,18 @@ export async function render(
   const [band, border, sprigs, centre, images] = await Promise.all([
     tiled
       ? null
-      : cache.get(bandKey, slot, signal, async (signal) => {
-          const quarter = await ornamentLayers(
-            assets,
-            frame,
-            "layerPart",
-            BAND_SIZE.w,
-            BAND_SIZE.h,
-          );
-          const { ornamentTone } = settings.painting;
-          return run(frameBand(quarter, lay.frameUnit, ornamentTone, look), signal);
-        }),
+      : paintedInSteps(
+          {
+            id: `band:${frame.source}`,
+            key: bandKey,
+            unit: lay.frameUnit,
+            brush: settings.painting,
+            layers: () => ornamentLayers(assets, frame, "layerPart", BAND_SIZE.w, BAND_SIZE.h),
+            colour: (fields) =>
+              frameBand(fields, lay.frameUnit, settings.painting.ornamentTone, look),
+          },
+          options,
+        ),
     tiled ? paintedBorder(assets, lay, look, lookKey, options) : null,
     paintedSprigs(assets, lay, settings, look, lookKey, options),
     paintedCentre(assets, lay, settings, look, lookKey, options),

@@ -19,6 +19,52 @@ export type Layers = {
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
+// The painting settings that shape the paint fields: the blurs, the seed and the brush streaks.
+// The other painting settings and the palette only colour the fields, so a change of them keeps
+// the fields.
+const BRUSH_SETTINGS = [
+  "seed",
+  "edgeBlur",
+  "innerBlur",
+  "lightBlur",
+  "darkBlur",
+  "yellowEdgeBlur",
+  "yellowInnerBlur",
+  "navyBlur",
+  "streakStep",
+  "streakGrain",
+  "streakLength",
+  "streakContrast",
+] as const satisfies readonly (keyof PaintingSettings)[];
+
+export type Brush = Pick<PaintingSettings, (typeof BRUSH_SETTINGS)[number]>;
+
+export const brushKey = (brush: Brush) => JSON.stringify(BRUSH_SETTINGS.map((name) => brush[name]));
+
+// The alpha of a blurred paint layer, one byte for each pixel. ALPHA turns a byte into the share
+// it stands for. The bytes take a quarter of the memory of the shares, and the table gives the
+// same 32-bit values that an array of shares would hold.
+type Alpha = Uint8Array;
+
+const ALPHA = Float32Array.from({ length: 256 }, (_, k) => k / 255);
+
+// The alpha of a paint layer at its edge blur and at its inner blur, and the brush streaks
+// along it, one value for each pixel.
+type Stroke = { edge: Alpha; inner: Alpha; streaks: Float32Array };
+
+// The paint of some layers before it has colours: the alpha of each layer at its blur, with the
+// strokes of the blue and the yellow paint. A layer that the picture lacks is null.
+export type PaintFields = {
+  w: number;
+  h: number;
+  blue: Stroke | null;
+  yellow: Stroke | null;
+  light: Alpha | null;
+  dark: Alpha | null;
+  ochre: Alpha | null;
+  navy: Alpha | null;
+};
+
 // Splits a tile image into paint layers. Every coloured part is blue paint, and white parts stand
 // for the bare glaze. In tonal and accent modes the light layer holds the brightness of each
 // part, so dark parts stay deep blue and bright parts turn light blue. Accent mode also turns
@@ -75,21 +121,21 @@ export function imageLayers(image: Picture, mode: PaintedMode): Layers {
 // softened shape, so the streaks follow the curve of a scroll or a petal. `unit` is the number
 // of output pixels for one source pixel.
 function* streaks(
-  shape: Float32Array,
-  mask: Float32Array,
+  shape: Alpha,
+  mask: Alpha,
   w: number,
   h: number,
   unit: number,
   seed: number,
-  look: PaintingSettings,
+  look: Brush,
 ): Steps<Float32Array> {
   const tx = new Float32Array(w * h).fill(1);
   const ty = new Float32Array(w * h);
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
-      const gx = shape[i + 1]! - shape[i - 1]!;
-      const gy = shape[i + w]! - shape[i - w]!;
+      const gx = ALPHA[shape[i + 1]!]! - ALPHA[shape[i - 1]!]!;
+      const gy = ALPHA[shape[i + w]!]! - ALPHA[shape[i - w]!]!;
       if (gx === 0 && gy === 0) continue;
       const len = Math.hypot(gx, gy);
       if (len > 1e-4) {
@@ -105,7 +151,7 @@ function* streaks(
     yield;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      if (mask[i]! < 0.02) continue;
+      if (ALPHA[mask[i]!]! < 0.02) continue;
       let sum = 0;
       let count = 0;
       for (let dir = 1; dir >= -1; dir -= 2) {
@@ -138,16 +184,13 @@ function* streaks(
 
 export type PaintLook = { painting: PaintingSettings; palette: PaletteSettings };
 
-// Paints flat layers by hand: pigment pools at the rim of a stroke, the light and dark layers
-// turn into soft tone, the wash is uneven and the edges are soft. `unit` is the number of
-// output pixels for one source pixel, so the brush keeps its size at any output size. `base`
-// is the tone of the blue paint between light blue (0) and deep blue (1).
-export function* paintLayers(
+// Blurs the layers and draws the brush streaks of the blue and the yellow paint. `unit` is the
+// number of output pixels for one source pixel, so the brush keeps its size at any output size.
+export function* paintFields(
   { layers, w, h }: Layers,
   unit: number,
-  base: number,
-  { painting: p, palette }: PaintLook,
-): Steps<OffscreenCanvas> {
+  brush: Brush,
+): Steps<PaintFields> {
   const read = (name: LayerName, blur: number) => {
     const layer = layers[name];
     if (!layer) return null;
@@ -156,22 +199,38 @@ export function* paintLayers(
     if (blur > 0) ctx.filter = `blur(${blur}px)`;
     ctx.drawImage(layer, 0, 0);
     const d = ctx.getImageData(0, 0, w, h).data;
-    const a = new Float32Array(w * h);
-    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]! / 255;
+    const a = new Uint8Array(w * h);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]!;
     return a;
   };
+  const seed = brush.seed * 1013;
+  function* stroke(name: LayerName, edgeBlur: number, innerBlur: number, streakSeed: number) {
+    const edge = read(name, edgeBlur * unit);
+    const inner = read(name, innerBlur * unit);
+    if (!edge || !inner) return null;
+    const lines = yield* streaks(inner, edge, w, h, unit, seed + streakSeed, brush);
+    return { edge, inner, streaks: lines };
+  }
+  const blue = yield* stroke("blue", brush.edgeBlur, brush.innerBlur, 405);
+  const light = read("light", brush.lightBlur * unit);
+  const dark = read("dark", brush.darkBlur * unit);
+  const yellow = yield* stroke("yellow", brush.yellowEdgeBlur, brush.yellowInnerBlur, 407);
+  const ochre = read("ochre", brush.yellowEdgeBlur * unit);
+  const navy = read("navy", brush.navyBlur * unit);
+  return { w, h, blue, yellow, light, dark, ochre, navy };
+}
+
+// Colours the paint fields by hand: pigment pools at the rim of a stroke, the light and dark
+// layers turn into soft tone, the wash is uneven and the edges are soft. `unit` is the one the
+// fields were painted with. `base` is the tone of the blue paint between light blue (0) and
+// deep blue (1).
+export function* colourFields(
+  { w, h, blue, yellow, light, dark, ochre, navy }: PaintFields,
+  unit: number,
+  base: number,
+  { painting: p, palette }: PaintLook,
+): Steps<OffscreenCanvas> {
   const seed = p.seed * 1013;
-  const blue = read("blue", p.edgeBlur * unit);
-  const blueIn = read("blue", p.innerBlur * unit);
-  const light = read("light", p.lightBlur * unit);
-  const dark = read("dark", p.darkBlur * unit);
-  const yellow = read("yellow", p.yellowEdgeBlur * unit);
-  const yellowIn = read("yellow", p.yellowInnerBlur * unit);
-  const ochre = read("ochre", p.yellowEdgeBlur * unit);
-  const navy = read("navy", p.navyBlur * unit);
-  const blueStreaks = blue && blueIn && (yield* streaks(blueIn, blue, w, h, unit, seed + 405, p));
-  const yellowStreaks =
-    yellow && yellowIn && (yield* streaks(yellowIn, yellow, w, h, unit, seed + 407, p));
   const paintLight = rgb(palette.paintLight);
   const paintDark = rgb(palette.paintDark);
   const accentLight = rgb(palette.accentLight);
@@ -189,12 +248,11 @@ export function* paintLayers(
     yield;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
+      const blueEdge = blue ? ALPHA[blue.edge[i]!]! : 0;
+      const yellowEdge = yellow ? ALPHA[yellow.edge[i]!]! : 0;
+      const navyShare = navy ? ALPHA[navy[i]!]! : 0;
       // A pixel without paint stays white, whatever the noise there is.
-      const painted =
-        (blue !== null && blue[i]! > 0.002) ||
-        (yellow !== null && yellow[i]! > 0.002) ||
-        (navy !== null && navy[i]! > 0.002);
-      if (!painted) {
+      if (blueEdge <= 0.002 && yellowEdge <= 0.002 && navyShare <= 0.002) {
         o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = o[i * 4 + 3] = 255;
         continue;
       }
@@ -203,37 +261,37 @@ export function* paintLayers(
       const mottle = fbm(nx / p.mottleScale, ny / p.mottleScale, seed + 401) - 0.5;
       const fine = noise(nx / 3, ny / 3, seed + 403) - 0.5;
       c[0] = c[1] = c[2] = 255;
-      if (blue && blueIn && blueStreaks && blue[i]! > 0.002) {
-        const rim = clamp((blue[i]! - blueIn[i]!) * 2.2);
-        const streak = blueStreaks[i]!;
+      if (blue && blueEdge > 0.002) {
+        const rim = clamp((blueEdge - ALPHA[blue.inner[i]!]!) * 2.2);
+        const streak = blue.streaks[i]!;
         const highlight = smoothstep(0.62, 0.95, streak) * (1 - rim * 0.7);
         const shadow = smoothstep(0.38, 0.1, streak);
         const tone = clamp(
           base +
-            p.darkWeight * (dark ? dark[i]! : 0) -
-            p.lightWeight * (light ? light[i]! : 0) +
+            p.darkWeight * (dark ? ALPHA[dark[i]!]! : 0) -
+            p.lightWeight * (light ? ALPHA[light[i]!]! : 0) +
             p.rimWeight * rim +
             mottle * p.mottle +
             fine * 0.04 -
             highlight * p.highlight +
             shadow * p.shadow,
         );
-        over(paintLight, paintDark, tone, blue[i]! * clamp(0.82 + 0.22 * tone + fine * 0.06));
+        over(paintLight, paintDark, tone, blueEdge * clamp(0.82 + 0.22 * tone + fine * 0.06));
       }
-      if (yellow && yellowIn && yellowStreaks && yellow[i]! > 0.002) {
-        const rim = clamp((yellow[i]! - yellowIn[i]!) * 1.8);
-        const streak = yellowStreaks[i]!;
+      if (yellow && yellowEdge > 0.002) {
+        const rim = clamp((yellowEdge - ALPHA[yellow.inner[i]!]!) * 1.8);
+        const streak = yellow.streaks[i]!;
         const tone = clamp(
           0.1 +
-            (ochre ? ochre[i]! : 0) +
+            (ochre ? ALPHA[ochre[i]!]! : 0) +
             p.yellowRim * rim +
             mottle * p.mottle * 1.2 -
             smoothstep(0.6, 0.9, streak) * 0.25 +
             smoothstep(0.4, 0.12, streak) * 0.2,
         );
-        over(accentLight, accentDark, tone, yellow[i]! * clamp(0.9 + fine * 0.06));
+        over(accentLight, accentDark, tone, yellowEdge * clamp(0.9 + fine * 0.06));
       }
-      if (navy && navy[i]! > 0.002) over(outline, outline, 0, navy[i]! * p.navyOpacity);
+      if (navyShare > 0.002) over(outline, outline, 0, navyShare * p.navyOpacity);
       o[i * 4] = c[0];
       o[i * 4 + 1] = c[1];
       o[i * 4 + 2] = c[2];
