@@ -521,9 +521,8 @@ export async function render(
     lay.tiles.flatMap((tile) => (tile.kind === "grid" ? [[tile.index, tile] as const] : [])),
   );
   const tiled = isTiledBorder(lay.border);
-  const unit = lay.px / lay.frameScale;
   const { frame } = assets;
-  const bandKey = `band:${frame.source}:${unit}:${lookKey}`;
+  const bandKey = `band:${frame.source}:${lay.frameUnit}:${lookKey}`;
   const [band, border, sprigs, centre, images] = await Promise.all([
     tiled
       ? null
@@ -535,7 +534,8 @@ export async function render(
             BAND_SIZE.w,
             BAND_SIZE.h,
           );
-          return run(frameBand(quarter, unit, settings.painting.ornamentTone, look), signal);
+          const { ornamentTone } = settings.painting;
+          return run(frameBand(quarter, lay.frameUnit, ornamentTone, look), signal);
         }),
     tiled ? paintedBorder(assets, lay, look, lookKey, options) : null,
     paintedSprigs(assets, lay, settings, look, lookKey, options),

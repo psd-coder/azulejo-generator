@@ -80,6 +80,10 @@ export type Layout = {
   border: BorderId;
   // Output pixels for one source pixel of the traced frame. 1 for a tiled border.
   frameScale: number;
+  // The brush unit of the traced frame: source pixels of the frame for one source pixel of the
+  // photo, `px / frameScale`. It is worked out without the tile size, because in floating point
+  // `px / frameScale` changes in its last digits with the tile size, and the frame paint with it.
+  frameUnit: number;
   frameTop: number;
   frameSide: number;
   panel: Box;
@@ -147,6 +151,7 @@ function imageSizes(settings: Settings, scale: number) {
     const panelH = rows * cellH + 2 * frameTop;
     return { cell, cellH, frameScale, frameSide, frameTop, panelW, panelH };
   };
+  const frameUnit = 1 / (SOURCE_CELL * scalePerCell);
   const byWidth = Math.round((width - sideWalls) / (cols + 2 * sideCells));
   if (height <= 0) {
     const p = panelOf(Math.max(minCell, byWidth));
@@ -156,6 +161,7 @@ function imageSizes(settings: Settings, scale: number) {
     const bottom = Math.round(wall.bottom * scale);
     return {
       ...p,
+      frameUnit,
       panelX: sideWalls > 0 ? Math.round(room * leftShare) : 0,
       panelY: top,
       width: sideWalls > 0 ? p.panelW + room : p.panelW,
@@ -173,6 +179,7 @@ function imageSizes(settings: Settings, scale: number) {
   const topShare = endWalls > 0 ? wall.top / (wall.top + wall.bottom) : 0;
   return {
     ...p,
+    frameUnit,
     panelX: sideWalls > 0 ? Math.round(roomX * leftShare) : 0,
     panelY: endWalls > 0 ? Math.round(roomY * topShare) : 0,
     width: sideWalls > 0 ? p.panelW + roomX : p.panelW,
@@ -185,7 +192,8 @@ export function layout(settings: Settings, scale: number): Layout {
   const { border } = settings.panel;
   const tiled = isTiledBorder(border);
   const sizes = imageSizes(settings, scale);
-  const { cell, cellH, frameScale, frameTop, frameSide, panelW, panelH, width, height } = sizes;
+  const { cell, cellH, frameScale, frameUnit, frameTop, frameSide, panelW, panelH } = sizes;
+  const { width, height } = sizes;
   const panel = { x: sizes.panelX, y: sizes.panelY, w: panelW, h: panelH };
   const grid = { x: panel.x + frameSide, y: panel.y + frameTop, w: cols * cell, h: rows * cellH };
 
@@ -317,6 +325,7 @@ export function layout(settings: Settings, scale: number): Layout {
     px: cell / SOURCE_CELL,
     border,
     frameScale,
+    frameUnit,
     frameTop,
     frameSide,
     panel,
