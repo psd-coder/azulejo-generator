@@ -90,6 +90,7 @@ function* streaks(
       const i = y * w + x;
       const gx = shape[i + 1]! - shape[i - 1]!;
       const gy = shape[i + w]! - shape[i - w]!;
+      if (gx === 0 && gy === 0) continue;
       const len = Math.hypot(gx, gy);
       if (len > 1e-4) {
         tx[i] = -gy / len;
@@ -107,7 +108,7 @@ function* streaks(
       if (mask[i]! < 0.02) continue;
       let sum = 0;
       let count = 0;
-      for (const dir of [1, -1]) {
+      for (let dir = 1; dir >= -1; dir -= 2) {
         let qx = x;
         let qy = y;
         let dx = tx[i]!;
@@ -188,6 +189,15 @@ export function* paintLayers(
     yield;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
+      // A pixel without paint stays white, whatever the noise there is.
+      const painted =
+        (blue !== null && blue[i]! > 0.002) ||
+        (yellow !== null && yellow[i]! > 0.002) ||
+        (navy !== null && navy[i]! > 0.002);
+      if (!painted) {
+        o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = o[i * 4 + 3] = 255;
+        continue;
+      }
       const nx = x / unit;
       const ny = y / unit;
       const mottle = fbm(nx / p.mottleScale, ny / p.mottleScale, seed + 401) - 0.5;
