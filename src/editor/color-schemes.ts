@@ -205,7 +205,7 @@ export const CUSTOM_SCHEME = "Custom";
 
 export const isSchemeName = (name: string): name is SchemeName => name in COLOR_SCHEMES;
 
-const SCHEME_NAMES = Object.keys(COLOR_SCHEMES).filter(isSchemeName);
+export const SCHEME_NAMES = Object.keys(COLOR_SCHEMES).filter(isSchemeName);
 
 const COLOR_KEYS = [
   "paintLight",

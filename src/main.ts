@@ -6,6 +6,7 @@ import { renderPreview, renderTexture } from "./worker/client";
 // Side-effect imports register the custom elements of index.html.
 import "./editor/exports";
 import "./editor/preview";
+import "./editor/randomize-pane";
 import "./editor/settings-pane";
 
 declare global {
