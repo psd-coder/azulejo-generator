@@ -45,6 +45,10 @@ type Shown = {
 
 type Size = { width: number; height: number };
 
+// The stage in CSS pixels, with the bottom edge of the floating bar over it and the gap that the
+// bar keeps from the stage edge.
+type Stage = Size & { barBottom: number; gap: number };
+
 // A zoomed or panned view: CSS pixels of the stage per CSS pixel of the image, and the point of
 // the image, in its CSS pixels, that lies at the centre of the stage. The fitted view has no camera.
 type Camera = { zoom: number; x: number; y: number };
@@ -89,9 +93,6 @@ function storedFlag(key: string, fallback: boolean) {
 
 const $border = storedFlag("azulejo-preview-border", true);
 
-// The space the fitted preview keeps free around the image, in CSS pixels.
-const FIT_MARGIN = 24;
-
 // The size of the image in its CSS pixels. The layout of any scale gives about the same aspect.
 const imageSize = (lay: Layout): Size => ({
   width: lay.width / lay.scale,
@@ -101,24 +102,58 @@ const imageSize = (lay: Layout): Size => ({
 // Rounds a CSS length down to whole device pixels.
 const devicePixels = (length: number) => Math.floor(length * devicePixelRatio) / devicePixelRatio;
 
-// The fitted preview is as large as the stage allows, even above its CSS size.
-function fitWidth(lay: Layout, stage: Size): number {
-  const aspect = lay.width / lay.height;
-  return Math.min(stage.width - 2 * FIT_MARGIN, (stage.height - 2 * FIT_MARGIN) * aspect);
-}
+// The part of the stage that Fit and 1:1 place the image in: below the floating bar, and the gap
+// of the bar away from the other edges, so the image lines up with the bar.
+const roomOf = ({ width, height, barBottom, gap }: Stage) => ({
+  left: gap,
+  top: barBottom + gap,
+  width: Math.max(1, width - 2 * gap),
+  height: Math.max(1, height - barBottom - 2 * gap),
+});
+
+// The start of an image `length` long in the room from `start` to `start + extent`: centred
+// when it fits, and at the start when it does not, so its top or left edge shows.
+const place = (length: number, start: number, extent: number) =>
+  length <= extent ? start + (extent - length) / 2 : start;
+
+// The camera that puts the top left corner of the image at (left, top) on the stage.
+const cameraAt = (zoom: number, left: number, top: number, stage: Stage): Camera => ({
+  zoom,
+  x: (stage.width / 2 - left) / zoom,
+  y: (stage.height / 2 - top) / zoom,
+});
 
 // The zoom at which the image shows at its CSS size.
 const ACTUAL_ZOOM = 1;
 
-const fitCamera = (lay: Layout, stage: Size): Camera => {
+// The fitted preview is as large as the room allows, even above its CSS size.
+function fitCamera(lay: Layout, stage: Stage): Camera {
   const size = imageSize(lay);
-  const zoom = Math.max(1, devicePixels(fitWidth(lay, stage))) / size.width;
-  return { zoom, x: size.width / 2, y: size.height / 2 };
-};
+  const room = roomOf(stage);
+  const width = Math.max(
+    1,
+    devicePixels(Math.min(room.width, (room.height * size.width) / size.height)),
+  );
+  const zoom = width / size.width;
+  const height = size.height * zoom;
+  return cameraAt(
+    zoom,
+    place(width, room.left, room.width),
+    place(height, room.top, room.height),
+    stage,
+  );
+}
+
+function actualCamera(lay: Layout, stage: Stage): Camera {
+  const size = imageSize(lay);
+  const room = roomOf(stage);
+  const left = place(size.width, room.left, room.width);
+  return cameraAt(ACTUAL_ZOOM, left, place(size.height, room.top, room.height), stage);
+}
 
 // The zoom goes out to half of the fitted view and in to MAX_ZOOM. The point at the centre of
 // the stage stays on the image.
-function clampCamera(camera: Camera, lay: Layout, stage: Size): Camera {
+function clampCamera(camera: Camera, lay: Layout, stage: Stage): Camera {
   const size = imageSize(lay);
   const least = Math.min(fitCamera(lay, stage).zoom / 2, ACTUAL_ZOOM);
   const zoom = Math.min(MAX_ZOOM, Math.max(least, camera.zoom));
@@ -130,7 +165,7 @@ function clampCamera(camera: Camera, lay: Layout, stage: Size): Camera {
 }
 
 // The corner of the image sits on a device pixel, so the image stays sharp at its CSS size.
-function viewOf(shown: Shown, stage: Size, camera: Camera | null): View {
+function viewOf(shown: Shown, stage: Stage, camera: Camera | null): View {
   const { image, layout: lay } = shown;
   const view = camera ? clampCamera(camera, lay, stage) : fitCamera(lay, stage);
   const size = imageSize(lay);
@@ -256,12 +291,14 @@ const AzPreview = define("az-preview")
     fit: r.one("button"),
     actual: r.one("button"),
     status: r.one("p"),
+    bar: r.one("div"),
   }))
   .setup((ctx) => {
-    const { stage, sheet, canvas, border, zoomOut, zoom, zoomIn, fit, actual, status } = ctx.refs;
+    const { stage, sheet, canvas, border, zoomOut, zoom, zoomIn, fit, actual, status, bar } =
+      ctx.refs;
     const $state = atom<PreviewState>({ status: "rendering" });
     const $shown = atom<Shown | null>(null);
-    const $stageSize = atom<Size>({ width: stage.clientWidth, height: stage.clientHeight });
+    const $stageSize = atom<Stage>(measureStage());
     const $camera = atom<Camera | null>(null);
     const $view = computed(
       [$shown, $stageSize, $camera],
@@ -351,15 +388,38 @@ const AzPreview = define("az-preview")
       zoomAt(factor, size.width / 2, size.height / 2);
     }
 
+    function showActual() {
+      const shown = $shown.get();
+      if (shown) setCamera(actualCamera(shown.layout, $stageSize.get()));
+    }
+
     const stagePoint = (event: MouseEvent) => {
       const box = stage.getBoundingClientRect();
       return { x: event.clientX - box.left, y: event.clientY - box.top };
     };
 
-    const observer = new ResizeObserver(() => {
-      $stageSize.set({ width: stage.clientWidth, height: stage.clientHeight });
+    function measureStage(): Stage {
+      const box = stage.getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
+      return {
+        width: stage.clientWidth,
+        height: stage.clientHeight,
+        barBottom: barBox.bottom - box.top,
+        gap: barBox.left - box.left,
+      };
+    }
+
+    // The status line changes its length with every render, so the bar grows and shrinks. The
+    // room below it only grows until the stage resizes, so the fitted image does not jump.
+    const observer = new ResizeObserver((entries) => {
+      const measured = measureStage();
+      if (entries.some((entry) => entry.target === stage)) $stageSize.set(measured);
+      else if (measured.barBottom > $stageSize.get().barBottom) {
+        $stageSize.set({ ...$stageSize.get(), barBottom: measured.barBottom });
+      }
     });
     observer.observe(stage);
+    observer.observe(bar);
     ctx.onCleanup(() => observer.disconnect());
 
     ctx.on(stage, "pointerdown", (event) => {
@@ -425,10 +485,7 @@ const AzPreview = define("az-preview")
     ctx.on(zoomIn, "click", () => zoomAtCentre(ZOOM_STEP));
     ctx.on(zoomOut, "click", () => zoomAtCentre(1 / ZOOM_STEP));
     ctx.on(fit, "click", () => $camera.set(null));
-    ctx.on(actual, "click", () => {
-      const view = $view.get();
-      if (view) zoomAtCentre(ACTUAL_ZOOM / view.camera.zoom);
-    });
+    ctx.on(actual, "click", showActual);
 
     ctx.on(document, "keydown", (event) => {
       const target = event.target;
@@ -442,10 +499,8 @@ const AzPreview = define("az-preview")
       if (event.key === "+" || event.key === "=") zoomAtCentre(ZOOM_STEP);
       else if (event.key === "-") zoomAtCentre(1 / ZOOM_STEP);
       else if (event.key === "0") $camera.set(null);
-      else if (event.key === "1") {
-        const view = $view.get();
-        if (view) zoomAtCentre(ACTUAL_ZOOM / view.camera.zoom);
-      } else return;
+      else if (event.key === "1") showActual();
+      else return;
       event.preventDefault();
     });
 
