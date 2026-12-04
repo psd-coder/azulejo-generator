@@ -1,4 +1,4 @@
-# azulejo-cover-generator
+# azulejo-generator
 
 A browser editor that paints images, such as logos, and labels onto a wall of Portuguese azulejo tiles and exports the image as a PNG. Every tile is drawn from noise. Only the borders and the corner motifs come from SVG files.
 

@@ -1,5 +1,5 @@
 {
-  "name": "azulejo-cover-generator",
+  "name": "azulejo-generator",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,4 +1,4 @@
-# Azulejo cover generator
+# Azulejo generator
 
 A Vite app that paints uploaded images onto a procedural wall of azulejo tiles and exports the image as a PNG, with an optional repeating texture to show under it.
 
