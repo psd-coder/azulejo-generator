@@ -101,14 +101,10 @@ const imageSize = (lay: Layout): Size => ({
 // Rounds a CSS length down to whole device pixels.
 const devicePixels = (length: number) => Math.floor(length * devicePixelRatio) / devicePixelRatio;
 
-// The fitted preview is as large as the stage allows and never larger than its CSS size.
+// The fitted preview is as large as the stage allows, even above its CSS size.
 function fitWidth(lay: Layout, stage: Size): number {
   const aspect = lay.width / lay.height;
-  return Math.min(
-    imageSize(lay).width,
-    stage.width - 2 * FIT_MARGIN,
-    (stage.height - 2 * FIT_MARGIN) * aspect,
-  );
+  return Math.min(stage.width - 2 * FIT_MARGIN, (stage.height - 2 * FIT_MARGIN) * aspect);
 }
 
 // The zoom at which the image shows at its CSS size.
