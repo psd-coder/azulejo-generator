@@ -190,7 +190,6 @@ export type TileImageStyle = {
   size: number;
   x: number;
   y: number;
-  maxSize: number;
 };
 
 export type LabelStyle = {
@@ -251,7 +250,7 @@ export type Settings = {
   tiles: TileSettings[];
 };
 
-const IMAGE_STYLE: TileImageStyle = { size: 0.5, x: 0, y: 0.43, maxSize: 0.84 };
+const IMAGE_STYLE: TileImageStyle = { size: 0.5, x: 0, y: 0.43 };
 const LABEL: LabelStyle = {
   font: "Quicksand",
   weight: 600,
@@ -483,6 +482,11 @@ const FONT_FIELD: OptionsField<string> = {
   options: Object.fromEntries(FONTS.map((font) => [font, font])),
 };
 
+// The units of the tile image and label fields.
+const SHORTER_SIDE = "A share of the shorter side of the tile.";
+const FROM_MIDDLE = "A share of the tile width, from the middle of the tile.";
+const FROM_TOP = "A share of the tile height, from the top of the tile.";
+
 export const SCHEMA: Schema = {
   image: {
     title: "Image",
@@ -578,27 +582,26 @@ export const SCHEMA: Schema = {
   },
   logo: {
     title: "Tile image",
-    expanded: true,
+    expanded: false,
     fields: {
-      size: range("Size, share of tile", 0.1, 0.9, 0.005),
-      x: range("X offset, share of tile", -0.3, 0.3, 0.005),
-      y: range("Y, share of tile", 0.1, 0.9, 0.005),
-      maxSize: range("Image area, share of tile", 0.3, 1, 0.01),
+      size: { ...range("Size", 0.1, 0.9, 0.005), hint: SHORTER_SIDE },
+      x: { ...range("X offset", -0.3, 0.3, 0.005), hint: FROM_MIDDLE },
+      y: { ...range("Y", 0.1, 0.9, 0.005), hint: FROM_TOP },
     },
   },
   label: {
     title: "Label",
-    expanded: true,
+    expanded: false,
     fields: {
       font: FONT_FIELD,
       weight: range("Weight", 100, 900, 100),
       italic: { label: "Italic" },
-      size: range("Size, share of tile", 0.03, 0.25, 0.001),
+      size: { ...range("Size", 0.03, 0.25, 0.001), hint: SHORTER_SIDE },
       lineHeight: range("Line height, em", 0.8, 2, 0.01),
       tracking: range("Tracking, em", -0.1, 0.3, 0.005),
-      y: range("Y, share of tile", 0.5, 0.98, 0.005),
+      y: { ...range("Y", 0.5, 0.98, 0.005), hint: FROM_TOP },
       color: { label: "Colour" },
-      maxWidth: range("Max width, share of tile", 0.3, 1, 0.01),
+      maxWidth: { ...range("Max width", 0.3, 1, 0.01), hint: "A share of the tile width." },
       wrapHyphen: { label: "Wrap at hyphen" },
     },
   },
@@ -762,7 +765,7 @@ export const SCHEMA: Schema = {
     title: "Corner motifs",
     expanded: false,
     fields: {
-      motif: { label: "Motif", options: MOTIF_OPTIONS },
+      motif: { label: "Corner motif", options: MOTIF_OPTIONS },
       size: {
         ...range("Size, share of tile", 0, 0.5, 0.005),
         hint: "A joined motif reaches this far into each of the four tiles that meet at its corner. Jitter and inset only move mixed sprigs.",
@@ -777,7 +780,7 @@ export const SCHEMA: Schema = {
     title: "Centre motif",
     expanded: false,
     fields: {
-      motif: { label: "Motif", options: CENTRE_OPTIONS },
+      motif: { label: "Centre motif", options: CENTRE_OPTIONS },
       size: {
         ...range("Size, share of tile", 0.1, 0.9, 0.005),
         hint: "The motif sits in the middle of every panel tile without an image or label.",

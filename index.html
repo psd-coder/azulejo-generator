@@ -215,6 +215,14 @@
         line-height: 18px;
         cursor: pointer;
       }
+      /* A labelled row without a reset button keeps the space of one, so the controls of all
+         rows end in one column. */
+      .tp-lblv:not(.tp-lblv-nol):not(:has(> .reset))::after {
+        content: "";
+        flex: none;
+        width: 18px;
+        margin-left: 2px;
+      }
       .tp-fldv > .reset-section {
         position: absolute;
         top: 1px;

@@ -262,7 +262,7 @@ async function paintedImage(
   options: RenderOptions,
 ): Promise<Picture> {
   const style = styleOf(settings, tile);
-  const { w, h } = imageCanvasSize(box, style, image.ratio, settings.logo.maxSize);
+  const { w, h } = imageCanvasSize(box, style, image.ratio);
   const raster = () => rasterOf(assets, { kind: "image", source: image.source, w, h });
   const mode = style.colorMode;
   if (mode === "original") return raster();
@@ -400,7 +400,7 @@ function gridInks(
     drafts.map(({ index, entry, ctx, style, lines, fit }) => {
       const size = entry.override ? Math.min(lay.inkUnit * style.labelSize, fit) : shared;
       const ink: TileInk = { image: images[index] ?? null, lines, style };
-      return [index, finishInk(ctx, ink, size, settings.logo, settings.label)];
+      return [index, finishInk(ctx, ink, size, settings.label)];
     }),
   );
   return { inks, labelSize: shared / lay.inkUnit };

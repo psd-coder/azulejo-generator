@@ -1,13 +1,7 @@
 import { context2d, createCanvas, type Picture } from "./canvas";
 import { hash } from "./noise";
 import { MOTIFS } from "./ornaments";
-import type {
-  CentreSettings,
-  LabelStyle,
-  SprigSettings,
-  TileImageStyle,
-  TileStyle,
-} from "./settings";
+import type { CentreSettings, LabelStyle, SprigSettings, TileStyle } from "./settings";
 
 export type TileInk = {
   image: Picture | null;
@@ -51,14 +45,17 @@ function clearWidth(
 
 type Size = { w: number; h: number };
 
-// The drawn size of a tile image: the same area for any aspect ratio, kept inside the middle box of
-// the tile that is `maxSize` of the tile on each side.
-export function imageBox(tile: Size, style: TileStyle, ratio: number, maxSize: number) {
+// The share of the tile that a tile image keeps clear along each edge, so it stays off the bevel.
+const IMAGE_MARGIN = 0.08;
+
+// The drawn size of a tile image: the same area for any aspect ratio, shrunk to stay
+// `IMAGE_MARGIN` inside the tile edges wherever it sits.
+function imageBox(tile: Size, style: TileStyle, ratio: number) {
   const box = Math.min(tile.w, tile.h) * style.logoSize;
   const w = box * Math.sqrt(ratio);
   const h = box / Math.sqrt(ratio);
-  const roomX = tile.w * (maxSize / 2 - Math.abs(style.logoX));
-  const roomY = tile.h * (maxSize / 2 - Math.abs(style.logoY - 0.5));
+  const roomX = tile.w * (0.5 - IMAGE_MARGIN - Math.abs(style.logoX));
+  const roomY = tile.h * (0.5 - IMAGE_MARGIN - Math.abs(style.logoY - 0.5));
   const fit = Math.max(0, Math.min(1, (2 * roomX) / w, (2 * roomY) / h));
   return { w: w * fit, h: h * fit };
 }
@@ -201,14 +198,13 @@ export function finishInk(
   ctx: OffscreenCanvasRenderingContext2D,
   ink: TileInk,
   labelSize: number,
-  imageStyle: TileImageStyle,
   label: LabelStyle,
 ): Uint8ClampedArray {
   const { width: w, height: h } = ctx.canvas;
   const { style } = ink;
   if (ink.image) {
     const { width, height } = ink.image;
-    const box = imageBox({ w, h }, style, width / height, imageStyle.maxSize);
+    const box = imageBox({ w, h }, style, width / height);
     const x = Math.round(w * (0.5 + style.logoX) - box.w / 2);
     ctx.drawImage(ink.image, x, Math.round(h * style.logoY - box.h / 2), box.w, box.h);
   }
@@ -222,7 +218,7 @@ export function finishInk(
 }
 
 // A painted image canvas sized for a tile, twice the drawn size so the paint stays crisp.
-export const imageCanvasSize = (tile: Size, style: TileStyle, ratio: number, maxSize: number) => {
-  const box = imageBox(tile, style, ratio, maxSize);
+export const imageCanvasSize = (tile: Size, style: TileStyle, ratio: number) => {
+  const box = imageBox(tile, style, ratio);
   return { w: Math.max(1, Math.round(box.w * 2)), h: Math.max(1, Math.round(box.h * 2)) };
 };
