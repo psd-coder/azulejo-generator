@@ -52,13 +52,27 @@ type Listed =
 const sidebarIsComplete: Exclude<keyof Schema, Listed | "export"> extends never ? true : false =
   true;
 
-// The choices that Randomize makes, together in the Design folder, so the user can change one
-// of them alone. Their own folders leave them out.
-const DESIGN_FIELDS = [
-  ["panel", "border"],
-  ["sprigs", "motif"],
-  ["centre", "motif"],
-] as const satisfies readonly (readonly [PaneFolder, string])[];
+type FieldRef = readonly [folder: PaneFolder, field: string];
+
+// Fields that the sidebar shows in another folder, at its end. Their own folders leave them out.
+// Design holds the choices that Randomize makes, so the user can change one of them alone, and
+// Palette holds the tones of the paint next to its colours.
+const MOVED_FIELDS = {
+  design: [
+    ["panel", "border"],
+    ["sprigs", "motif"],
+    ["centre", "motif"],
+  ],
+  palette: [
+    ["painting", "ornamentTone"],
+    ["painting", "logoTone"],
+  ],
+} as const satisfies Partial<Record<PaneFolder | "design", readonly FieldRef[]>>;
+
+const isMoved = (key: string, name: string) =>
+  Object.values(MOVED_FIELDS).some((refs) =>
+    refs.some(([folder, field]) => folder === key && field === name),
+  );
 
 const AzSettings = define("az-settings")
   .withRefs((r) => ({ notice: r.one("p"), container: r.one("div") }))
@@ -132,24 +146,26 @@ const AzSettings = define("az-settings")
       showResets.push(addFields(folder, target, fields, () => folderDefaults, onChange));
     }
 
-    const inDesign = (key: string, name: string) =>
-      DESIGN_FIELDS.some(([folder, field]) => folder === key && field === name);
+    function addMovedFields(folder: FolderApi, refs: readonly FieldRef[]) {
+      for (const [key, name] of refs) {
+        const field = schemaOf(key).fields[name];
+        if (!field) throw new Error(`SCHEMA lacks ${key}.${name}`);
+        addFolderFields(folder, key, { [name]: field });
+      }
+    }
 
     function addSettingsFolder(parent: FolderApi, key: PaneFolder) {
       const { title, expanded, fields } = schemaOf(key);
       const folder = parent.addFolder({ title, expanded });
-      const own = Object.entries(fields).filter(([name]) => !inDesign(key, name));
+      const own = Object.entries(fields).filter(([name]) => !isMoved(key, name));
       addFolderFields(folder, key, Object.fromEntries(own));
+      if (key === "palette") addMovedFields(folder, MOVED_FIELDS.palette);
     }
 
     function addDesignFolder() {
       const folder = pane.addFolder({ title: "Design", expanded: true });
       schemeBinding = addSchemeField(folder);
-      for (const [key, name] of DESIGN_FIELDS) {
-        const field = schemaOf(key).fields[name];
-        if (!field) throw new Error(`SCHEMA lacks ${key}.${name}`);
-        addFolderFields(folder, key, { [name]: field });
-      }
+      addMovedFields(folder, MOVED_FIELDS.design);
     }
 
     function addTilesFolder() {
