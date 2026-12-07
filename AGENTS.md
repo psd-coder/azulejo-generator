@@ -12,7 +12,7 @@ A Vite app that paints uploaded images onto a procedural wall of azulejo tiles a
 - `src/images.ts` - decodes the ornaments and tile images on the page and draws the pixels the worker asks for.
 - `source/ornaments/` - `frame.svg` and `sprig-1.svg` to `sprig-9.svg` are traced from a photo of a real panel. `scripts/ornaments.mjs` draws the `border-*`, `corner-*` and `centre-*` files.
 - `scripts/probe.js` - the render checks of "Checking a change".
-- `public/` - the favicon and the Apple touch icon, rendered once from a compass tile with corner sprigs. The 16 px icon has extra contrast and sharpening, so the compass still reads in a browser tab.
+- `public/` - the favicon and the Apple touch icon, rendered once from a compass tile with corner sprigs. The 16 px icon has extra contrast and sharpening, so the compass still reads in a browser tab. `og.jpg` is the link preview image, made from the config file `docs/og-config.json`: export it at 2x, then scale it down to 1200x630 and save it as a JPEG under 300 KB. The tags in `index.html` name it by its full URL on the deployed site, because link previews need an absolute one.
 
 ## Words
 
