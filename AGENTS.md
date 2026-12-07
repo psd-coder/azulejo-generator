@@ -85,7 +85,7 @@ The user's settings live in their browser, and yours start from `DEFAULTS`. To s
 - `.github/workflows/pages.yml` builds the app and deploys `dist/` to GitHub Pages on every push to `main`, at `azulejo.psdcoder.dev`. Pages must use "GitHub Actions" as its source. A deploy that runs while Pages is off fails in `actions/deploy-pages` with a 404, after a green build job.
 - `base: "./"` in `vite.config.ts` makes every asset URL relative, so `dist/` works from any path and host.
 - The editor saves settings per origin, so the deployed page starts from `DEFAULTS` and keeps its settings apart from `pnpm dev`. A config file moves them between the two.
-- `index.html` loads the Umami script with `data-domains="azulejo.psdcoder.dev"`, so only the deployed page sends page views.
+- `index.html` loads the Umami script with `data-domains="azulejo.psdcoder.dev"`, so only the deployed page sends page views and events. `track` in `src/editor/analytics.ts` sends an event by its name alone, after the action succeeds.
 
 ## Known limits
 

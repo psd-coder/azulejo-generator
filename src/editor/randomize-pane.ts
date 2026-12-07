@@ -2,6 +2,7 @@ import { atom } from "nanostores";
 import { define } from "nanotags";
 import { Pane } from "tweakpane";
 import type { Settings } from "../engine/settings";
+import { track } from "./analytics";
 import { randomDesign } from "./randomize";
 import { $settings } from "./state";
 
@@ -28,6 +29,7 @@ const AzRandomize = define("az-randomize")
       const current = $settings.get();
       $history.set([...$history.get().slice(1 - HISTORY_SIZE), current]);
       $settings.set(randomDesign(current));
+      track("randomize");
     });
     back.on("click", () => {
       const history = $history.get();

@@ -6,6 +6,7 @@ import { imageUrl, loadImage } from "../images";
 import { CONFIG_FILE, IMAGE_FILE, TEXTURE_FILE, usesTexture } from "../engine/output";
 import { DEFAULTS, SCHEMA } from "../engine/settings";
 import { renderImage, renderTexture } from "../worker/client";
+import { track } from "./analytics";
 import { addFields } from "./pane-fields";
 import { configText, parseConfig, type Images } from "./settings-io";
 import { $assets, $images, $settings } from "./state";
@@ -105,6 +106,7 @@ const AzExports = define("az-exports")
             ? await renderImage(settings, $assets.get())
             : await renderTexture(settings, settings.export.density, "image/jpeg");
         download(blob, name);
+        track(name === IMAGE_FILE ? "export-image" : "export-texture");
         const size = (blob.size / 1048576).toFixed(2);
         $exportMessage.set({
           kind: "info",
@@ -130,6 +132,7 @@ const AzExports = define("az-exports")
         await checkImages(parsed.value.images);
         $images.set(parsed.value.images);
         $settings.set(parsed.value.settings);
+        track("load-config");
         $configMessage.set({ kind: "info", text: `Loaded ${file.name}.` });
       } catch (error) {
         $configMessage.set({ kind: "error", text: `${file.name}: ${errorText(error)}` });
@@ -151,6 +154,7 @@ const AzExports = define("az-exports")
     saveConfig.on("click", () => {
       const text = configText($settings.get(), $images.get());
       download(new Blob([text], { type: "application/json" }), CONFIG_FILE);
+      track("save-config");
       $configMessage.set({ kind: "info", text: `Saved ${CONFIG_FILE}.` });
     });
     loadConfig.on("click", () => fileInput.click());
@@ -163,6 +167,7 @@ const AzExports = define("az-exports")
       if (!confirm("Reset every setting to its default and remove the images?")) return;
       $images.set({});
       $settings.set(structuredClone(DEFAULTS));
+      track("reset-config");
       $configMessage.set({ kind: "info", text: "Settings reset to defaults." });
     });
 
